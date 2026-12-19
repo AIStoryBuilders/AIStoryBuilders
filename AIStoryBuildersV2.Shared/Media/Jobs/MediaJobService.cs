@@ -399,8 +399,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             }
             await EachAsync("Animating", todo, 1, async c =>
             {
-                var prompt = (c.Entry.Prompt?.Text ?? "") + " Gentle, natural movement. Keep the style of the picture. No dialogue, no music, no text.";
-                var outcome = await client.AnimateAsync(new(await ReadAsync(c.Image), prompt, c.Seconds), ct);
+                var outcome = await client.AnimateAsync(new(await ReadAsync(c.Image), MediaWork.MotionPrompt(c.Entry.Prompt?.Text ?? "", style), c.Seconds), ct);
                 return await KeepAsync(outcome, MediaIndex.Owners.Clip(c.Entry.Key, style), c.Hash, c.Seconds,
                     i => i.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key) is { } e ? SlotOf(e.Clips, style) : new());
             });

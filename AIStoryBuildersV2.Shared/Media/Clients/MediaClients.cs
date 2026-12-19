@@ -19,7 +19,7 @@ public sealed record SpeechRequest(string VoiceId, string Text, string? Previous
 public sealed record MotionRequest(MediaBytes FirstFrame, string Prompt, int Seconds);
 public sealed record VoiceInfo(string VoiceId, string Name, string? Gender, string? Age, string? Accent, string? Description)
 {
-    public string Label => string.Join(", ", new[] { Name, Gender, Age, Accent, Description }.Where(s => !string.IsNullOrWhiteSpace(s)).Take(4));
+    public string Label => string.Join(", ", new[] { Name, Gender, Age, Accent, Description }.Where(s => !string.IsNullOrWhiteSpace(s)).Take(4)).Replace('_', ' ');
 }
 
 public interface IImageClient

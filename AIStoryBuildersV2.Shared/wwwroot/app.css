@@ -448,6 +448,7 @@ h3.asb-ws-sec { font-size: 18px; font-weight: 700; margin: 0 0 16px; color: var(
 .asb-app .rz-button.rz-variant-filled.rz-warning:not(.asb-ai) { background-color: #8F5C12; color: #fff; }
 .asb-app .rz-button.rz-variant-filled.rz-secondary { background-color: #51515f; color: #fff; }
 .asb-app .rz-button.rz-variant-filled { box-shadow: none; }
+.asb-app .rz-button.rz-light.rz-variant-text { background: transparent; border-color: transparent; color: var(--asb-accent); }
 
 /* ---------- story media (Story-Media-Plan §5.4) ---------- */
 .asb-mimg { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--asb-line); background: #f4f2f8; }

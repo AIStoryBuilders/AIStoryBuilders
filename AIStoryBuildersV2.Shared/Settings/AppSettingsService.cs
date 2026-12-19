@@ -224,6 +224,8 @@ public sealed class AppSettingsService(ISettingsStore store, IHostCapabilities h
     {
         // Defensive: strip anything that looks like a key.
         message = System.Text.RegularExpressions.Regex.Replace(message, @"(sk[-_][A-Za-z0-9_\-]{8,}|dx_[A-Za-z0-9_\-]{8,}|AIza[A-Za-z0-9_\-]{20,}|[A-Fa-f0-9]{32,})", "[redacted]");
+        // OpenAI quotes a wrong key with stars in the middle, which still shows its ends.
+        message = System.Text.RegularExpressions.Regex.Replace(message, @"[A-Za-z0-9_\-]*\*{3,}[A-Za-z0-9_\-*]*", "[redacted]");
         return message.Length > 400 ? message[..400] + "…" : message;
     }
 }

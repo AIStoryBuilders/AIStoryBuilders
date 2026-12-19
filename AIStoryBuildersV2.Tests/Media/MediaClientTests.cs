@@ -129,6 +129,26 @@ public class MediaClientTests
     }
 
     [Fact]
+    public async Task A_rejected_key_shows_the_reason_but_never_the_key()
+    {
+        var http = new StubHandler((_, _) => StubHandler.Json("""{"error":{"message":"Incorrect API key provided: sk-proj-********************wxyz. You have insufficient permissions."}}""", HttpStatusCode.Unauthorized));
+        var error = (await MediaSamples.Http(http).SendAsync(MediaProvider.OpenAI, "k", () => new(HttpMethod.Get, "x"), default)).Error!;
+        Assert.Contains("insufficient permissions", error);
+        Assert.DoesNotContain("wxyz", error);
+        Assert.DoesNotContain("sk-proj", error);
+    }
+
+    [Fact]
+    public void A_motion_prompt_keeps_a_sketch_black_and_white_in_one_shot()
+    {
+        var sketch = MediaWork.MotionPrompt("Mara climbs.", ImageStyle.Sketch);
+        Assert.Contains("no cuts", sketch);
+        Assert.Contains("no colour", sketch);
+        Assert.Contains("Mara climbs.", sketch);
+        Assert.DoesNotContain("no colour", MediaWork.MotionPrompt("Mara climbs.", ImageStyle.Cartoon));
+    }
+
+    [Fact]
     public async Task A_rejected_key_stops_the_job()
     {
         var http = new StubHandler((_, _) => StubHandler.Json("{}", HttpStatusCode.Unauthorized));
