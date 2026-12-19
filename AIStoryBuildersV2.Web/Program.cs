@@ -2,6 +2,7 @@ using AIStoryBuildersV2.Shared;
 using AIStoryBuildersV2.Shared.Hosting;
 using AIStoryBuildersV2.Shared.Knowledge.Persistence;
 using AIStoryBuildersV2.Shared.Llm;
+using AIStoryBuildersV2.Shared.Media;
 using AIStoryBuildersV2.Shared.Services;
 using AIStoryBuildersV2.Shared.Settings;
 using AIStoryBuildersV2.Shared.Stories;
@@ -35,6 +36,8 @@ builder.Services.AddSingleton<IStoryLibraryStore, LocalStorageStoryLibraryStore>
 builder.Services.AddSingleton<IAppDataStore, LocalStorageAppDataStore>();
 builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>, BrowserEmbeddingGenerator>();
 builder.Services.AddSingleton<ISettingsStore, BrowserSettingsStore>();
+builder.Services.AddSingleton<IMediaSettingsStore, BrowserMediaSettingsStore>();
+builder.Services.AddScoped<IMediaStore, OpfsMediaStore>();
 builder.Services.AddSingleton<IUpdateCheck, OnlineUpdateCheck>();
 // D34: the Blazor DataExchange gateway differs per environment, so it comes from wwwroot/appsettings.json and
 // appsettings.{Environment}.json, which the WebAssembly host loads at startup.
@@ -47,5 +50,7 @@ var bridge = host.Services.GetRequiredService<StorageEventBridge>();
 var settings = host.Services.GetRequiredService<AppSettingsService>();
 // Another tab changed the settings: reload them (KGB's StorageEventBridge).
 bridge.KeyChanged += key => { if (key is null || key == StoryStorageConstants.SettingsKey) _ = settings.ReloadAsync(); };
+var mediaSettings = host.Services.GetRequiredService<IMediaSettingsService>();
+bridge.KeyChanged += key => { if (key is null || key == MediaConstants.BrowserSettingsKey) _ = mediaSettings.ReloadAsync(); };
 await bridge.StartAsync();
 await host.RunAsync();
