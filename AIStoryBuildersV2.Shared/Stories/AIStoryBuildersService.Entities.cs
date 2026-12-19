@@ -65,6 +65,7 @@ public partial class AIStoryBuildersService
             WriteTimelines(title, timelines);
 
             await ReplaceTimelineReferencesAsync(objTimeline.Story, paramTimelineNameOriginal, objTimeline.TimelineName);
+            RaiseRenamed(title, Media.MediaEntityKind.Timeline, paramTimelineNameOriginal, objTimeline.TimelineName);
         }
         catch (Exception ex)
         {
@@ -201,6 +202,7 @@ public partial class AIStoryBuildersService
             {
                 RewriteParagraphs(objLocation.Story, r => r.Location == paramOriginalLocationName ? r with { Location = newName } : null);
                 File.Move(LocationFilePath(title, paramOriginalLocationName), LocationFilePath(title, newName));
+                RaiseRenamed(title, Media.MediaEntityKind.Location, paramOriginalLocationName, newName);
             }
         }
         catch (Exception ex)
@@ -290,6 +292,7 @@ public partial class AIStoryBuildersService
             }
 
             File.Move(CharacterFilePath(title, paramOrginalCharcterName), CharacterFilePath(title, newName.Trim()));
+            RaiseRenamed(title, Media.MediaEntityKind.Character, paramOrginalCharcterName, newName);
         }
         finally
         {
@@ -297,7 +300,7 @@ public partial class AIStoryBuildersService
         }
     }
 
-    private static string ReplaceCharacterNameInProse(string prose, string oldName, string newName) =>
+    internal static string ReplaceCharacterNameInProse(string prose, string oldName, string newName) =>
         string.IsNullOrEmpty(oldName) ? prose : Regex.Replace(prose ?? "", @"\b" + Regex.Escape(oldName) + @"\b", newName);
 
     private string CharacterFilePath(string title, string name) =>

@@ -90,7 +90,8 @@ public static class LlmCallHelper
         List<ChatMessage> messages,
         ChatOptions options,
         Func<JToken, T> mapResult,
-        LogService logService) where T : class
+        LogService logService,
+        CancellationToken ct = default) where T : class
     {
         string lastError = null;
 
@@ -98,7 +99,7 @@ public static class LlmCallHelper
         {
             try
             {
-                var response = await client.GetResponseAsync(messages, options);
+                var response = await client.GetResponseAsync(messages, options, ct);
 
                 // Plan §9: no prose or prompts in the log.
                 logService.WriteToLog(
@@ -114,6 +115,11 @@ public static class LlmCallHelper
 
                 // Step 3: Map to result type
                 return mapResult(token);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // A cancel is not a bad answer: stop instead of asking again.
+                throw;
             }
             catch (Exception ex) when (IsAuthenticationFailure(ex))
             {

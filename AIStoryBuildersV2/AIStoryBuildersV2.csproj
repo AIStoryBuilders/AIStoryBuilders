@@ -38,8 +38,8 @@
         <ApplicationId>com.companyname.aistorybuildersv2</ApplicationId>
 
         <!-- Versions -->
-        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-        <ApplicationVersion>1</ApplicationVersion>
+        <ApplicationDisplayVersion>5.0</ApplicationDisplayVersion>
+        <ApplicationVersion>5</ApplicationVersion>
 
         <!-- Day-to-day builds are unpackaged. The Microsoft Store build passes -p:WindowsPackageType=MSIX
              (Docs/Dev-Environment.md §4a). The Store identity is in Platforms\Windows\Package.appxmanifest. -->

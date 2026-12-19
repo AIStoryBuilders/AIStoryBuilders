@@ -1,5 +1,4 @@
 @inherits LayoutComponentBase
-@inject AppMetadata AppMetadata
 @inject IUpdateCheck Updates
 
 <RadzenTheme Theme="material" />
@@ -34,7 +33,7 @@
     </main>
     <footer class="asb-footer">
         <a href="https://BlazorData.net" target="_blank" rel="noopener">© BlazorData.net</a>
-        <span class="asb-footer-build">Build @AppMetadata.Version</span>
+        <span class="asb-footer-build">Version @AppRelease.Version</span>
     </footer>
 </div>
 

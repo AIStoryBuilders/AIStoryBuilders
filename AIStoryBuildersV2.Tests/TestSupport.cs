@@ -44,6 +44,7 @@ public sealed class TestHost(string rootPath) : IHostCapabilities
     public bool CanToggleTheme => false;
     public bool CanOpenFolder => false;
     public bool IsBrowser { get; set; }
+    public bool SupportsMedia { get; set; } = true;
     public bool HasBackup => false;
     public bool DeletesAreRecoverable => false;
     public string RootDisplay => "Test root";

@@ -299,6 +299,17 @@ public partial class AIStoryBuildersService
             })
             .ToList();
 
+    /// <summary>Whether a paragraph file exists but can't be opened right now, for example while OneDrive holds it.</summary>
+    public bool HasUnreadableParagraphs(Chapter chapter)
+    {
+        foreach (var file in ParagraphFiles(chapter).Values)
+        {
+            try { using var stream = File.OpenRead(file); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+        }
+        return false;
+    }
+
     public int CountParagraphs(Chapter chapter) => ParagraphFiles(chapter).Count;
 
     /// <summary>Paragraph{M}.txt files of a chapter by M. Other names (such as "Paragraph1 - Copy.txt") are logged and ignored.</summary>
