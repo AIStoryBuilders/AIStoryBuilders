@@ -23,6 +23,7 @@ public static class MediaConstants
     public const int MaxSheetDescriptionChars = 1500;
     public const int ImageConcurrency = 2;
     public const int SpeechConcurrency = 2;
+    public const int AssistConcurrency = 4;
     public const int MaxFailuresInARow = 3;
     public const int RequestTimeoutMinutes = 10;
     public const int Max429Waits = 3;

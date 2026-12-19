@@ -273,7 +273,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             if (result.Ok) return;
             if (result.Status == AssistStatus.NoChatModel)
                 text = "No AI model is set up, so your own descriptions and text were used as they are. Choose a model in Settings for better prompts and voices.";
-            if (!_notes.Contains(text)) _notes.Add(text);
+            lock (_notes) if (!_notes.Contains(text)) _notes.Add(text);
         }
 
         MediaJobResult Result(string? stopped) => new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes);
@@ -311,11 +311,8 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             await RefreshAsync();
 
             var prompts = sections.Where(_work.NeedsPrompt).ToList();
-            for (var n = 0; n < prompts.Count; n++)
-            {
-                Step("Writing image prompts", n, prompts.Count);
-                Note(await owner.SuggestAsync(_work, prompts[n], ct), "Some image prompts were taken straight from the text, because the AI didn't answer.");
-            }
+            await AssistAsync("Writing image prompts", prompts, async s =>
+                Note(await owner.SuggestAsync(_work, s, ct), "Some image prompts were taken straight from the text, because the AI didn't answer."));
             if (prompts.Count > 0) await RefreshAsync();
 
             var recreate = request is { Kind: MediaJobKind.Images, Recreate: true };
@@ -350,16 +347,14 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             }
 
             var ask = sections.Where(_work.NeedsSpeakers).ToList();
-            for (var n = 0; n < ask.Count; n++)
+            await AssistAsync("Working out who is speaking", ask, async s =>
             {
-                Step("Working out who is speaking", n, ask.Count);
-                var s = ask[n];
                 var answer = await owner.Assistant.AssignSpeakersAsync(DialogueSplitter.Number(s.Text), s.Characters, ct);
                 Note(answer, "The AI couldn't tell who is speaking in every section, so the narrator reads those.");
                 // Only a real answer is stored, so a failed one is asked again next time.
                 if (answer.Value is { } speakers)
                     await _index.UpdateAsync(_work.Title, i => EntryFor(i, s.ChapterNumber, s.Sequence, s.Text).Script = new() { TextHash = MediaHash.OfText(s.Text), Speakers = speakers }, ct);
-            }
+            });
             await RefreshAsync();
 
             var work = _work;
@@ -513,6 +508,34 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             await _index.UpdateAsync(_work.Title, i => slot(i).LastError = new(state, hash, error ?? "It didn't work."), CancellationToken.None);
             if (outcome.Stops) _stopped ??= error;
             return state == MediaFailureState.Refused ? MediaOutcomeKind.Refused : MediaOutcomeKind.Failed;
+        }
+
+        /// <summary>Asks the chat model about several sections at once; one at a time, a novel would take hours.</summary>
+        async Task AssistAsync(string stage, List<MediaWork.Section> sections, Func<MediaWork.Section, Task> ask)
+        {
+            if (sections.Count == 0) return;
+            // Every entry exists first, so nothing adds to the list while another request reads it.
+            await _index.UpdateAsync(_work.Title, i => { foreach (var s in sections) EntryFor(i, s.ChapterNumber, s.Sequence, s.Text); }, ct);
+            var done = 0;
+            Step(stage, 0, sections.Count);
+            using var slots = new SemaphoreSlim(MediaConstants.AssistConcurrency);
+            var tasks = new List<Task>();
+            foreach (var s in sections)
+            {
+                await slots.WaitAsync(ct);
+                tasks.Add(One(s));
+            }
+            await Task.WhenAll(tasks);
+
+            async Task One(MediaWork.Section s)
+            {
+                try
+                {
+                    await ask(s);
+                    Step(stage, Interlocked.Increment(ref done), sections.Count);
+                }
+                finally { slots.Release(); }
+            }
         }
 
         async Task EachAsync<T>(string stage, List<T> items, int concurrency, Func<T, Task<MediaOutcomeKind>> make)

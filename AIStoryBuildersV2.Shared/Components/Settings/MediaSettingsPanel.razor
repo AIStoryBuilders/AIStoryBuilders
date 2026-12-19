@@ -29,7 +29,7 @@
                 }
                 else if (editing == p)
                 {
-                    <RadzenPassword @bind-Value="key" AutoComplete="false" Placeholder="Paste the API key" Style="flex:1 1 200px;min-width:0" aria-label="@($"{MediaCatalog.DisplayName(p)} API key")" />
+                    <RadzenPassword Value="@key" @oninput="@(e => key = e.Value?.ToString() ?? "")" AutoComplete="false" Placeholder="Paste the API key" Style="flex:1 1 200px;min-width:0" aria-label="@($"{MediaCatalog.DisplayName(p)} API key")" />
                     <RadzenButton Text="Save" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small" Disabled="@string.IsNullOrWhiteSpace(key)" Click="@(() => SaveAsync(p))" />
                     <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => Edit(null))" />
                 }

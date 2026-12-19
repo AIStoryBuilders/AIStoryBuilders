@@ -234,12 +234,15 @@ public sealed class ScriptedChatClient : IChatClient
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        Requests.Add(messages.Select(m => m.Clone()).ToList());
-        Options.Add(options);
         ScriptStep step;
-        if (_steps.Count > 0) step = _steps.Dequeue();
-        else if (Fallback is not null) step = Fallback();
-        else throw new InvalidOperationException("The scripted client has no more responses.");
+        lock (_steps)
+        {
+            Requests.Add(messages.Select(m => m.Clone()).ToList());
+            Options.Add(options);
+            if (_steps.Count > 0) step = _steps.Dequeue();
+            else if (Fallback is not null) step = Fallback();
+            else throw new InvalidOperationException("The scripted client has no more responses.");
+        }
 
         foreach (var update in step.Updates)
         {

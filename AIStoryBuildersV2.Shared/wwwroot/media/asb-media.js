@@ -1,5 +1,5 @@
 // Story media encoder (Docs/Story-Media-Plan.md §6.8). Runs in the web view on both hosts. Mediabunny is vendored unmodified.
-import * as MB from './vendor/mediabunny.min.mjs';
+import * as MB from './vendor/mediabunny.min.js';
 
 // 96 kbit/s: Windows' AAC encoder accepts 96, 128, 160 and 192 only.
 const FADE = 0.5, ZOOM = 0.08, RATE = 48000, CHUNK = 1 << 20, BITRATE = 96000;
@@ -27,7 +27,8 @@ export async function render(plan, net, id) {
     if (!plan.audioOnly) {
         canvas = new OffscreenCanvas(plan.width, plan.height);
         ctx = canvas.getContext('2d', { alpha: false });
-        ctx.imageSmoothingQuality = 'high';
+        // Not 'high': it takes almost twice as long, and the pictures are only enlarged a little.
+        ctx.imageSmoothingQuality = 'medium';
         video = new MB.CanvasSource(canvas, { codec: webm ? 'vp9' : 'avc', bitrate: 5e6, keyFrameInterval: 5 });
         output.addVideoTrack(video, { frameRate: plan.fps });
     }
@@ -66,7 +67,7 @@ export async function render(plan, net, id) {
                             ctx.globalAlpha = 1;
                         }
                         await video.add(frame / plan.fps, 1 / plan.fps);
-                        if (frame % 15 === 0) { check(); report(time + at); await new Promise(r => setTimeout(r)); }
+                        if (frame % 15 === 0) { check(); report(time + at); await breathe(); }
                     }
                     previous?.close();
                     previous = await createImageBitmap(canvas);
@@ -86,6 +87,15 @@ export async function render(plan, net, id) {
         try { await output.cancel(); } catch { /* already stopped */ }
         throw e;
     } finally { cancelled.delete(id); }
+}
+
+// Lets the page draw and handle clicks. Not setTimeout: browsers slow timers to one a second while the window is covered.
+function breathe() {
+    return new Promise(done => {
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => { port1.close(); done(); };
+        port2.postMessage(0);
+    });
 }
 
 async function get(url) {
