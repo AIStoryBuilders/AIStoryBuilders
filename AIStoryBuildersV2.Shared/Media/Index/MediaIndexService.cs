@@ -109,6 +109,8 @@ public sealed class MediaIndexService : IDisposable
         }
         if (lost.Prompt is not null) (to.Prompt, lost.Prompt) = (lost.Prompt, to.Prompt);
         if (to.Speech?.AssetId is null && lost.Speech is not null) (to.Speech, lost.Speech) = (lost.Speech, null);
+        // What waits now belongs to the section it was taken from, so the author sees that section's words beside it.
+        if (lost.Images.Values.Any(s => s.AssetId is not null)) (lost.TextHash, lost.SourceText, lost.Script) = (to.TextHash, to.SourceText, null);
         if (!lost.HasMedia) index.Paragraphs.Remove(lost);
     }, ct);
 
