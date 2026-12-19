@@ -735,7 +735,7 @@ Shapes come from each provider's docs on 2026-12-19. Items marked **(assumed)** 
 
 | Provider | Auth header | Free key check | Other headers |
 |---|---|---|---|
-| Google AI | `x-goog-api-key` | `GET /v1beta/models` | `Api-Revision: 2026-05-20` |
+| Google AI | `x-goog-api-key` | `GET /v1beta/models` | None. Google refuses `Api-Revision` from web pages (checked 2026-12-19). |
 | OpenAI | `Authorization: Bearer …` | `GET /v1/models` | – |
 | ElevenLabs | `xi-api-key` | `GET /v2/voices?page_size=1` | – |
 

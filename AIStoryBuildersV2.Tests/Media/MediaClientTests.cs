@@ -148,6 +148,21 @@ public class MediaClientTests
         Assert.DoesNotContain("no colour", MediaWork.MotionPrompt("Mara climbs.", ImageStyle.Cartoon));
     }
 
+    /// <summary>Google allows web pages to send only these headers. One more and the browser blocks the call.</summary>
+    [Fact]
+    public async Task Google_requests_carry_only_the_headers_a_browser_may_send()
+    {
+        var headers = new List<string>();
+        var http = new StubHandler((request, _) =>
+        {
+            headers.AddRange(request.Headers.Select(h => h.Key.ToLowerInvariant()));
+            return StubHandler.Json("""{"error":{"message":"API key not valid. Please pass a valid API key."}}""", HttpStatusCode.BadRequest);
+        });
+        var reply = await MediaSamples.Http(http).SendAsync(MediaProvider.GoogleAI, "k", () => new(HttpMethod.Get, "x"), default);
+        Assert.Equal(["x-goog-api-key"], headers);
+        Assert.True(reply.Stops);
+    }
+
     [Fact]
     public async Task A_rejected_key_stops_the_job()
     {
