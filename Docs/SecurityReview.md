@@ -1226,3 +1226,12 @@ Each item below can be its own commit or PR. Follow AGENTS.md: run the three bui
 | Radzen.Blazor.js | 12.1.9 (from the package) | `_content/Radzen.Blazor/` | Same origin | No |
 
 No CDN, third-party script or external font is referenced by either `index.html`, `app.css` or `kgb.css`, so Subresource Integrity is not applicable.
+
+## Addendum 2026-12-19: story media (version 5.0)
+
+| Finding | Effect of story media |
+|---|---|
+| SEC-003 | The browser app now also stores Google AI, OpenAI and ElevenLabs media keys in plaintext `localStorage` (`asb2:media-settings`). Still open, and more costly if a key leaks. |
+| SEC-004 | Still open. A policy must also allow `img-src blob:`, `media-src 'self' blob: data:`, and `connect-src` for the ElevenLabs API. |
+| SEC-005 | `.stybldmedia` imports have their own `ZipLimits`. Files are checked by their first bytes, IDs must be 32 hex digits, and an import that fails leaves nothing behind (`MediaPackageTests`). |
+| New | The Windows app serves media to its own web view from `Documents\AIStoryBuildersMedia`. Every part of an address is checked, and anything else is a 404 (`DiskMediaStoreTests`). |

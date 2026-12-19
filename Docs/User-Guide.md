@@ -417,6 +417,7 @@ All of these are on the **Details** tab.
 |---|---|
 | **Save Word Doc** | Saves the whole story as a Word document (`.docx`). |
 | **Export Project** | Saves the whole story, including its knowledge base and writing voice, as a project file (`.stybld`). Use it as a backup, or to move a story to another computer or browser. |
+| **Export with media** | Saves the story with its images, recordings, prompts and reference sheets as a `.stybldmedia` file. It appears when the story has media. Only version 5.0 and later can open it. |
 | **Re-load Story** | Rebuilds the story's search data and story graph. Use it if chat answers or AI writing seem to miss recent changes. |
 | **Delete** | Deletes the story, after you confirm. This can't be undone, so export it first. |
 
@@ -443,7 +444,7 @@ Use this to restore a backup or open a story exported from another computer.
 
 1. Click **Home**.
 2. Click **Import Story**.
-3. Choose a `.stybld` file of up to 50 MB.
+3. Choose a `.stybld` file of up to 50 MB, or a `.stybldmedia` file. In the browser, a `.stybldmedia` file can be up to 250 MB.
 
 **What you should see:** **Import Result** with **The project '`<title>`' was successfully imported.** The story appears in the library. If a story with the same title exists, the import stops. Export and delete the old story first.
 
@@ -451,7 +452,67 @@ Use this to restore a backup or open a story exported from another computer.
 
 > **Browser version:** Each browser keeps its own stories. Export a project to move it to another browser or computer. Clearing the browser's site data deletes your stories, so export the ones you want to keep.
 
-## 13. Build a knowledge base
+## 13. Add images, audio and video
+
+You can give each section an image, give each character a voice, and turn any part of your story into an audiobook or a video. This is optional. It uses your own key from Google AI, OpenAI or ElevenLabs, and that company charges you directly.
+
+### Turn it on
+
+1. Click **Settings** and find **Images, voices and video**.
+2. Click **Add key** beside a provider, paste the key and click **Save**.
+
+| Provider | Images | Voices | Motion clips |
+|---|---|---|---|
+| Google AI | Yes | Yes | Yes |
+| OpenAI | Yes | No | No |
+| ElevenLabs | No | Yes | No |
+
+**What you should see:** **The key works.** Your stories now have a **Media** tab. Without a key, nothing about media appears.
+
+> The AI model you chose for writing also writes image prompts, describes characters and places, and works out who is speaking. Without one, your own text is used as it is.
+
+### Create images
+
+1. Open the **Chapters** tab. Each section has a place for an image.
+2. Type a **guiding prompt**, or leave it empty and let AI write one.
+3. Click **Create**.
+
+To make several images at once, tick the sections and click **Images**, or open the **Media** tab, choose a chapter or **Complete story**, and click **Review and create**. You see how many images will be made before anything is sent.
+
+Choose **Storyboard**, **Cartoon** or **Realistic** above the sections. Images you made in the other styles are kept.
+
+| Label | Meaning |
+|---|---|
+| **Image ready** | The image is up to date. |
+| **Text changed** | You changed the section after the image was made. Click **Recreate** if it no longer fits. |
+| **Declined** | The provider refused the prompt. Edit it and try again. |
+
+### Keep characters and places looking the same
+
+Every character, location and timeline can have a **reference sheet**: a description and a picture that go along with each image. Open one from the **Media** tab, or with **Edit** on the Characters, Locations or Timelines tab. AI fills in missing ones and marks them as a guess. Use **Looks different in** when someone looks different in one timeline.
+
+### Create an audiobook
+
+1. Open the **Media** tab. Under **Voices**, choose a narrator and a voice for each character, or click **Guess missing**.
+2. Choose **Audiobook** and a chapter, then click **Review and create**.
+
+Each chapter becomes one file under **Finished files**. To correct who says a line, click the speaker button beside the section in **Chapters**.
+
+### Create a video
+
+1. Open the **Media** tab and choose **Video**.
+2. Choose **Narrated stills**, or **AI motion clips** if you have a Google AI key. Motion clips cost much more.
+3. Click **Review and create**, and check the numbers.
+
+The video is put together on your own computer, so keep the window open until it finishes. If voices are off, the video is silent. You can click **Stop** at any time: everything finished so far is kept, and starting again makes only what is missing.
+
+### If you delete or rewrite a section
+
+Its image and recording move to **Unplaced media** on the **Media** tab. Attach them to another section, or delete them.
+
+> **Where media is kept:** The Windows version uses the folder `AIStoryBuildersMedia` in your Documents. The browser version keeps it in the browser, so use **Export with media** to back it up.
+
+## 14. Build a knowledge base
 
 Each story can have a knowledge base: your own Markdown notes, such as world history, magic rules or research. The pages are separate from the characters, locations and timelines. Link pages to each other with `[[Page name]]`. The AI reads them when you check **Search knowledgebase** in the AI prompt or **Include Knowledgebase** in the chat, and the chat can also propose edits to them (see [Edit knowledge base pages from the chat](#edit-knowledge-base-pages-from-the-chat)).
 
@@ -509,7 +570,7 @@ Scroll to zoom, drag to pan, and drag a page to move it. The legend chips at the
 
 ![The knowledge graph with a page selected](images/user-guide/40-kb-graph-node.png)
 
-## 14. Check the log
+## 15. Check the log
 
 The log records what the app did and any errors. Check it when something doesn't work.
 

@@ -288,6 +288,12 @@ All content is invented. Real fingerprints quote the author's prose, so they are
 | `huge-strings.json` | Very long strings and lists everywhere | Ok; the card is at most 12,000 characters and keeps the profile, invariants and first directives |
 | over 1 MB | Built in memory by the tests | "The file is larger than 1 MB." |
 
+## 10. Story media tests (T21)
+
+Media tests need no files: `MediaSamples` and `ScriptedMedia` in `AIStoryBuildersV2.Tests/Media/` make tiny images and
+sounds and record every paid call. They run over the "Forgetting Baldur" fixture. In the apps, DEBUG builds offer
+**Fake (testing)**: a prompt containing `refuse` is declined and one containing `fail` fails.
+
 ## 8. Embedding self-test sentences (T4)
 
 `Fixtures/embeddings.json` holds the vectors `LocalEmbeddingGenerator` produces for these five sentences. The WASM self-test must reach cosine ≥ 0.98 for each one.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft for implementation |
+| Status | **Implemented 2026-12-19 as version 5.0.** Unticked tasks in §12 still need a person (real provider keys, V1 and 4.0, other browsers). |
 | Date | 2026-12-19 |
 | Scope | Optional media for a story: an image beside each paragraph with an editable guiding prompt; reference sheets for characters, locations and timelines; a narrator voice and a voice per character; audiobooks; and videos made from narrated still images or AI motion clips. Media travels in a **new package format, `.stybldmedia`**, that earlier versions refuse. Users supply their own API keys, and a feature without a suitable key is not shown. |
 | Audience | A developer or agent session that has not seen the planning conversation |
@@ -82,7 +82,7 @@
 
 ## 3. Decisions
 
-IDs are `SM1`–`SM24`. SM1 and SM2 are recorded in the parent plan as **D35** (task T21d).
+IDs are `SM1`–`SM25`. SM1 and SM2 are recorded in the parent plan as **D35** (task T21d).
 
 | ID | Decision | Rejected alternative | Why |
 |---|---|---|---|
@@ -110,6 +110,8 @@ IDs are `SM1`–`SM24`. SM1 and SM2 are recorded in the parent plan as **D35** (
 | SM22 | **Confirm every job before it starts**, showing counts, not prices. Images and characters are exact. Motion seconds are an **upper bound** (clips × 10 s), because clip length follows narration that may not exist yet. Single actions the author clicks for one item don't ask: **Create** for one section or sheet, **Suggest prompt**, **Guess missing**, **Play sample**. | Dollar estimates; confirming every click | Prices change and OpenAI publishes token rates only. See Q2. |
 | SM23 | **Browser binaries go in OPFS.** This amends the parent non-goal "IndexedDB or OPFS storage", for media only. | IndexedDB | The muxer writes at byte offsets, which an OPFS writable file supports and an IndexedDB record doesn't. `localStorage` still holds all story text. |
 | SM24 | **Finished outputs are excluded from `.stybldmedia` by default**, with a checkbox to include them | Always include | They can be rendered again for free from the assets, and they are the largest files |
+
+| SM25 | **The version people see is 5.0** (`AppRelease.Version`), and packages carry `05.00.00`. `StybldFormatVersion` stays `03.62.00`. **(Decided by the owner.)** | Raise `StybldFormatVersion` | It is written to every `.stybld` and compared by older apps |
 
 ---
 
@@ -327,7 +329,7 @@ Trim the common prefix and suffix first. A full table on a 3,000-paragraph story
 | Missing image (refused) | Hold the previous image. If there is none, show the chapter title on a plain background. |
 | Chapter card | 2.5 s with the chapter name, when the scope covers more than one chapter |
 | Video file | MP4, H.264 and AAC, 1920×1080, 30 fps. If H.264 can't be encoded: WebM, VP9 and Opus. |
-| Audiobook | M4A (AAC, 64 kbit/s mono), **one file per chapter**, or one file for a selection |
+| Audiobook | M4A (AAC, 96 kbit/s mono, the lowest rate Windows' encoder accepts), **one file per chapter**, or one file for a selection |
 
 ---
 
@@ -342,7 +344,7 @@ public static class MediaConstants
 {
     public const int    IndexVersion            = 1;
     public const string PackageExtension        = ".stybldmedia";
-    public const string PackageManifestVersion  = "04.10.00";   // 41000, above every older gate (36200)
+    public const string PackageManifestVersion  = "05.00.00";   // 50000, above every older gate (36200)
     public const string PackageFormat           = "stybldmedia";
     public const int    PackageFormatVersion    = 1;
     public const string DesktopRootFolder       = "AIStoryBuildersMedia"; // sibling of the stories root
@@ -647,7 +649,7 @@ A zip. Media entries are stored uncompressed.
 | `media/outputs/{id}.{ext}` | Only with **Include finished audiobooks and videos** |
 
 ```json
-{ "Version": "04.10.00", "Title": "Forgetting Baldur", "Style": "", "Theme": "", "Synopsis": "",
+{ "Version": "05.00.00", "Title": "Forgetting Baldur", "Style": "", "Theme": "", "Synopsis": "",
   "ExportedDate": "2026-12-19T18:00:00Z", "WorldFacts": "",
   "Format": "stybldmedia", "FormatVersion": 1, "AssetCount": 214, "AssetBytes": 73400320 }
 ```
@@ -1077,7 +1079,7 @@ Paths: `Shared` = `AIStoryBuildersV2.Shared`, `Maui` = `AIStoryBuildersV2`, `Web
 | | → story deleted while running | Job stopped first; no media folder is left |
 | Plan building | `RenderPlanBuilderTests` → lengths, limits, holds, cards | §5.7 values |
 | Package | `MediaPackageTests` → export then import | Same story and same media |
-| | → `AIStoryBuildersService.IsSupportedVersion("04.10.00")` | `false` |
+| | → `AIStoryBuildersService.IsSupportedVersion("05.00.00")` | `false` |
 | | → give the package bytes to `ImportProjectAsync` | `ImportMessages.Incompatible`, nothing written |
 | | → unsafe path, wrong file type, too large, newer format | Refused or dropped as in §7.4 |
 | Live (opt-in) | `LiveMediaTests` with `ASB_LIVE_MEDIA_GOOGLE_KEY`, `_OPENAI_KEY`, `_ELEVENLABS_KEY` | One image, one sentence, one 3 s clip |
@@ -1110,53 +1112,53 @@ Paths: `Shared` = `AIStoryBuildersV2.Shared`, `Maui` = `AIStoryBuildersV2`, `Web
 
 Add these to the parent plan §12 as **T21a–T21x**, after T20. Each is one PR. After each, run the three AGENTS.md commands and tick it here and in the parent plan. Until T21u, media is visible only in DEBUG desktop builds.
 
-- [ ] **T21a: Spike (go/no-go).** On a throwaway branch in the MAUI app: encode a 60 s 1080p MP4 from 5 images and a WAV with Mediabunny, writing chunks to a `FileStream`; play it back through `WebResourceRequested` with seeking. Record results in §14 Q3.
+- [x] **T21a: Spike (go/no-go).** On a throwaway branch in the MAUI app: encode a 60 s 1080p MP4 from 5 images and a WAV with Mediabunny, writing chunks to a `FileStream`; play it back through `WebResourceRequested` with seeking. Record results in §14 Q3.
   - *Done when:* the file plays in Windows Media Player, seeking works in the app, and speed and peak memory are written down. If it fails, choose the R1 fallback **before** T21q. T21b–T21p can go ahead either way. Needs a person.
-- [ ] **T21b: Settings and capabilities.** §6.1, §6.2, both stores, `SupportsMedia`, `Redact`.
+- [x] **T21b: Settings and capabilities.** §6.1, §6.2, both stores, `SupportsMedia`, `Redact`.
   - *Done when:* `MediaSettingsTests` and `MediaCapabilityTests` pass.
-- [ ] **T21c: Settings panel.** `MediaSettingsPanel` and `CheckKeyAsync` for the three providers.
+- [x] **T21c: Settings panel.** `MediaSettingsPanel` and `CheckKeyAsync` for the three providers.
   - *Done when:* a wrong key shows an error, a right key shows as Configured, and the panel is absent in the browser.
-- [ ] **T21d: Index and disk store.** §6.3, `DiskMediaStore`, side files, `MediaIndexService` without reconciling. Docs: D35, non-goals, AGENTS.md.
+- [x] **T21d: Index and disk store.** §6.3, `DiskMediaStore`, side files, `MediaIndexService` without reconciling. Docs: D35, non-goals, AGENTS.md.
   - *Done when:* `DiskMediaStoreTests`, `MediaIndexServiceTests` and `MediaIsolationTests` pass.
-- [ ] **T21e: Reconciler.** §5.3, including unreadable files.
+- [x] **T21e: Reconciler.** §5.3, including unreadable files.
   - *Done when:* `MediaReconcilerTests` pass, including the time limit, and the 0.35 threshold has been tried on a real edited story.
-- [ ] **T21f: Story hooks.** `EntityRenamed`, media delete in Library and Details, reconcile when the workspace opens and after a Story Chat **Apply**.
+- [x] **T21f: Story hooks.** `EntityRenamed`, media delete in Library and Details, reconcile when the workspace opens and after a Story Chat **Apply**.
   - *Done when:* `MediaRenameTests` and the existing `MarkDirtyCoverageTests` pass.
-- [ ] **T21g: Show media on desktop.** The `WebResourceRequested` handler, `GetUrlAsync`, URL checks.
+- [x] **T21g: Show media on desktop.** The `WebResourceRequested` handler, `GetUrlAsync`, URL checks.
   - *Done when:* an image and a WAV placed in the store display and seek; traversal attempts return 404.
 - [ ] **T21h: Image clients.** Google and OpenAI, `MediaHttp`, `MediaClientProvider`, fake provider.
-  - *Done when:* client tests pass, one live call per provider is saved as a scrubbed fixture, and §4.5 and §6.10 match it.
-- [ ] **T21i: Text assists for images.** `SuggestImagePrompt`, `GuessSheets`, the cancellation change, canned fake answers.
+  - *Done when:* client tests pass, one live call per provider is saved as a scrubbed fixture, and §4.5 and §6.10 match it. **Built; still open: one live call per provider.**
+- [x] **T21i: Text assists for images.** `SuggestImagePrompt`, `GuessSheets`, the cancellation change, canned fake answers.
   - *Done when:* the assist tests pass and all existing `OrchestratorTests` pass unchanged.
-- [ ] **T21j: Job service.** Estimate, run, stop and skip for sheet and image jobs. No UI.
+- [x] **T21j: Job service.** Estimate, run, stop and skip for sheet and image jobs. No UI.
   - *Done when:* `MediaJobServiceTests` pass.
-- [ ] **T21k: Media tab: create images.** Tab, style switch, scope, confirm dialog, progress bar, leave prompt.
+- [x] **T21k: Media tab: create images.** Tab, style switch, scope, confirm dialog, progress bar, leave prompt.
   - *Done when:* with the fake provider, a chapter's images can be made, stopped and continued, and a job keeps running across tab switches.
-- [ ] **T21l: Media tab: sheets and upkeep.** Reference sheets, storage, unplaced media, reattach.
+- [x] **T21l: Media tab: sheets and upkeep.** Reference sheets, storage, unplaced media, reattach.
   - *Done when:* with the fake provider, sheets can be guessed, edited and created for all three kinds and styles.
-- [ ] **T21m: Images beside paragraphs.** §5.4 Manuscript Editor changes.
+- [x] **T21m: Images beside paragraphs.** §5.4 Manuscript Editor changes.
   - *Done when:* image, prompt and badges work; with media off, the page is unchanged at 1440 px.
 - [ ] **T21n: Speech clients.** Google and ElevenLabs, voice lists, `WavFile`.
-  - *Done when:* client tests pass, with one live call each recorded as in T21h. Both return the same WAV format.
-- [ ] **T21o: Narration services.** Splitter, `GuessVoices`, `AssignSpeakers`, speech jobs. No UI.
+  - *Done when:* client tests pass, with one live call each recorded as in T21h. Both return the same WAV format. **Built; still open: the live calls.**
+- [x] **T21o: Narration services.** Splitter, `GuessVoices`, `AssignSpeakers`, speech jobs. No UI.
   - *Done when:* `DialogueSplitterTests` and the speech job tests pass.
-- [ ] **T21p: Narration UI.** Voices block, Play sample, Speakers popup, play a section.
+- [x] **T21p: Narration UI.** Voices block, Play sample, Speakers popup, play a section.
   - *Done when:* a section with two speakers plays with the right voices, and a corrected speaker is kept.
-- [ ] **T21q: Encoder.** `asb-media.js`, vendored muxer and licence, write sink, `MediaRenderer`.
+- [x] **T21q: Encoder.** `asb-media.js`, vendored muxer and licence, write sink, `MediaRenderer`.
   - *Done when:* a DEBUG-only button encodes a fixed plan to MP4 and to M4A, and cancel leaves no file.
-- [ ] **T21r: Audiobook.** One M4A per chapter, Finished files block, Save.
+- [x] **T21r: Audiobook.** One M4A per chapter, Finished files block, Save.
   - *Done when:* a 3-chapter audiobook saves and plays outside the app.
-- [ ] **T21s: Narrated stills video.** `RenderPlanBuilder`, zoom, cross-fade, cards, silent mode.
+- [x] **T21s: Narrated stills video.** `RenderPlanBuilder`, zoom, cross-fade, cards, silent mode.
   - *Done when:* the plan tests pass, and videos for a selection, a chapter and the full fixture story play in sync.
 - [ ] **T21t: Motion clips.** Google motion client, mode switch, hold the last frame.
-  - *Done when:* the live call is recorded as in T21h, a 3-paragraph motion video renders, and a refused clip falls back to its still.
+  - *Done when:* the live call is recorded as in T21h, a 3-paragraph motion video renders, and a refused clip falls back to its still. **Built; still open: the live call and a real clip.**
 - [ ] **T21u: `.stybldmedia` on desktop, and release.** Package service, native picker, Export with media, the browser's "Windows app for now" message; turn on `SupportsMedia` in Release.
-  - *Done when:* `MediaPackageTests` pass, and a person confirms that V1 and V2 4.0 refuse the file under both extensions.
+  - *Done when:* `MediaPackageTests` pass, and a person confirms that V1 and V2 4.0 refuse the file under both extensions. **Built; still open: a real V1 and 4.0 refusing the file (the unchanged 4.0 importer does refuse it in tests).**
 - [ ] **T21v: Browser storage.** `OpfsMediaStore`, object URLs, Web Lock, persistent-storage request, usage. Still off outside DEBUG.
-  - *Done when:* in a DEBUG build, images, speech and a short video work in current Chrome and Edge with real keys.
+  - *Done when:* in a DEBUG build, images, speech and a short video work in current Chrome and Edge with real keys. **Built; still open: real keys in Chrome and Edge (checked in Edge with a mocked Google API).**
 - [ ] **T21w: Browser packages, limits and release.** Import and export in the browser; measure the 250 MB limit; check Firefox and Safari; message for unsupported browsers; turn on `SupportsMedia`.
-  - *Done when:* a package made on desktop opens in the browser and the reverse, from a static Release publish, and unsupported browsers show a message instead of an error.
-- [ ] **T21x: Guide and remaining docs.** §8.2.
+  - *Done when:* a package made on desktop opens in the browser and the reverse, from a static Release publish, and unsupported browsers show a message instead of an error. **Built; still open: Firefox and Safari.**
+- [x] **T21x: Guide and remaining docs.** §8.2.
   - *Done when:* `HelpMarkdownTests` pass and every file in §8.2 is updated.
 
 ---
@@ -1186,7 +1188,8 @@ In the parent plan these rows start at **Q33**.
 |---|---|---|
 | Q1 | Should OpenAI speech be offered through its realtime API, given that the speech models end on 2027-01-06? | **Decided by the owner (2026-12-19):** No. OpenAI covers images and text. Look again if OpenAI ships a new speech endpoint. |
 | Q2 | Should the confirm dialog show an estimated price? | No, counts only (SM22). Adding one means keeping a price table up to date. |
-| Q3 | Result of the T21a encoder spike | Use WebCodecs if it passes; otherwise the R1 fallback |
+| Q3 | Result of the T21a encoder spike | **Passed (2026-12-19).** In Edge 159 and in the Windows app's WebView2, H.264, AAC, VP9 and Opus all encode at 1080p without special headers. 20 s of video takes about 5 s in Edge, and 34 s takes about 12 s in the app. Seeking through `WebResourceRequested` works. Two findings: the AAC encoder accepts 96, 128, 160 and 192 kbit/s only, and WebView2 doesn't serve `.mjs` as JavaScript, so the vendored file is named `.js`. |
+| Q8 | How do the built files differ from §8? | **Decided by implementer:** (1) Google's 30 voices are a fixed list in code, so no voice request is made. (2) A voice from another provider shows as not chosen. (3) Image prompts and speakers are asked for four at a time. (4) **Export with media** and the media tab also appear without a key when the story has media. (5) The existing buttons now use the palette in DESIGN.md, which the Radzen theme had been overriding. (6) `SupportsMedia` is on in Release in both apps, although the checks that need real keys are still open. |
 | Q4 | Are sheets for each character, each location and each timeline what was meant, rather than every combination of the three? | Yes, plus optional per-timeline variants for characters and locations (§5.5) |
 | Q5 | Should existing media stay visible when the key is removed? | Yes, view and export only (SM21) |
 | Q6 | Should portrait video or captions follow? | Not in this release |

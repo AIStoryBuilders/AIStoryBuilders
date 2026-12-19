@@ -344,6 +344,8 @@ Layout: [StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html) top bar and tab 
 
 Tabs, left to right: "Details", "Timelines", "Locations", "Characters", "Chapters", "Knowledgebase" **(design)** and "Chat" (V1). **Chat is the last tab**, to the right of Knowledgebase (plan Q19). Default: Chapters (Plan §5.6). Built as a tab strip (`<nav class="asb-tabs" role="tablist">` with one `<button role="tab">` per tab, `aria-selected` on the current one), not `RadzenTabs`, so only the current tab's body is rendered.
 
+**Media (new, plan D35):** the tab appears between Chapters and Knowledgebase when a media key is set up or the story already has media. It and the image column in Chapters are specified in [Story-Media-Plan.md §5.4 and §6.9](Story-Media-Plan.md). While something is being created, a progress bar with **Stop** sits under the tabs on every tab, and leaving the story asks "Media is still being created. Stop it and leave? Everything finished so far is kept."
+
 | On activating | Call (V1 `OnTabChange`) |
 |---|---|
 | Timelines | `Svc.GetTimelines(story)` |

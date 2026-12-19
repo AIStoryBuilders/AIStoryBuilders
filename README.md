@@ -24,6 +24,17 @@ Writing Voice. The video is made from the user-guide screenshots with [tools/Qui
   browser app has replaced it at [online.aistorybuilders.com](https://online.aistorybuilders.com/)
 * [AIOrchestrator](https://github.com/AIStoryBuilders/AIOrchestrator)
 
+## New in version 5.0
+
+- **Images beside your text**, each with a guiding prompt you can edit, as storyboard sketches, cartoons or realistic pictures
+- **Reference sheets** that keep characters, places and times looking the same
+- **Audiobooks** with a narrator and a voice for each character
+- **Videos** of selected sections, a chapter or the whole story, from narrated stills or AI motion clips
+- **`.stybldmedia` files** that carry a story with its media. Earlier versions can't open them; `.stybld` files haven't changed.
+
+All of it is optional and uses your own Google AI, OpenAI or ElevenLabs key. Without a key, none of it appears.
+See [Add images, audio and video](Docs/User-Guide.md#13-add-images-audio-and-video) in the user guide.
+
 ## About V2
 
 AI StoryBuilders V2 on **.NET 11** (release candidate): a **Windows MAUI Blazor Hybrid** app and a
@@ -195,6 +206,9 @@ Most packages are MIT, Apache-2.0 or BSD. One is not, and it allows only non-com
 | Package | Used for | License |
 |---------|----------|---------|
 | [Xceed DocX](https://github.com/xceedsoftware/DocX) 5.0.0 | Word export and `.docx` manuscript import | Xceed Community License: non-commercial use, fewer than 10 users, and the Xceed copyright notice must be shown |
+
+[Mediabunny](https://github.com/Vanilagy/mediabunny) 1.66.8 (video and audiobook files) is under the Mozilla Public License 2.0. It ships
+unmodified in `AIStoryBuildersV2.Shared/wwwroot/media/vendor`, with its license.
 
 Copyright © Xceed Software Inc. (DocX). Commercial use of AI StoryBuilders V2 needs a commercial license for
 DocX. EPPlus and ExcelDataReader were used only by the Utility screens, which were removed (plan D23), so
