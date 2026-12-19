@@ -43,7 +43,7 @@
         }
         @if (can.Speech && Kind == MediaEntityKind.Character)
         {
-            <VoiceRow Label="Voice" Voices="voices" Provider="@provider" Value="@index.Voice(Name, provider)" ValueChanged="SaveVoiceAsync" />
+            <VoiceRow Label="Voice" For="@Name" Voices="voices" Provider="@provider" Value="@index.Voice(Name, provider)" ValueChanged="SaveVoiceAsync" />
         }
     </section>
 }

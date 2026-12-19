@@ -304,6 +304,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             var sheets = keys.Select(_work.Index.Sheet).OfType<MediaSheet>().DistinctBy(s => s.Key)
                 .Where(s => MediaWork.ShouldMake(s.Images.GetValueOrDefault(style), MediaWork.SheetHash(client, s, style), request is { Kind: MediaJobKind.Sheets, Recreate: true })).ToList();
             if (request.Kind == MediaJobKind.Sheets) _skipped += keys.Count - sheets.Count;
+            await ForgetErrorsAsync(i => keys.Select(i.Sheet).OfType<MediaSheet>().Select(s => (s.Images.GetValueOrDefault(style), MediaWork.SheetHash(client, s, style))));
             await EachAsync("Drawing reference sheets", sheets, MediaConstants.ImageConcurrency, async sheet =>
             {
                 var (key, hash) = (sheet.Key, MediaWork.SheetHash(client, sheet, style));
@@ -322,6 +323,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             var work = _work;
             var todo = sections.Where(s => MediaWork.ShouldMake(work.Entry(s)?.Images.GetValueOrDefault(style), work.ImageHash(s, work.Entry(s)?.Prompt?.Text ?? "", client), recreate)).ToList();
             _skipped += sections.Count - todo.Count;
+            await ForgetErrorsAsync(_ => sections.Select(s => (work.Entry(s)?.Images.GetValueOrDefault(style), work.ImageHash(s, work.Entry(s)?.Prompt?.Text ?? "", client))));
             await EachAsync("Drawing images", todo, MediaConstants.ImageConcurrency, async s =>
             {
                 var entry = work.Entry(s)!;
@@ -546,6 +548,13 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 }
                 finally { slots.Release(); }
             }
+        }
+
+        /// <summary>An old failure, such as a wrong model name since corrected, says nothing about an image that is up to date.</summary>
+        async Task ForgetErrorsAsync(Func<MediaIndex, IEnumerable<(MediaSlot? Slot, string Hash)>> slots)
+        {
+            if (slots(_work.Index).Any(x => x.Slot is { LastError: not null } s && s.IsCurrent(x.Hash)))
+                await _index.UpdateAsync(_work.Title, i => { foreach (var (slot, hash) in slots(i)) if (slot?.IsCurrent(hash) == true) slot.LastError = null; }, ct);
         }
 
         async Task EachAsync<T>(string stage, List<T> items, int concurrency, Func<T, Task<MediaOutcomeKind>> make)

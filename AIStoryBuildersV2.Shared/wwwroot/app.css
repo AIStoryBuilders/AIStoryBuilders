@@ -469,7 +469,7 @@ h3.asb-ws-sec { font-size: 18px; font-weight: 700; margin: 0 0 16px; color: var(
 .asb-pm { font-family: var(--asb-ui-font); display: flex; flex-direction: column; gap: 6px; cursor: default; }
 .asb-pm-l { font-size: 12px; font-weight: 600; color: var(--asb-muted); }
 .asb-pm .rz-textarea { font-size: 13px; line-height: 1.45; min-height: 58px; }
-.asb-pm .asb-err { font-size: 12.5px; line-height: 1.4; margin: 0; text-indent: 0; color: var(--asb-danger); }
+.asb-pm .asb-err, .asb-em .asb-err { overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.4; margin: 0; text-indent: 0; color: var(--asb-danger); }
 .asb-pm-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .asb-media-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .asb-doc:has(.asb-media-go) { flex-direction: column; align-items: center; justify-content: flex-start; padding-bottom: 0; }
