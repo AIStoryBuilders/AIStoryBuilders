@@ -220,6 +220,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
     sealed class Run(MediaJobService owner, MediaJobRequest request, CancellationToken ct)
     {
         int _made, _skipped, _refused, _failed, _inARow;
+        string? _lastFailure;
         string? _stopped;
         readonly List<string> _outputs = [], _notes = [];
         readonly MediaIndexService _index = owner.Index;
@@ -273,7 +274,12 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             lock (_notes) if (!_notes.Contains(text)) _notes.Add(text);
         }
 
-        MediaJobResult Result(string? stopped) => new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes);
+        MediaJobResult Result(string? stopped)
+        {
+            // "3 failed" alone gives nobody a way to fix it.
+            if (_lastFailure is { } why && stopped?.Contains(why) != true) _notes.Add("The last error was: " + why);
+            return new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes);
+        }
 
         void Step(string stage, int done, int total) => owner.Report(new(request, stage, done, total, _refused, _failed));
 
@@ -509,6 +515,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             }
             var state = outcome.Kind == MediaOutcomeKind.Refused ? MediaFailureState.Refused : MediaFailureState.Failed;
             await _index.UpdateAsync(_work.Title, i => slot(i).LastError = new(state, hash, error ?? "It didn't work."), CancellationToken.None);
+            if (state == MediaFailureState.Failed) _lastFailure = error;
             if (outcome.Stops) _stopped ??= error;
             return state == MediaFailureState.Refused ? MediaOutcomeKind.Refused : MediaOutcomeKind.Failed;
         }

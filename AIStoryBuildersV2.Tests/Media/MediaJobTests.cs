@@ -235,7 +235,9 @@ public sealed class MediaJobTests : IDisposable
     public async Task Three_failures_in_a_row_stop_the_job_and_a_rejected_key_stops_it_at_once()
     {
         _media.OnImage = _ => MediaOutcome<MediaBytes>.Failed("boom");
-        Assert.False((await _jobs.RunAsync(Images())).Completed);
+        var stopped = await _jobs.RunAsync(Images());
+        Assert.False(stopped.Completed);
+        Assert.Contains(stopped.Notes, n => n.Contains("boom"));
         Assert.InRange(_media.Paid, 3, 4);
 
         _media.ImageCalls.Clear();
