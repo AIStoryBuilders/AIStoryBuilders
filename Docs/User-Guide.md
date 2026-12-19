@@ -496,7 +496,7 @@ Every character, location and timeline can have a **reference sheet**: a descrip
 1. Open the **Media** tab. Under **Voices**, choose a narrator and a voice for each character, or click **Guess missing**.
 2. Choose **Audiobook** and a chapter, then click **Review and create**.
 
-Each chapter becomes one file under **Finished files**. To correct who says a line, click the speaker button beside the section in **Chapters**.
+Each chapter becomes one file under **Finished files**. Each voice provider keeps its own choices, so you can try another one and switch back. To correct who says a line, click the speaker button beside the section in **Chapters**.
 
 ### Create a video
 
@@ -508,7 +508,7 @@ The video is put together on your own computer, so keep the window open until it
 
 ### If you delete or rewrite a section
 
-Its image and recording move to **Unplaced media** on the **Media** tab. Attach them to another section, or delete them.
+Its image and recording move to **Unplaced media** on the **Media** tab. Attach them to another section, or delete them. If the section you choose already has an image, the two change places.
 
 > **Where media is kept:** The Windows version uses the folder `AIStoryBuildersMedia` in your Documents. The browser version keeps it in the browser, so use **Export with media** to back it up.
 

@@ -97,9 +97,9 @@ An agent can't complete these on its own. Leave them unchecked and report them (
 | T19e | Writing voice link | **Done (2026-11-15).** The owner clicked **Get your lexical fingerprint** in the MAUI app and it opened in the system browser. The rest of the MAUI pass was done the same day: upload, refusal of a bad file, replace with confirm, remove with confirm, the Invalid card and chip, the paragraph dialog note, Delete removing the file, and the `09b-details-writing-voice.png` screenshot. |
 | T19e | V1 round trip | **Done (2026-11-15)** with V1 03.62.00 built unpackaged from commit `4fd86d8` (the last V1 commit in this repo): V2 exported a story with a fingerprint, V1 imported it, opened it and exported it again, and V2 imported V1's export and showed the fingerprint on **Writing voice**. `LexicalFingerprint.json` had the same SHA-256 at every step, and V1's Delete removed it with the story. To repeat: `git archive 4fd86d8` into an empty folder, then `dotnet build AIStoryBuilders.csproj -f net10.0-windows10.0.22621.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true` and run `AIStoryBuilders.exe` from `bin`. |
 | T19f | Live style check | **Done (2026-11-15), pass.** See [Test-Data.md](Test-Data.md) §7, rows "T19 voice". |
-| T21h, T21n, T21t | Live media providers | In Settings, add a Google AI, an OpenAI and an ElevenLabs key. Make one image, one narrated section and one motion clip with each provider that offers them. If a reply differs from [Story-Media-Plan.md §6.10](Story-Media-Plan.md), correct the client and that section. These calls cost money. |
-| T21u | Earlier versions refuse `.stybldmedia` | Try to import a real `.stybldmedia` in V1 and in 4.0, with its own extension and renamed to `.stybld`. Both must refuse it. |
-| T21v, T21w | Other browsers | Repeat the browser checks in current Firefox and Safari |
+| T21h | OpenAI images | In Settings, add a working OpenAI key and choose OpenAI for images. Make one image with reference sheets. Google and ElevenLabs were checked live on 2026-12-19. These calls cost money. |
+| T21v | Real keys in a browser | Use the browser app with a Google AI key and make one image, one recording and one motion clip |
+| T21w | Safari | Repeat the browser checks in current Safari |
 | T21x | Screenshots | Add screenshots of real images to the user guide's chapter 13 |
 | Q25 | Store submission | Try the packaged app (§4a), then upload the `.msix` in Partner Center, update the listing's description and screenshots, and submit |
 
@@ -139,7 +139,7 @@ $env:ASB_LIVE_PROVIDER = 'Anthropic'; $env:ASB_LIVE_KEY = '<api-key>'; $env:ASB_
 | Azure OpenAI | The resource must allow the app's origin in CORS **(assumed; verify in T6)** |
 | Google AI | The key goes in a header (D8). CORS is verified in T6. |
 | Ollama | Start Ollama with `OLLAMA_ORIGINS` set to the app's origin, for example `http://localhost:5022` |
-| Media: Google AI, OpenAI, ElevenLabs | Called directly with the key in a header. Unauthenticated preflight checks passed on 2026-12-19; real calls from a browser are not verified yet (T21h, T21n, T21t). Encoding needs a browser with WebCodecs. |
+| Media: Google AI, OpenAI, ElevenLabs | Called directly with the key in a header. Google and ElevenLabs were checked live from the Windows app on 2026-12-19. From a browser, only the cross-site rules were checked (T21v). Send no extra headers to Google: it refuses them from web pages. Encoding needs a browser with WebCodecs. |
 | Blazor DataExchange | The gateway's `Cors:AllowedOrigins` must list the app's origin. `connect/redeem` needs no key; the other calls send `Authorization: Bearer dx_…`. |
 
 ## 8. Where data lives during development

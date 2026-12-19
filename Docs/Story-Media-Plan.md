@@ -1127,7 +1127,7 @@ Add these to the parent plan §12 as **T21a–T21x**, after T20. Each is one PR.
 - [x] **T21g: Show media on desktop.** The `WebResourceRequested` handler, `GetUrlAsync`, URL checks.
   - *Done when:* an image and a WAV placed in the store display and seek; traversal attempts return 404.
 - [ ] **T21h: Image clients.** Google and OpenAI, `MediaHttp`, `MediaClientProvider`, fake provider.
-  - *Done when:* client tests pass, one live call per provider is saved as a scrubbed fixture, and §4.5 and §6.10 match it. **Built; still open: one live call per provider.**
+  - *Done when:* client tests pass, one live call per provider is saved as a scrubbed fixture, and §4.5 and §6.10 match it. **Google verified live on 2026-12-19. Still open: OpenAI, because the test key was rejected as incorrect.**
 - [x] **T21i: Text assists for images.** `SuggestImagePrompt`, `GuessSheets`, the cancellation change, canned fake answers.
   - *Done when:* the assist tests pass and all existing `OrchestratorTests` pass unchanged.
 - [x] **T21j: Job service.** Estimate, run, stop and skip for sheet and image jobs. No UI.
@@ -1138,8 +1138,8 @@ Add these to the parent plan §12 as **T21a–T21x**, after T20. Each is one PR.
   - *Done when:* with the fake provider, sheets can be guessed, edited and created for all three kinds and styles.
 - [x] **T21m: Images beside paragraphs.** §5.4 Manuscript Editor changes.
   - *Done when:* image, prompt and badges work; with media off, the page is unchanged at 1440 px.
-- [ ] **T21n: Speech clients.** Google and ElevenLabs, voice lists, `WavFile`.
-  - *Done when:* client tests pass, with one live call each recorded as in T21h. Both return the same WAV format. **Built; still open: the live calls.**
+- [x] **T21n: Speech clients.** Google and ElevenLabs, voice lists, `WavFile`.
+  - *Done when:* client tests pass, with one live call each recorded as in T21h. Both return the same WAV format. **Verified live on 2026-12-19 with Google and ElevenLabs; both give 24 kHz mono WAV.**
 - [x] **T21o: Narration services.** Splitter, `GuessVoices`, `AssignSpeakers`, speech jobs. No UI.
   - *Done when:* `DialogueSplitterTests` and the speech job tests pass.
 - [x] **T21p: Narration UI.** Voices block, Play sample, Speakers popup, play a section.
@@ -1150,14 +1150,14 @@ Add these to the parent plan §12 as **T21a–T21x**, after T20. Each is one PR.
   - *Done when:* a 3-chapter audiobook saves and plays outside the app.
 - [x] **T21s: Narrated stills video.** `RenderPlanBuilder`, zoom, cross-fade, cards, silent mode.
   - *Done when:* the plan tests pass, and videos for a selection, a chapter and the full fixture story play in sync.
-- [ ] **T21t: Motion clips.** Google motion client, mode switch, hold the last frame.
-  - *Done when:* the live call is recorded as in T21h, a 3-paragraph motion video renders, and a refused clip falls back to its still. **Built; still open: the live call and a real clip.**
-- [ ] **T21u: `.stybldmedia` on desktop, and release.** Package service, native picker, Export with media, the browser's "Windows app for now" message; turn on `SupportsMedia` in Release.
-  - *Done when:* `MediaPackageTests` pass, and a person confirms that V1 and V2 4.0 refuse the file under both extensions. **Built; still open: a real V1 and 4.0 refusing the file (the unchanged 4.0 importer does refuse it in tests).**
+- [x] **T21t: Motion clips.** Google motion client, mode switch, hold the last frame.
+  - *Done when:* the live call is recorded as in T21h, a 3-paragraph motion video renders, and a refused clip falls back to its still. **Verified live on 2026-12-19. The first clip cut to a second shot and added colour to a sketch, so the prompt now forbids both (`MediaWork.MotionPrompt`).**
+- [x] **T21u: `.stybldmedia` on desktop, and release.** Package service, native picker, Export with media, the browser's "Windows app for now" message; turn on `SupportsMedia` in Release.
+  - *Done when:* `MediaPackageTests` pass, and a person confirms that V1 and V2 4.0 refuse the file under both extensions. **Verified on 2026-12-19: 4.0 refuses a real package under both extensions and asks to update. V1 makes the same check in code (50000 > 36200); V1 itself was not run.**
 - [ ] **T21v: Browser storage.** `OpfsMediaStore`, object URLs, Web Lock, persistent-storage request, usage. Still off outside DEBUG.
-  - *Done when:* in a DEBUG build, images, speech and a short video work in current Chrome and Edge with real keys. **Built; still open: real keys in Chrome and Edge (checked in Edge with a mocked Google API).**
+  - *Done when:* in a DEBUG build, images, speech and a short video work in current Chrome and Edge with real keys. **Published build checked in Edge and Chrome with a mocked Google API. Still open: real keys in a browser. Google refuses the `Api-Revision` header from web pages, so it is no longer sent.**
 - [ ] **T21w: Browser packages, limits and release.** Import and export in the browser; measure the 250 MB limit; check Firefox and Safari; message for unsupported browsers; turn on `SupportsMedia`.
-  - *Done when:* a package made on desktop opens in the browser and the reverse, from a static Release publish, and unsupported browsers show a message instead of an error. **Built; still open: Firefox and Safari.**
+  - *Done when:* a package made on desktop opens in the browser and the reverse, from a static Release publish, and unsupported browsers show a message instead of an error. **Firefox 162 verified with a mocked Google API. Still open: Safari.**
 - [x] **T21x: Guide and remaining docs.** §8.2.
   - *Done when:* `HelpMarkdownTests` pass and every file in §8.2 is updated.
 

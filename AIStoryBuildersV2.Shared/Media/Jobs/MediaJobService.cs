@@ -53,10 +53,13 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         if (speech is not null)
         {
             voiceGuesses = MissingVoices(work, sections, speech.Provider).Count;
+            // Without a chat model nothing new can be guessed, so recordings that exist stay current.
+            var guesses = await assistant.IsAvailableAsync();
             foreach (var s in sections)
             {
                 var parts = work.SpokenParts(s, speech.Provider);
-                if (voiceGuesses > 0 || parts.Count == 0 || work.NeedsSpeakers(s) || work.Entry(s)?.Speech?.IsCurrent(MediaWork.SpeechHash(speech, parts)) != true) characters += s.Text.Length;
+                var mayChange = guesses && (work.NeedsSpeakers(s) || MissingVoices(work, [s], speech.Provider).Count > 0);
+                if (mayChange || parts.Count == 0 || work.Entry(s)?.Speech?.IsCurrent(MediaWork.SpeechHash(speech, parts)) != true) characters += s.Text.Length;
                 else if (request.Kind == MediaJobKind.Audiobook) current++;
             }
         }

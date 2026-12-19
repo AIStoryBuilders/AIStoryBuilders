@@ -219,11 +219,26 @@
 
     void OnJob() => _ = InvokeAsync(StateHasChanged);
     void OnSettings() => _ = InvokeAsync(async () => { await LoadSettingsAsync(); StateHasChanged(); });
+    // Loading reads the whole story and lists every file. Doing that after each of a novel's images took longer than making them.
+    static readonly TimeSpan JobRefresh = TimeSpan.FromSeconds(2);
+    bool loading, again, gone;
     void OnChanged(string title) => _ = InvokeAsync(async () =>
     {
         if (title != Story.Title) return;
-        try { await LoadAsync(); }
-        catch (Exception ex) { Ui.Fail(ex); }
+        if (loading) { again = true; return; }
+        loading = true;
+        try
+        {
+            do
+            {
+                again = false;
+                await LoadAsync();
+                for (var waited = TimeSpan.Zero; Jobs.Current is not null && waited < JobRefresh && !gone; waited += TimeSpan.FromMilliseconds(250)) await Task.Delay(250);
+            }
+            while (again && !gone);
+        }
+        catch (Exception ex) { if (!gone) Ui.Fail(ex); }
+        finally { loading = false; }
     });
 
     RenderFragment Choice(string text, string icon, bool on, Action pick) => __builder =>
@@ -332,6 +347,7 @@
 
     public void Dispose()
     {
+        gone = true;
         MediaIndex.Changed -= OnChanged;
         Jobs.Changed -= OnJob;
         Settings.Changed -= OnSettings;

@@ -319,6 +319,17 @@ public sealed class MediaJobTests : IDisposable
     }
 
     [Fact]
+    public async Task Without_a_chat_model_finished_speech_is_not_counted_again()
+    {
+        await AddDialogueAsync();
+        MediaJobService jobs = new(new Capabilities(_media), _media, _index, new(new FakeChatClientProvider(null), new StubSettings(), _f.Log), _persistence, _f.Service, _store, _renderer, _f.Log);
+        MediaJobRequest request = new(Title, MediaJobKind.Audiobook, new(Chapters: [1]));
+        Assert.True((await jobs.EstimateAsync(request)).SpeechCharacters > 0);
+        await jobs.RunAsync(request);
+        Assert.Equal(0, (await jobs.EstimateAsync(request)).SpeechCharacters);
+    }
+
+    [Fact]
     public async Task An_audiobook_has_one_file_per_chapter_and_none_with_holes()
     {
         var result = await _jobs.RunAsync(new(Title, MediaJobKind.Audiobook, MediaScope.Story));
