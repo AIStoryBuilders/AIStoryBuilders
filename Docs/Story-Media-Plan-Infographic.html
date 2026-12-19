@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story media plan: infographic</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#edebf2,#15141c);--panel:light-dark(#fffdf9,#1f1d29);--ink:light-dark(#1c1a27,#f0eef6);
+  --muted:light-dark(#5d5868,#aca6ba);--line:light-dark(#d9d5e4,#373346);--accent:light-dark(#5B4FD6,#a79ff5);
+  --soft:light-dark(#e4dffa,#2d2850);--ok:light-dark(#1F7A46,#6fd09a);--bad:light-dark(#BE123C,#ff8fa6);--warm:light-dark(#B45309,#f2b063)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:0;max-width:68ch}.m{color:var(--muted)}small{font-size:14px;color:var(--muted)}
+code{font:.9em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.in{max-width:1180px;margin:auto;padding:0 max(4vw,18px)}
+header{padding:56px 0 40px}header p{font-size:19px;margin-top:14px}
+section{padding:38px 0;border-top:1px solid var(--line)}section>.in{display:grid;gap:22px}
+.head{display:grid;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figure svg{display:block;width:100%;height:auto}figcaption{padding:12px 16px}figcaption b{display:block}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px}th,td{text-align:left;padding:13px 16px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--muted)}.y{color:var(--ok);font-weight:650}.n{color:var(--muted)}.x{color:var(--bad);font-weight:650}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:s}
+ol.flow li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:14px;font-size:15px}
+ol.flow li::before{content:counter(s);font:700 22px Georgia,serif;color:var(--accent);display:block}
+ol.flow b{display:block}
+pre{margin:0;font:14px/1.65 ui-monospace,Consolas,monospace;overflow-x:auto}
+.case{display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.case:first-child{border:0}
+.ph{display:grid;grid-template-columns:minmax(150px,210px) 1fr;gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.ph ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.ph li{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:14.5px}.ph li b{color:var(--accent);margin-right:5px}
+.gate{border-color:var(--warm)!important}.gate b{color:var(--warm)!important}
+footer{padding:26px 0 50px;border-top:1px solid var(--line)}
+@media(max-width:620px){ol.flow{grid-template-columns:1fr!important}.ph,.case{grid-template-columns:1fr;gap:6px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="scene">
+  <path d="M0 150H320V180H0Z" style="fill:var(--f)"/><path d="M118 34H204V150H118Z" style="fill:var(--d)"/>
+  <path d="M204 34L240 22V164L204 150Z" style="fill:var(--l)"/>
+  <path d="M146 150L152 92Q161 80 170 92L178 150Z" style="fill:var(--b)"/><circle cx="161" cy="74" r="11" style="fill:var(--h)"/>
+  <path d="M151 72Q148 58 161 60Q175 58 172 74Q176 88 172 94Q170 80 168 70Q160 64 151 72Z" style="fill:var(--r)"/>
+</g></defs></svg>
+
+<header><div class="in">
+  <h1>Pictures, voices and video for your stories</h1>
+  <p>The plan for optional media in the free AIStoryBuilders app. Authors bring their own AI keys. Without the right key, a feature isn't shown.</p>
+</div></header>
+
+<section><div class="in">
+  <div class="head"><h2>One scene, three styles</h2><p class="m">Each section gets an image beside its text, with a guiding prompt the author can edit. A story has one active style, and images made in the others are kept.</p></div>
+  <div class="g3">
+    <figure><svg viewBox="0 0 320 180" role="img" aria-label="Pencil sketch of a red-haired woman in a doorway"><rect width="320" height="180" fill="#f6f4ee"/><g stroke="#aaa" stroke-width="1"><path d="M20 20L60 8M20 50L90 26M20 80L104 50M20 110L108 78M250 60L300 40M250 90L306 66M250 120L306 96"/></g><g style="--f:none;--d:none;--l:none;--b:#f6f4ee;--h:#f6f4ee;--r:#8d8d8d;stroke:#333;stroke-width:1.6;stroke-linejoin:round"><use href="#scene"/><use href="#scene" x="1.5" y="1" opacity=".45"/></g></svg><figcaption><b>Storyboard</b><span class="m">Pencil sketch. Good for planning first.</span></figcaption></figure>
+    <figure><svg viewBox="0 0 320 180" role="img" aria-label="Cartoon of the same scene"><rect width="320" height="180" fill="#6f8fe8"/><g style="--f:#8f6bd1;--d:#ffe08a;--l:#e58a3c;--b:#2f9e8f;--h:#ffd2b0;--r:#e2492f;stroke:#2b1d4a;stroke-width:3;stroke-linejoin:round"><use href="#scene"/></g></svg><figcaption><b>Cartoon</b><span class="m">Clean outlines and flat colour.</span></figcaption></figure>
+    <figure><svg viewBox="0 0 320 180" role="img" aria-label="Softly lit version of the same scene, standing in for a realistic image"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ffe3ad"/><stop offset="1" stop-color="#b86f2e"/></radialGradient><radialGradient id="rm"><stop offset="0" stop-color="#5a4436"/><stop offset="1" stop-color="#141318"/></radialGradient></defs><rect width="320" height="180" fill="url(#rm)"/><g style="--f:#1c1a20;--d:url(#gl);--l:#3a2a20;--b:#2a2226;--h:#b98266;--r:#7c2f1c"><use href="#scene"/></g><path d="M118 150L60 180H262L204 150Z" fill="#f2b566" opacity=".25"/></svg><figcaption><b>Realistic</b><span class="m">Cinematic still (illustrated here).</span></figcaption></figure>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>What each key unlocks</h2><p class="m">Read from the providers' public documentation on December 19, 2026.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>Key</th><th>Images</th><th>Speech</th><th>AI motion clips</th><th>Prompts and guesses</th></tr></thead>
+    <tbody>
+      <tr><th>Google AI</th><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+      <tr><th>OpenAI</th><td class="y">Yes</td><td class="n">No: speech models end January 6, 2027</td><td class="n">No: shut down September 2026</td><td class="y">Yes</td></tr>
+      <tr><th>ElevenLabs</th><td class="n">No</td><td class="y">Yes</td><td class="n">No</td><td class="n">No</td></tr>
+      <tr><th>Anthropic</th><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+    </tbody></table></div>
+  <div class="g3">
+    <div class="c"><h3>Images only</h3><p>Pictures beside the text, and silent videos.</p></div>
+    <div class="c"><h3>Speech only</h3><p>Audiobooks.</p></div>
+    <div class="c"><h3>Both</h3><p>Audiobooks and narrated videos.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>From a section of text to a video</h2><p class="m">Works for selected sections, whole chapters or the complete story.</p></div>
+  <ol class="flow">
+    <li><b>Save</b>The story is saved first, so nothing is made from text that could be lost.</li>
+    <li><b>Confirm</b>The author sees how many images, characters of speech and clips will be made.</li>
+    <li><b>Fill the gaps</b>AI guesses missing reference sheets and voices, and marks them as guesses.</li>
+    <li><b>Draw</b>Each image is sent with the sheets of its characters, place and time.</li>
+    <li><b>Speak</b>A narrator reads the prose. Each character's voice reads their own lines.</li>
+    <li><b>Assemble</b>The video is built on the author's own computer, free to repeat.</li>
+  </ol>
+  <div class="g2">
+    <div class="c"><h3>Narrated stills (default)</h3><p>Each image with a slow zoom while its narration plays. The only paid parts are the images and the speech.</p></div>
+    <div class="c"><h3>AI motion clips (optional)</h3><p>One 3 to 10 second clip per section, starting from its image. About $0.07 a second at list price, against about $0.034 for a still.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>A new file that older versions refuse</h2><p class="m"><code>.stybld</code> doesn't change at all. <code>.stybldmedia</code> wraps one, together with the media.</p></div>
+  <div class="g2">
+    <div class="c"><h3>Inside <code>.stybldmedia</code></h3><pre>Manifest.config     Version 04.10.00
+story.stybld        an ordinary export
+media/media.json    prompts, sheets, voices
+media/assets/       images, speech, clips
+media/outputs/      finished files (optional)</pre></div>
+    <div class="c"><h3>Who opens it</h3>
+      <div><div class="case"><b>Original app (V1)</b><span><span class="x">Refuses.</span> Asks the user to update.</span></div>
+      <div class="case"><b>Version 4.0</b><span><span class="x">Refuses.</span> It only accepts up to 03.62.00, even if the file is renamed.</span></div>
+      <div class="case"><b>New version</b><span><span class="y">Opens</span> the story and its media.</span></div></div></div>
+  </div>
+  <p>On the computer, media sits in its own folder, <code>Documents\AIStoryBuildersMedia</code>, next to the stories and never inside them.</p>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Keeping each image with its words</h2><p class="m">The app knows a section only by its number, and numbers shift. So media is matched by the text itself.</p></div>
+  <div class="c"><div>
+    <div class="case"><b>Section added or removed</b><span>Images follow their text to its new number.</span></div>
+    <div class="case"><b>Text edited</b><span>The image stays, with a <b>Text changed</b> badge.</span></div>
+    <div class="case"><b>Character renamed</b><span>Sheets and voices follow. Images aren't flagged.</span></div>
+    <div class="case"><b>Section deleted or rewritten</b><span>The image moves to <b>Unplaced media</b>, ready to reattach.</span></div>
+    <div class="case"><b>Edited in an older version</b><span>Matched the next time the story opens.</span></div>
+  </div></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Protecting the author's money</h2></div>
+  <div class="g3">
+    <div class="c"><h3>Never pay twice</h3><p>Stop a job and run it again: finished items are skipped.</p></div>
+    <div class="c"><h3>No silent retries</h3><p>A failed media call isn't repeated automatically, because it may already have been charged.</p></div>
+    <div class="c"><h3>Nothing thrown away</h3><p>A failed attempt never replaces a good image, and paid media is only deleted when the author says so.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>The build: 24 tasks, Windows first</h2><p class="m">Each task is one pull request. Names are from T21a to T21x in the plan.</p></div>
+  <div>
+    <div class="ph"><h3>Foundations</h3><ul><li class="gate"><b>a</b>Encoder test (go or no-go)</li><li><b>b</b>Settings</li><li><b>c</b>Settings panel</li><li><b>d</b>Media store</li><li><b>e</b>Matching</li><li><b>f</b>Story hooks</li><li><b>g</b>Show media</li></ul></div>
+    <div class="ph"><h3>Images</h3><ul><li><b>h</b>Image providers</li><li><b>i</b>Prompt and sheet guesses</li><li><b>j</b>Job service</li><li><b>k</b>Media tab</li><li><b>l</b>Sheets</li><li><b>m</b>Beside the text</li></ul></div>
+    <div class="ph"><h3>Audio</h3><ul><li><b>n</b>Speech providers</li><li><b>o</b>Who says what</li><li><b>p</b>Voices screen</li><li><b>q</b>Encoder</li><li><b>r</b>Audiobook</li></ul></div>
+    <div class="ph"><h3>Video and release</h3><ul><li><b>s</b>Narrated stills</li><li><b>t</b>Motion clips</li><li class="gate"><b>u</b>.stybldmedia, Windows release</li></ul></div>
+    <div class="ph"><h3>Browser</h3><ul><li><b>v</b>Browser storage</li><li class="gate"><b>w</b>Packages, browser release</li><li><b>x</b>User guide</li></ul></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="g2">
+    <div class="c"><h2>Main risks</h2><div>
+      <div class="case"><b>Encoding in the app</b><span>Not proven on Windows yet, so it is tested first. Images and speech don't depend on it.</span></div>
+      <div class="case"><b>Large bills</b><span>Counts before every job, and stills by default.</span></div>
+      <div class="case"><b>Models retired</b><span>Three model families ended in 2026. Model names are settings, not code.</span></div>
+      <div class="case"><b>Characters look different</b><span>Sheets go with every image, and one image can be recreated.</span></div>
+      <div class="case"><b>Dark scenes refused</b><span>A clear badge and an editable prompt. The job carries on.</span></div></div></div>
+    <div class="c"><h2>Still to decide</h2><div>
+      <div class="case"><b>Price estimates</b><span>Show counts only, or keep a price list up to date?</span></div>
+      <div class="case"><b>Reference sheets</b><span>One per character, per location and per timeline, rather than every combination?</span></div>
+      <div class="case"><b>Key removed</b><span>Keep existing media viewable?</span></div></div></div>
+  </div>
+</div></section>
+
+<footer><div class="in"><small>Summary of <a href="Story-Media-Plan.md" style="color:var(--accent)">Story-Media-Plan.md</a>. The plan is authoritative.</small></div></footer>
+</body>
+</html>
