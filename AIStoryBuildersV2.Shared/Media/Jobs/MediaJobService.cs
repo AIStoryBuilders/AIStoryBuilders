@@ -53,10 +53,13 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         if (speech is not null)
         {
             voiceGuesses = MissingVoices(work, sections, speech.Provider).Count;
+            // Without a chat model nothing new can be guessed, so recordings that exist stay current.
+            var guesses = await assistant.IsAvailableAsync();
             foreach (var s in sections)
             {
                 var parts = work.SpokenParts(s, speech.Provider);
-                if (voiceGuesses > 0 || parts.Count == 0 || work.NeedsSpeakers(s) || work.Entry(s)?.Speech?.IsCurrent(MediaWork.SpeechHash(speech, parts)) != true) characters += s.Text.Length;
+                var mayChange = guesses && (work.NeedsSpeakers(s) || MissingVoices(work, [s], speech.Provider).Count > 0);
+                if (mayChange || parts.Count == 0 || work.Entry(s)?.Speech?.IsCurrent(MediaWork.SpeechHash(speech, parts)) != true) characters += s.Text.Length;
                 else if (request.Kind == MediaJobKind.Audiobook) current++;
             }
         }
@@ -116,8 +119,8 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
     static List<string> MissingVoices(MediaWork work, List<MediaWork.Section> sections, string provider)
     {
         var names = sections.Where(s => DialogueSplitter.Split(s.Text).Any(p => p.Quote is not null)).SelectMany(s => s.Characters).Distinct()
-            .Where(n => work.Index.Voices.FirstOrDefault(v => v.Character == n)?.Voice?.Provider != provider).ToList();
-        if (work.Index.NarratorVoice?.Provider != provider) names.Insert(0, MediaTextAssistant.Narrator);
+            .Where(n => work.Index.Voice(n, provider) is null).ToList();
+        if (work.Index.Voice(null, provider) is null) names.Insert(0, MediaTextAssistant.Narrator);
         return names;
     }
 
@@ -154,8 +157,8 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
     {
         if (await clients.GetSpeechAsync() is not { } speech) return new(AssistStatus.Failed, 0, "Speech is off. Turn it on in Settings.");
         var work = await PrepareAsync(title, ct);
-        var names = (work.Story.Character ?? []).Select(c => c.CharacterName).Where(n => work.Index.Voices.FirstOrDefault(v => v.Character == n)?.Voice?.Provider != speech.Provider).ToList();
-        if (work.Index.NarratorVoice?.Provider != speech.Provider) names.Insert(0, MediaTextAssistant.Narrator);
+        var names = (work.Story.Character ?? []).Select(c => c.CharacterName).Where(n => work.Index.Voice(n, speech.Provider) is null).ToList();
+        if (work.Index.Voice(null, speech.Provider) is null) names.Insert(0, MediaTextAssistant.Narrator);
         return await GuessVoicesAsync(work, names, speech, ct);
     }
 
@@ -173,10 +176,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 // A character without a guess is read by the narrator, so only the narrator needs a fallback.
                 var voice = found.GetValueOrDefault(name) ?? (name == MediaTextAssistant.Narrator ? voices[0] : null);
                 if (voice is null) continue;
-                var choice = new VoiceChoice(speech.Provider, voice.VoiceId, voice.Name, MediaOrigin.Guessed);
-                if (name == MediaTextAssistant.Narrator) i.NarratorVoice = choice;
-                else if (i.Voices.FirstOrDefault(v => v.Character == name) is { } own) own.Voice = choice;
-                else i.Voices.Add(new() { Character = name, Voice = choice });
+                i.SetVoice(name == MediaTextAssistant.Narrator ? null : name, speech.Provider, new(speech.Provider, voice.VoiceId, voice.Name, MediaOrigin.Guessed));
             }
         }, ct);
         return new(guesses.Status, found.Count, guesses.Message);
@@ -223,6 +223,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
     sealed class Run(MediaJobService owner, MediaJobRequest request, CancellationToken ct)
     {
         int _made, _skipped, _refused, _failed, _inARow;
+        string? _lastFailure;
         string? _stopped;
         readonly List<string> _outputs = [], _notes = [];
         readonly MediaIndexService _index = owner.Index;
@@ -276,7 +277,12 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             lock (_notes) if (!_notes.Contains(text)) _notes.Add(text);
         }
 
-        MediaJobResult Result(string? stopped) => new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes);
+        MediaJobResult Result(string? stopped)
+        {
+            // "3 failed" alone gives nobody a way to fix it.
+            if (_lastFailure is { } why && stopped?.Contains(why) != true) _notes.Add("The last error was: " + why);
+            return new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes);
+        }
 
         void Step(string stage, int done, int total) => owner.Report(new(request, stage, done, total, _refused, _failed));
 
@@ -301,6 +307,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             var sheets = keys.Select(_work.Index.Sheet).OfType<MediaSheet>().DistinctBy(s => s.Key)
                 .Where(s => MediaWork.ShouldMake(s.Images.GetValueOrDefault(style), MediaWork.SheetHash(client, s, style), request is { Kind: MediaJobKind.Sheets, Recreate: true })).ToList();
             if (request.Kind == MediaJobKind.Sheets) _skipped += keys.Count - sheets.Count;
+            await ForgetErrorsAsync(i => keys.Select(i.Sheet).OfType<MediaSheet>().Select(s => (s.Images.GetValueOrDefault(style), MediaWork.SheetHash(client, s, style))));
             await EachAsync("Drawing reference sheets", sheets, MediaConstants.ImageConcurrency, async sheet =>
             {
                 var (key, hash) = (sheet.Key, MediaWork.SheetHash(client, sheet, style));
@@ -319,6 +326,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             var work = _work;
             var todo = sections.Where(s => MediaWork.ShouldMake(work.Entry(s)?.Images.GetValueOrDefault(style), work.ImageHash(s, work.Entry(s)?.Prompt?.Text ?? "", client), recreate)).ToList();
             _skipped += sections.Count - todo.Count;
+            await ForgetErrorsAsync(_ => sections.Select(s => (work.Entry(s)?.Images.GetValueOrDefault(style), work.ImageHash(s, work.Entry(s)?.Prompt?.Text ?? "", client))));
             await EachAsync("Drawing images", todo, MediaConstants.ImageConcurrency, async s =>
             {
                 var entry = work.Entry(s)!;
@@ -399,8 +407,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             }
             await EachAsync("Animating", todo, 1, async c =>
             {
-                var prompt = (c.Entry.Prompt?.Text ?? "") + " Gentle, natural movement. Keep the style of the picture. No dialogue, no music, no text.";
-                var outcome = await client.AnimateAsync(new(await ReadAsync(c.Image), prompt, c.Seconds), ct);
+                var outcome = await client.AnimateAsync(new(await ReadAsync(c.Image), MediaWork.MotionPrompt(c.Entry.Prompt?.Text ?? "", style), c.Seconds), ct);
                 return await KeepAsync(outcome, MediaIndex.Owners.Clip(c.Entry.Key, style), c.Hash, c.Seconds,
                     i => i.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key) is { } e ? SlotOf(e.Clips, style) : new());
             });
@@ -422,7 +429,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 }
                 var wholeChapters = request.Scope.Sections is null;
                 foreach (var group in sections.GroupBy(s => wholeChapters ? s.ChapterNumber : 0))
-                    await FileAsync([.. group], container, wholeChapters ? $"Chapter {group.Key}" : "Selected sections");
+                    await FileAsync([.. group], container, wholeChapters ? $"Chapter {group.Key}" : Selection(sections));
                 return;
             }
             if (silent.Count > 0 && silent.Count < sections.Count) _notes.Add("These sections are silent: " + Names(silent) + ".");
@@ -430,13 +437,20 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             if (bare.Count > 0) _notes.Add("These sections have no image of their own: " + Names(bare) + ".");
             var what = request.Scope switch
             {
-                { Sections: not null } => "Selected sections",
+                { Sections: not null } => Selection(sections),
                 { Chapters: [var only] } => $"Chapter {only}",
                 { Chapters: not null } => "Selected chapters",
                 _ => "Complete story",
             };
-            await FileAsync(sections, container, what);
+            await FileAsync(sections, container, $"{what} ({StyleName(_work.Style)}{(request.Mode == VideoMode.MotionClips ? ", motion" : "")})");
         }
+
+        /// <summary>Names a file by what is in it, so files from several selections can be told apart.</summary>
+        static string Selection(List<MediaWork.Section> sections) => sections is [var one] ? $"Chapter {one.ChapterNumber} section {one.Sequence}"
+            : sections.Select(s => s.ChapterNumber).Distinct().Count() == 1 ? $"Chapter {sections[0].ChapterNumber} sections {string.Join(" ", sections.Take(8).Select(s => s.Sequence))}{(sections.Count > 8 ? " and more" : "")}"
+            : $"{sections.Count} selected sections";
+
+        static string StyleName(ImageStyle style) => style == ImageStyle.Sketch ? "Storyboard" : style.ToString();
 
         static string Names(List<MediaWork.Section> sections) =>
             string.Join(", ", sections.Take(5).Select(s => $"chapter {s.ChapterNumber} section {s.Sequence}")) + (sections.Count > 5 ? $" and {sections.Count - 5} more" : "");
@@ -506,6 +520,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             }
             var state = outcome.Kind == MediaOutcomeKind.Refused ? MediaFailureState.Refused : MediaFailureState.Failed;
             await _index.UpdateAsync(_work.Title, i => slot(i).LastError = new(state, hash, error ?? "It didn't work."), CancellationToken.None);
+            if (state == MediaFailureState.Failed) _lastFailure = error;
             if (outcome.Stops) _stopped ??= error;
             return state == MediaFailureState.Refused ? MediaOutcomeKind.Refused : MediaOutcomeKind.Failed;
         }
@@ -536,6 +551,13 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 }
                 finally { slots.Release(); }
             }
+        }
+
+        /// <summary>An old failure, such as a wrong model name since corrected, says nothing about an image that is up to date.</summary>
+        async Task ForgetErrorsAsync(Func<MediaIndex, IEnumerable<(MediaSlot? Slot, string Hash)>> slots)
+        {
+            if (slots(_work.Index).Any(x => x.Slot is { LastError: not null } s && s.IsCurrent(x.Hash)))
+                await _index.UpdateAsync(_work.Title, i => { foreach (var (slot, hash) in slots(i)) if (slot?.IsCurrent(hash) == true) slot.LastError = null; }, ct);
         }
 
         async Task EachAsync<T>(string stage, List<T> items, int concurrency, Func<T, Task<MediaOutcomeKind>> make)

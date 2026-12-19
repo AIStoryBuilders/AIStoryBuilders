@@ -65,9 +65,11 @@ public sealed class MediaHttp(HttpClient http, Func<TimeSpan, CancellationToken,
 
     static MediaReply Failure(HttpStatusCode status, byte[] body)
     {
-        if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            return new([], status, $"The provider rejected the API key ({(int)status}). Check the key in Settings.", Stops: true);
         var text = System.Text.Encoding.UTF8.GetString(body, 0, Math.Min(body.Length, 4000));
+        // The reason tells a wrong key from a right one without permission for this.
+        // Google answers 400 to a wrong key.
+        if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden || (status == HttpStatusCode.BadRequest && text.Contains("API key not valid", StringComparison.OrdinalIgnoreCase)))
+            return new([], status, $"The provider rejected the API key ({(int)status}){Reason(text)} Check the key in Settings.", Stops: true);
         if (text.Contains("moderation", StringComparison.OrdinalIgnoreCase) || text.Contains("safety", StringComparison.OrdinalIgnoreCase)
             || text.Contains("content_policy", StringComparison.OrdinalIgnoreCase))
             return new([], status, "The provider declined this request.", Refused: true);
@@ -99,10 +101,8 @@ public sealed class MediaHttp(HttpClient http, Func<TimeSpan, CancellationToken,
         {
             case MediaProvider.OpenAI: request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key); break;
             case MediaProvider.ElevenLabs: request.Headers.TryAddWithoutValidation("xi-api-key", key); break;
-            case MediaProvider.GoogleAI:
-                request.Headers.TryAddWithoutValidation("x-goog-api-key", key);
-                request.Headers.TryAddWithoutValidation("Api-Revision", "2026-05-20");
-                break;
+            // No Api-Revision header: Google refuses it from web pages, which blocked every call the browser app made.
+            case MediaProvider.GoogleAI: request.Headers.TryAddWithoutValidation("x-goog-api-key", key); break;
         }
     }
 }

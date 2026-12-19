@@ -235,7 +235,9 @@ public sealed class MediaJobTests : IDisposable
     public async Task Three_failures_in_a_row_stop_the_job_and_a_rejected_key_stops_it_at_once()
     {
         _media.OnImage = _ => MediaOutcome<MediaBytes>.Failed("boom");
-        Assert.False((await _jobs.RunAsync(Images())).Completed);
+        var stopped = await _jobs.RunAsync(Images());
+        Assert.False(stopped.Completed);
+        Assert.Contains(stopped.Notes, n => n.Contains("boom"));
         Assert.InRange(_media.Paid, 3, 4);
 
         _media.ImageCalls.Clear();
@@ -314,6 +316,17 @@ public sealed class MediaJobTests : IDisposable
         Assert.Equal(3, _media.SpeechCalls.Count);
         Assert.All(_media.SpeechCalls, c => Assert.Equal("v1", c.VoiceId));
         Assert.NotEmpty(result.Notes);
+    }
+
+    [Fact]
+    public async Task Without_a_chat_model_finished_speech_is_not_counted_again()
+    {
+        await AddDialogueAsync();
+        MediaJobService jobs = new(new Capabilities(_media), _media, _index, new(new FakeChatClientProvider(null), new StubSettings(), _f.Log), _persistence, _f.Service, _store, _renderer, _f.Log);
+        MediaJobRequest request = new(Title, MediaJobKind.Audiobook, new(Chapters: [1]));
+        Assert.True((await jobs.EstimateAsync(request)).SpeechCharacters > 0);
+        await jobs.RunAsync(request);
+        Assert.Equal(0, (await jobs.EstimateAsync(request)).SpeechCharacters);
     }
 
     [Fact]

@@ -101,14 +101,25 @@ public sealed class MediaIndexService : IDisposable
             (lost.TextHash, lost.SourceText) = (MediaHash.OfText(target.Text), target.Text);
             return;
         }
-        foreach (var (style, slot) in lost.Images.ToList())
-            if (to.Images.GetValueOrDefault(style)?.AssetId is null) { to.Images[style] = slot; lost.Images.Remove(style); }
-        foreach (var (style, slot) in lost.Clips.ToList())
-            if (to.Clips.GetValueOrDefault(style)?.AssetId is null) { to.Clips[style] = slot; lost.Clips.Remove(style); }
+        // A section that already has a picture swaps with the unplaced one, so the author gets what they asked for and nothing is lost.
+        foreach (var style in lost.Images.Where(x => x.Value.AssetId is not null).Select(x => x.Key).ToList())
+        {
+            Swap(lost.Images, to.Images, style);
+            Swap(lost.Clips, to.Clips, style);
+        }
+        if (lost.Prompt is not null) (to.Prompt, lost.Prompt) = (lost.Prompt, to.Prompt);
         if (to.Speech?.AssetId is null && lost.Speech is not null) (to.Speech, lost.Speech) = (lost.Speech, null);
-        to.Prompt ??= lost.Prompt;
+        // What waits now belongs to the section it was taken from, so the author sees that section's words beside it.
+        if (lost.Images.Values.Any(s => s.AssetId is not null)) (lost.TextHash, lost.SourceText, lost.Script) = (to.TextHash, to.SourceText, null);
         if (!lost.HasMedia) index.Paragraphs.Remove(lost);
     }, ct);
+
+    static void Swap(Dictionary<ImageStyle, MediaSlot> a, Dictionary<ImageStyle, MediaSlot> b, ImageStyle style)
+    {
+        var (x, y) = (a.GetValueOrDefault(style), b.GetValueOrDefault(style));
+        if (y?.AssetId is not null) a[style] = y; else a.Remove(style);
+        if (x?.AssetId is not null) b[style] = x; else b.Remove(style);
+    }
 
     public async Task DeleteStoryMediaAsync(string title, CancellationToken ct = default)
     {

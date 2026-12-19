@@ -30,12 +30,12 @@ public sealed class MediaPackageService(AIStoryBuildersService stories, MediaInd
     // Export
 
     /// <summary>How big a package would be, before it is made.</summary>
-    public async Task<(int Images, int Recordings, long Bytes, long OutputBytes)> MeasureAsync(Story story, CancellationToken ct = default)
+    public async Task<(int Images, int Recordings, int Clips, long Bytes, long OutputBytes)> MeasureAsync(Story story, CancellationToken ct = default)
     {
         var current = await index.ReconcileAsync(story, ct);
         var sizes = (await store.ListAsync(story.Title, ct)).ToDictionary(f => f.File, f => f.Bytes);
         var files = Referenced(current).ToList();
-        return (files.Count(f => f.Ext is "jpg" or "png" or "webp"), files.Count(f => f.Ext == "wav"),
+        return (files.Count(f => f.Ext is "jpg" or "png" or "webp"), files.Count(f => f.Ext == "wav"), files.Count(f => f.Ext is "mp4" or "webm"),
             files.Sum(f => sizes.GetValueOrDefault(f)), current.Outputs.Sum(o => sizes.GetValueOrDefault(o.File)));
     }
 

@@ -96,10 +96,10 @@
                     <RadzenButton Text="Guess missing" Icon="auto_awesome" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" IsBusy="casting" BusyText="Thinking…" Click="GuessVoicesAsync" />
                 </div>
                 @if (voiceError is not null) { <p class="asb-err" role="alert">@voiceError</p> }
-                <VoiceRow Label="Narrator" Voices="voices" Provider="@provider" Value="index.NarratorVoice" AllowClear="false" Placeholder="Choose a voice" ValueChanged="@(v => ChangeAsync(i => i.NarratorVoice = v))" />
+                <VoiceRow Label="Narrator" Voices="voices" Provider="@provider" Value="@index.Voice(null, provider)" AllowClear="false" Placeholder="Choose a voice" ValueChanged="@(v => SetVoiceAsync(null, v))" />
                 @foreach (var name in characters)
                 {
-                    <VoiceRow @key="name" Label="@name" Voices="voices" Provider="@provider" Value="@index.Voices.FirstOrDefault(v => v.Character == name)?.Voice" ValueChanged="@(v => SetVoiceAsync(name, v))" />
+                    <VoiceRow @key="name" Label="@name" Voices="voices" Provider="@provider" Value="@index.Voice(name, provider)" ValueChanged="@(v => SetVoiceAsync(name, v))" />
                 }
                 <p class="asb-note">To check who says each line, use the speaker button beside a section in Chapters.</p>
             </section>
@@ -108,7 +108,7 @@
         {
             <section class="asb-mpanel" aria-labelledby="mt-lost">
                 <h4 id="mt-lost">Unplaced media</h4>
-                <p class="asb-note">Its section was deleted or rewritten. Put it on another section, or delete it.</p>
+                <p class="asb-note">Its section was deleted or rewritten. Put it on another section, or delete it. If that section has an image, the two change places.</p>
                 @foreach (var lost in unplaced)
                 {
                     <div class="asb-mt-lost" @key="lost.Key">
@@ -219,11 +219,26 @@
 
     void OnJob() => _ = InvokeAsync(StateHasChanged);
     void OnSettings() => _ = InvokeAsync(async () => { await LoadSettingsAsync(); StateHasChanged(); });
+    // Loading reads the whole story and lists every file. Doing that after each of a novel's images took longer than making them.
+    static readonly TimeSpan JobRefresh = TimeSpan.FromSeconds(2);
+    bool loading, again, gone;
     void OnChanged(string title) => _ = InvokeAsync(async () =>
     {
         if (title != Story.Title) return;
-        try { await LoadAsync(); }
-        catch (Exception ex) { Ui.Fail(ex); }
+        if (loading) { again = true; return; }
+        loading = true;
+        try
+        {
+            do
+            {
+                again = false;
+                await LoadAsync();
+                for (var waited = TimeSpan.Zero; Jobs.Current is not null && waited < JobRefresh && !gone; waited += TimeSpan.FromMilliseconds(250)) await Task.Delay(250);
+            }
+            while (again && !gone);
+        }
+        catch (Exception ex) { if (!gone) Ui.Fail(ex); }
+        finally { loading = false; }
     });
 
     RenderFragment Choice(string text, string icon, bool on, Action pick) => __builder =>
@@ -263,11 +278,7 @@
         catch (Exception ex) { Ui.Fail(ex); }
     }
 
-    Task SetVoiceAsync(string name, VoiceChoice? voice) => ChangeAsync(i =>
-    {
-        i.Voices.RemoveAll(v => v.Character == name);
-        if (voice is not null) i.Voices.Add(new() { Character = name, Voice = voice });
-    });
+    Task SetVoiceAsync(string? name, VoiceChoice? voice) => ChangeAsync(i => i.SetVoice(name, provider, voice));
 
     async Task GuessSheetsAsync()
     {
@@ -336,6 +347,7 @@
 
     public void Dispose()
     {
+        gone = true;
         MediaIndex.Changed -= OnChanged;
         Jobs.Changed -= OnJob;
         Settings.Changed -= OnSettings;

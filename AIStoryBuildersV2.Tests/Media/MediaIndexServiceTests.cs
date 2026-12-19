@@ -165,7 +165,7 @@ public sealed class MediaIndexServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Reattach_fills_only_empty_places()
+    public async Task Reattach_swaps_with_what_the_section_had()
     {
         await AddImageAsync(_index);
         await _index.UpdateAsync(Title, i =>
@@ -179,9 +179,9 @@ public sealed class MediaIndexServiceTests : IDisposable
         var lost = index.Paragraphs.Single(p => !p.Placed);
         var target = _index.ReadParagraphs(_f.Story, out _)[0];
         await _index.ReattachAsync(Title, lost.Key, target);
-        Assert.Equal("h", First(index).Images[ImageStyle.Sketch].InputHash);
+        Assert.Equal("x", First(index).Images[ImageStyle.Sketch].InputHash);
         Assert.True(First(index).Images.ContainsKey(ImageStyle.Cartoon));
-        Assert.Contains(index.Paragraphs, p => !p.Placed); // its sketch had no free place
+        Assert.Equal("h", index.Paragraphs.Single(p => !p.Placed).Images[ImageStyle.Sketch].InputHash); // the replaced sketch isn't lost
     }
 
     [Fact]

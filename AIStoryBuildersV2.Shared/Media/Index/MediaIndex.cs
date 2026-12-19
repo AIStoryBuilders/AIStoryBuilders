@@ -18,6 +18,11 @@ public sealed class MediaIndex
     public string Title { get; set; } = "";
     public ImageStyle ActiveStyle { get; set; } = ImageStyle.Sketch;
     public VoiceChoice? NarratorVoice { get; set; }
+
+    /// <summary>The narrators chosen for other providers, so trying one out and going back keeps the cast.</summary>
+    public List<VoiceChoice> OtherNarratorVoices { get; set; } = [];
+
+    /// <summary>One entry for each character and provider.</summary>
     public List<CharacterVoice> Voices { get; set; } = [];
     public List<MediaSheet> Sheets { get; set; } = [];
     public List<ParagraphMedia> Paragraphs { get; set; } = [];
@@ -27,6 +32,29 @@ public sealed class MediaIndex
     [JsonIgnore] public bool IsEmpty => Sheets.Count == 0 && Outputs.Count == 0 && Paragraphs.All(p => !p.HasMedia);
 
     public ParagraphMedia? At(int chapter, int sequence) => Paragraphs.FirstOrDefault(p => p.Placed && p.Chapter == chapter && p.Sequence == sequence);
+
+    /// <summary>The voice chosen with this provider. null as the character is the narrator.</summary>
+    public VoiceChoice? Voice(string? character, string provider) => character is not null
+        ? Voices.FirstOrDefault(v => v.Character == character && v.Voice?.Provider == provider)?.Voice
+        : NarratorVoice?.Provider == provider ? NarratorVoice : OtherNarratorVoices.FirstOrDefault(v => v.Provider == provider);
+
+    /// <summary>Changes only this provider's choice.</summary>
+    public void SetVoice(string? character, string provider, VoiceChoice? voice)
+    {
+        if (character is not null)
+        {
+            Voices.RemoveAll(v => v.Character == character && (v.Voice is null || v.Voice.Provider == provider));
+            if (voice is not null) Voices.Add(new() { Character = character, Voice = voice });
+            return;
+        }
+        if (NarratorVoice is { } old && old.Provider != provider)
+        {
+            OtherNarratorVoices.RemoveAll(v => v.Provider == old.Provider);
+            OtherNarratorVoices.Add(old);
+        }
+        OtherNarratorVoices.RemoveAll(v => v.Provider == provider);
+        NarratorVoice = voice;
+    }
 
     public MediaSheet? Sheet(SheetKey key) => Sheets.FirstOrDefault(s => s.Key == key);
 

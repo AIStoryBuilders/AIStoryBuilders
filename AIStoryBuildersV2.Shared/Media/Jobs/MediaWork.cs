@@ -91,6 +91,16 @@ public sealed class MediaWork
         _ => $"Reference picture that shows the look of a time, {sheet.Name}: typical scene with its light, weather, clothes and objects.",
     }) + " " + sheet.Description + " No text, captions or watermarks.";
 
+    /// <summary>
+    /// Without these limits a real model cut to a second shot, and coloured in a black and white sketch halfway. The wording isn't
+    /// part of <see cref="ClipHash"/>, so changing it doesn't make anyone pay for their clips again.
+    /// </summary>
+    public static string MotionPrompt(string prompt, ImageStyle style) =>
+        "Animate this exact picture as one continuous shot: no cuts, no new camera angle. The camera stays almost still. Gentle, natural movement of what is already in the picture. "
+        + "Every frame keeps the picture's drawing style, colours, people, faces and clothes."
+        + (style == ImageStyle.Sketch ? " It is a black and white pencil drawing from the first frame to the last, in shades of grey only, with no colour at any time." : "")
+        + (prompt.Trim() is { Length: > 0 } p ? " The scene: " + p : "") + " No dialogue, no music, no text.";
+
     public static string SheetHash(IImageClient client, MediaSheet sheet, ImageStyle style) =>
         MediaHash.Of("sheet", client.Signature, style.ToString(), sheet.Kind.ToString(), sheet.Name, sheet.Description);
 
@@ -130,10 +140,8 @@ public sealed class MediaWork
 
     public VoiceChoice? VoiceOf(string? character, string provider)
     {
-        var narrator = Index.NarratorVoice?.Provider == provider ? Index.NarratorVoice : null;
-        if (character is null) return narrator;
-        var own = Index.Voices.FirstOrDefault(v => v.Character == character)?.Voice;
-        return own?.Provider == provider ? own : narrator;
+        var narrator = Index.Voice(null, provider);
+        return character is null ? narrator : Index.Voice(character, provider) ?? narrator;
     }
 
     public bool NeedsSpeakers(Section s) =>

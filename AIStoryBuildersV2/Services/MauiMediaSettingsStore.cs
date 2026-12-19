@@ -8,6 +8,10 @@ namespace AIStoryBuildersV2.Services;
 public sealed class MauiMediaSettingsStore : IMediaSettingsStore
 {
     const string ChoicesKey = "asb.media.choices";
+
+    /// <summary>The keys as last read or written. A key that couldn't be read isn't here, so saving a choice never removes it.</summary>
+    Dictionary<string, string> _known = [];
+
     static string KeyName(MediaProvider provider) => "asb.media.key." + provider;
 
     public async Task<StoredMediaSettings> LoadAsync()
@@ -22,6 +26,7 @@ public sealed class MauiMediaSettingsStore : IMediaSettingsStore
             }
             catch (Exception) { /* Secure storage can be unavailable; treat as no key. */ }
         }
+        _known = new(keys);
         return stored with { Keys = keys };
     }
 
@@ -31,8 +36,11 @@ public sealed class MauiMediaSettingsStore : IMediaSettingsStore
         Preferences.Default.Set(ChoicesKey, JsonSerializer.Serialize(settings with { Keys = new Dictionary<string, string>() }, KeyValueJson.Options));
         foreach (var provider in Enum.GetValues<MediaProvider>())
         {
-            if (settings.KeyOf(provider) is { } key) await SecureStorage.Default.SetAsync(KeyName(provider), key);
-            else SecureStorage.Default.Remove(KeyName(provider));
+            var name = provider.ToString();
+            var (before, after) = (_known.GetValueOrDefault(name), settings.KeyOf(provider));
+            if (before == after) continue;
+            if (after is not null) await SecureStorage.Default.SetAsync(KeyName(provider), _known[name] = after);
+            else { SecureStorage.Default.Remove(KeyName(provider)); _known.Remove(name); }
         }
     }
 }

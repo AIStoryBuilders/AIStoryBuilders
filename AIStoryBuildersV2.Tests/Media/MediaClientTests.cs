@@ -129,9 +129,65 @@ public class MediaClientTests
     }
 
     [Fact]
+    public async Task A_rejected_key_shows_the_reason_but_never_the_key()
+    {
+        var http = new StubHandler((_, _) => StubHandler.Json("""{"error":{"message":"Incorrect API key provided: sk-proj-********************wxyz. You have insufficient permissions."}}""", HttpStatusCode.Unauthorized));
+        var error = (await MediaSamples.Http(http).SendAsync(MediaProvider.OpenAI, "k", () => new(HttpMethod.Get, "x"), default)).Error!;
+        Assert.Contains("insufficient permissions", error);
+        Assert.DoesNotContain("wxyz", error);
+        Assert.DoesNotContain("sk-proj", error);
+    }
+
+    [Fact]
+    public void A_motion_prompt_keeps_a_sketch_black_and_white_in_one_shot()
+    {
+        var sketch = MediaWork.MotionPrompt("Mara climbs.", ImageStyle.Sketch);
+        Assert.Contains("no cuts", sketch);
+        Assert.Contains("no colour", sketch);
+        Assert.Contains("Mara climbs.", sketch);
+        Assert.DoesNotContain("no colour", MediaWork.MotionPrompt("Mara climbs.", ImageStyle.Cartoon));
+    }
+
+    /// <summary>Google allows web pages to send only these headers. One more and the browser blocks the call.</summary>
+    [Fact]
+    public async Task Google_requests_carry_only_the_headers_a_browser_may_send()
+    {
+        var headers = new List<string>();
+        var http = new StubHandler((request, _) =>
+        {
+            headers.AddRange(request.Headers.Select(h => h.Key.ToLowerInvariant()));
+            return StubHandler.Json("""{"error":{"message":"API key not valid. Please pass a valid API key."}}""", HttpStatusCode.BadRequest);
+        });
+        var reply = await MediaSamples.Http(http).SendAsync(MediaProvider.GoogleAI, "k", () => new(HttpMethod.Get, "x"), default);
+        Assert.Equal(["x-goog-api-key"], headers);
+        Assert.True(reply.Stops);
+    }
+
+    [Fact]
     public async Task A_rejected_key_stops_the_job()
     {
         var http = new StubHandler((_, _) => StubHandler.Json("{}", HttpStatusCode.Unauthorized));
         Assert.True((await MediaSamples.Http(http).SendAsync(MediaProvider.GoogleAI, "k", () => new(HttpMethod.Get, "x"), default)).Stops);
+    }
+
+    [Fact]
+    public void Each_provider_keeps_its_own_cast()
+    {
+        var index = new MediaIndex();
+        VoiceChoice V(string p, string id) => new(p, id, id, MediaOrigin.User);
+        index.SetVoice(null, "A", V("A", "narrator-a"));
+        index.SetVoice("Mara", "A", V("A", "mara-a"));
+        index.SetVoice(null, "B", V("B", "narrator-b"));
+        index.SetVoice("Mara", "B", V("B", "mara-b"));
+        Assert.Equal("narrator-a", index.Voice(null, "A")?.VoiceId);
+        Assert.Equal("mara-a", index.Voice("Mara", "A")?.VoiceId);
+        Assert.Equal("narrator-b", index.Voice(null, "B")?.VoiceId);
+
+        index.SetVoice("Mara", "B", null);
+        index.SetVoice(null, "A", V("A", "new-a"));
+        Assert.Null(index.Voice("Mara", "B"));
+        Assert.Equal("mara-a", index.Voice("Mara", "A")?.VoiceId);
+        Assert.Equal("new-a", index.Voice(null, "A")?.VoiceId);
+        Assert.Equal("narrator-b", index.Voice(null, "B")?.VoiceId);
     }
 }

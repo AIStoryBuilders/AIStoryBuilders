@@ -43,7 +43,7 @@
         }
         @if (can.Speech && Kind == MediaEntityKind.Character)
         {
-            <VoiceRow Label="Voice" Voices="voices" Provider="@provider" Value="@index.Voices.FirstOrDefault(v => v.Character == Name)?.Voice" ValueChanged="SaveVoiceAsync" />
+            <VoiceRow Label="Voice" For="@Name" Voices="voices" Provider="@provider" Value="@index.Voice(Name, provider)" ValueChanged="SaveVoiceAsync" />
         }
     </section>
 }
@@ -99,11 +99,7 @@
         (sheet.Description, sheet.Origin) = ((text ?? "").Trim(), MediaOrigin.User);
     });
 
-    Task SaveVoiceAsync(VoiceChoice? voice) => MediaIndex.UpdateAsync(Title, i =>
-    {
-        i.Voices.RemoveAll(v => v.Character == Name);
-        if (voice is not null) i.Voices.Add(new() { Character = Name, Voice = voice });
-    });
+    Task SaveVoiceAsync(VoiceChoice? voice) => MediaIndex.UpdateAsync(Title, i => i.SetVoice(Name, provider, voice));
 
     async Task SuggestAsync()
     {

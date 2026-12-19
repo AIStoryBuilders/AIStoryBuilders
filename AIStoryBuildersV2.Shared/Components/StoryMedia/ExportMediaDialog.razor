@@ -8,7 +8,7 @@
 
 @if (size is { } s)
 {
-    <p><b style="overflow-wrap:anywhere">@Story.Title@MediaConstants.PackageExtension</b><br /><span class="asb-note">The story, @s.Images images, @s.Recordings recordings, prompts and reference sheets.</span></p>
+    <p><b style="overflow-wrap:anywhere">@Story.Title@MediaConstants.PackageExtension</b><br /><span class="asb-note">The story, @s.Images @(s.Images == 1 ? "image" : "images"), @s.Recordings @(s.Recordings == 1 ? "recording" : "recordings"),@(s.Clips == 0 ? "" : s.Clips == 1 ? " 1 motion clip," : $" {s.Clips} motion clips,") prompts and reference sheets.</span></p>
     @if (s.OutputBytes > 0)
     {
         <div class="row" style="gap:8px;align-items:flex-start">
@@ -35,7 +35,7 @@
 @code {
     [Parameter, EditorRequired] public Story Story { get; set; } = default!;
 
-    (int Images, int Recordings, long Bytes, long OutputBytes)? size;
+    (int Images, int Recordings, int Clips, long Bytes, long OutputBytes)? size;
     bool outputs, busy;
     double percent;
     readonly CancellationTokenSource cts = new();
