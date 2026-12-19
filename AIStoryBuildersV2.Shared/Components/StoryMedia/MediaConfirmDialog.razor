@@ -1,0 +1,73 @@
+@* The last step before anything is sent or paid for (Story-Media-Plan SM22). *@
+@inject DialogService Dialogs
+@inject IMediaSettingsService Settings
+@inject MediaIndexService MediaIndex
+
+<p class="asb-mc-what"><b>@Scope</b>@(Request.Kind == MediaJobKind.Audiobook ? "" : $", {style} style")@(Request.Kind == MediaJobKind.Video ? (Request.Mode == VideoMode.MotionClips ? ", AI motion clips" : ", narrated stills") : "")</p>
+<div class="asb-mc-rows">
+    @Row(Estimate.ParagraphImages, "image", "images", imageBy)
+    @Row(Estimate.SheetImages, "reference sheet", "reference sheets", imageBy)
+    @Row(Estimate.SpeechCharacters, "character of speech", "characters of speech", speechBy)
+    @Row(Estimate.MotionClips, "motion clip", "motion clips", $"{motionBy}. Up to {Estimate.MotionSecondsMax} seconds of video")
+    @if (Estimate.UpToDate > 0)
+    {
+        @Row(Estimate.UpToDate, "item already up to date", "items already up to date", "You won't pay for these again")
+    }
+</div>
+@if (Estimate.IsFree)
+{
+    <p class="asb-note">Everything it needs is ready, so your providers won't charge you. The file is made on your own computer.</p>
+}
+else
+{
+    @if (Estimate.SheetsToGuess + Estimate.VoicesToGuess > 0)
+    {
+        <div class="kgb-callout wa"><span class="mi" aria-hidden="true">auto_awesome</span><div>@Guesses AI will guess them first. You can look at them in the Media tab before you create, or change them later.</div></div>
+    }
+    @if (Estimate.MotionClips > 0)
+    {
+        <div class="kgb-callout wa"><span class="mi" aria-hidden="true">warning</span><div>Motion clips take longer and cost much more than still images.</div></div>
+    }
+    <p class="asb-note">Your providers charge you directly. Your story is saved before anything is made.</p>
+}
+<div class="asb-dialog-actions">
+    <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close(false))" />
+    <RadzenButton Text="Create" Icon="@Icon" ButtonStyle="ButtonStyle.Primary" Click="@(() => Dialogs.Close(true))" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MediaJobRequest Request { get; set; } = default!;
+    [Parameter, EditorRequired] public MediaEstimate Estimate { get; set; } = default!;
+
+    string imageBy = "", speechBy = "", motionBy = "", style = "";
+
+    string Icon => Request.Kind switch { MediaJobKind.Audiobook => "mic", MediaJobKind.Video => "movie", _ => "image" };
+    string Scope => Request switch
+    {
+        { Kind: MediaJobKind.Sheets } => "Reference sheets",
+        { Scope.Sections: { Count: 1 } s } => $"Chapter {s[0].Chapter}, section {s[0].Sequence}",
+        { Scope.Sections: { } s } => $"{s.Count} selected sections",
+        { Scope.Chapters: [var one] } => $"Chapter {one}",
+        { Scope.Chapters: { } c } => $"{c.Count} chapters",
+        _ => "Complete story",
+    };
+    string Guesses => string.Join(" and ", new[]
+    {
+        Estimate.SheetsToGuess > 0 ? $"{Estimate.SheetsToGuess} {(Estimate.SheetsToGuess == 1 ? "description" : "descriptions")}" : null,
+        Estimate.VoicesToGuess > 0 ? $"{Estimate.VoicesToGuess} {(Estimate.VoicesToGuess == 1 ? "voice" : "voices")}" : null,
+    }.OfType<string>()) + " missing.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var view = await Settings.GetAsync();
+        string By(MediaFeature f) => view.Choice(f).ProviderValue is { } p ? MediaCatalog.DisplayName(p) : "";
+        (imageBy, speechBy, motionBy) = (By(MediaFeature.Image), By(MediaFeature.Speech), By(MediaFeature.Motion));
+        style = MediaUi.StyleName((await MediaIndex.ReconcileAsync(new Story { Title = Request.Title })).ActiveStyle);
+    }
+
+    RenderFragment Row(int count, string one, string many, string note) => __builder =>
+    {
+        if (count == 0) return;
+        <div class="asb-mc-row"><b>@count.ToString("N0")</b><span>@(count == 1 ? one : many)<small>@note</small></span></div>
+    };
+}

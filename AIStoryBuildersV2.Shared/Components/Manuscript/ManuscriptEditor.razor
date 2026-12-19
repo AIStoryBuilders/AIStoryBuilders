@@ -4,6 +4,11 @@
 @inject NotificationService Notify
 @inject BrowserInterop Interop
 @inject LogService Log
+@inject MediaIndexService MediaIndex
+@inject IMediaSettingsService MediaSettings
+@inject MediaJobService MediaJobs
+@inject IHostCapabilities Host
+@implements IDisposable
 
 <div class="asb-work">
     <aside class="asb-outline" aria-label="Chapter outline">
@@ -42,7 +47,7 @@
     </aside>
 
     <section class="asb-doc">
-        <div class="asb-paper">
+        <div class="asb-paper @(ShowImages ? "asb-paper-media" : "")">
             @if (loading)
             {
                 <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
@@ -84,11 +89,22 @@
                         <RadzenButton Text="Add first paragraph" Icon="add" ButtonStyle="ButtonStyle.Success" Click="AddFirstAsync" />
                     </div>
                 }
+                @if (can.Images)
+                {
+                    <div class="asb-media-bar"><span class="asb-note">@(ticked == 0 ? "Tick sections to create images, audio or video from them." : ticked == 1 ? "1 section selected" : $"{ticked} sections selected")</span><span class="asb-sp"></span>
+                        <StylePicker Value="@(media?.ActiveStyle ?? ImageStyle.Sketch)" ValueChanged="@(s => MediaIndex.UpdateAsync(Story.Title, i => i.ActiveStyle = s))" /></div>
+                }
                 @foreach (var p in paragraphs)
                 {
-                    <div id="@($"asb-sec-{p.Sequence}")" class="asb-para @(selectedSequence == p.Sequence ? "sel" : "")"
+                    <div @key="@((selected.Sequence, p.Sequence))" id="@($"asb-sec-{p.Sequence}")" class="asb-para @(selectedSequence == p.Sequence ? "sel" : "") @(ShowImages ? "asb-para-row" : "")"
                          @onclick="@(() => SelectSectionAsync(p.Sequence, scroll: false))" @ondblclick="@(() => EditAsync(p))">
                         <span class="asb-para-badge">Section @p.Sequence</span>
+                        @if (can.Any)
+                        {
+                            <span class="asb-para-tick" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
+                                <input type="checkbox" checked="@Selected.Contains((selected.Sequence, p.Sequence))" aria-label="@($"Select section {p.Sequence}")" @onchange="@(e => Tick(p, e.Value is true))" />
+                            </span>
+                        }
                         @if (selectedSequence == p.Sequence)
                         {
                             <span class="asb-stool">
@@ -96,6 +112,10 @@
                             </span>
                         }
                         <p>@p.ParagraphContent</p>
+                        @if (media is not null && (ShowImages || can.Speech))
+                        {
+                            <SectionMedia Index="media" Chapter="selected.Sequence" Paragraph="p" CanCreate="can.Images" CanSpeak="can.Speech" />
+                        }
                     </div>
                 }
                 @if (paragraphs.Count > 0)
@@ -106,11 +126,61 @@
                 }
             }
         </div>
+        @if (ticked > 0 && can.Any)
+        {
+            <div class="asb-media-go" role="region" aria-label="Create from the selected sections">
+                <b>@(ticked == 1 ? "1 section selected" : $"{ticked} sections selected")</b>
+                <RadzenButton Text="Clear" ButtonStyle="ButtonStyle.Light" Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => Selected.Clear())" />
+                <span class="asb-sp"></span>
+                @if (can.Images) { <RadzenButton Text="Images" Icon="image" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => OnCreate.InvokeAsync(MediaJobKind.Images))" /> }
+                @if (can.Speech) { <RadzenButton Text="Audiobook" Icon="mic" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => OnCreate.InvokeAsync(MediaJobKind.Audiobook))" /> }
+                @if (can.Video) { <RadzenButton Text="Video" Icon="movie" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" Click="@(() => OnCreate.InvokeAsync(MediaJobKind.Video))" /> }
+            </div>
+        }
     </section>
 </div>
 
 @code {
     [Parameter, EditorRequired] public Story Story { get; set; } = default!;
+    [Parameter] public HashSet<(int Chapter, int Sequence)> Selected { get; set; } = [];
+    [Parameter] public EventCallback<MediaJobKind> OnCreate { get; set; }
+
+    MediaCapabilities can = MediaCapabilities.None;
+    MediaIndex? media;
+    int ticked => Selected.Count;
+    bool ShowImages => can.Images || media?.Paragraphs.Any(p => p.Images.Values.Any(s => s.AssetId is not null)) == true;
+
+    void Tick(Paragraph p, bool on)
+    {
+        if (on) Selected.Add((selected!.Sequence, p.Sequence)); else Selected.Remove((selected!.Sequence, p.Sequence));
+    }
+
+    void OnMediaChanged(string title) => _ = InvokeAsync(() => { if (title == Story.Title) StateHasChanged(); });
+    void OnJobChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <summary>After sections moved: ticks go by number, so they are dropped; media goes by text, so it is matched again.</summary>
+    async Task SectionsChangedAsync()
+    {
+        Selected.Clear();
+        await LoadMediaAsync();
+    }
+
+    async Task LoadMediaAsync()
+    {
+        if (!Host.SupportsMedia) return;
+        try
+        {
+            can = await MediaSettings.GetCapabilitiesAsync();
+            media = await MediaIndex.ReconcileAsync(Story);
+        }
+        catch (Exception ex) { Log.WriteToLog($"Media: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    public void Dispose()
+    {
+        MediaIndex.Changed -= OnMediaChanged;
+        MediaJobs.Changed -= OnJobChanged;
+    }
 
     List<Chapter> chapters = [];
     List<Paragraph> paragraphs = [];
@@ -119,7 +189,13 @@
     bool loading = true;
     bool busy;
 
-    protected override async Task OnInitializedAsync() => await LoadChaptersAsync(null);
+    protected override async Task OnInitializedAsync()
+    {
+        MediaIndex.Changed += OnMediaChanged;
+        MediaJobs.Changed += OnJobChanged;
+        await LoadChaptersAsync(null);
+        await LoadMediaAsync();
+    }
 
     /// <summary>V1's LoadChapters: keeps the current chapter when it still exists.</summary>
     async Task LoadChaptersAsync(int? select)
@@ -234,6 +310,7 @@
             Svc.RestructureChapters(selected, RestructureType.Add);
             await Svc.InsertChapterAsync(new Chapter { ChapterName = $"Chapter{sequence}", Sequence = sequence, Synopsis = "New Chapter", Story = Story });
             await LoadChaptersAsync(sequence);
+            await SectionsChangedAsync();
             Notify.Notify(NotificationSeverity.Success, "New Chapter", "Created", 2000);
         }
         catch (Exception ex) { Fail(ex); }
@@ -252,6 +329,7 @@
             Svc.RestructureChapters(selected, RestructureType.Delete);
             selected = null;
             await LoadChaptersAsync(1);
+            await SectionsChangedAsync();
         }
         catch (Exception ex) { Fail(ex); }
         finally { busy = false; }
@@ -285,6 +363,7 @@
         {
             LoadParagraphs();
             selectedSequence = outcome.SelectSequence;
+            await SectionsChangedAsync();
             StateHasChanged();
         }
     }

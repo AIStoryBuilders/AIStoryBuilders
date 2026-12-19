@@ -1,0 +1,137 @@
+using System.Net;
+using System.Text.Json;
+using AIStoryBuildersV2.Shared.Media;
+
+namespace AIStoryBuildersV2.Tests.Media;
+
+public class MediaClientTests
+{
+    static string Reply(string type, string mime, byte[] data) =>
+        JsonSerializer.Serialize(new { steps = new[] { new { type = "model_output", content = new[] { new { type, mime_type = mime, data = Convert.ToBase64String(data) } } } } });
+    static readonly ImageRequest WithSheet = new("A door", [new("Freya", new("image/jpeg", MediaSamples.Jpeg))]);
+
+    [Fact]
+    public async Task Google_image_sends_references_first_and_the_key_only_in_a_header()
+    {
+        var http = new StubHandler((_, _) => StubHandler.Json(Reply("image", "image/jpeg", MediaSamples.Jpeg)));
+        var result = await new GoogleImageClient(MediaSamples.Http(http), "m1", "secret-key", false).CreateAsync(WithSheet, default);
+        Assert.Equal(MediaOutcomeKind.Ok, result.Kind);
+        Assert.Equal(MediaSamples.Jpeg, result.Value!.Data);
+        var sent = Assert.Single(http.Sent);
+        Assert.Equal("/v1beta/interactions", sent.Uri.AbsolutePath);
+        Assert.Equal("secret-key", sent.Headers["x-goog-api-key"]);
+        Assert.DoesNotContain("secret-key", sent.Uri + sent.Body);
+        using var body = JsonDocument.Parse(sent.Body);
+        Assert.Equal("m1", body.RootElement.GetProperty("model").GetString());
+        Assert.Equal("image", body.RootElement.GetProperty("input")[0].GetProperty("type").GetString());
+        Assert.Equal("A door", body.RootElement.GetProperty("input")[1].GetProperty("text").GetString());
+        Assert.Equal("16:9", body.RootElement.GetProperty("response_format").GetProperty("aspect_ratio").GetString());
+    }
+
+    [Fact]
+    public async Task Google_reply_without_an_image_is_a_refusal()
+    {
+        var http = new StubHandler((_, _) => StubHandler.Json("""{"steps":[{"type":"model_output","content":[{"type":"text","text":"I can't"}]}]}"""));
+        Assert.Equal(MediaOutcomeKind.Refused, (await new GoogleImageClient(MediaSamples.Http(http), "m", "k", false).CreateAsync(WithSheet, default)).Kind);
+    }
+
+    [Fact]
+    public async Task Google_speech_returns_a_wav_even_for_raw_samples()
+    {
+        var raw = new byte[4800];
+        var http = new StubHandler((_, _) => StubHandler.Json(Reply("audio", "audio/l16", raw)));
+        var result = await new GoogleSpeechClient(MediaSamples.Http(http), "m", "k", false).SpeakAsync(new("Kore", "Hello", null, null), default);
+        Assert.Equal(0.1, WavFile.Seconds(result.Value!.Data), 3);
+        Assert.Contains("\"voice\":\"Kore\"", http.Sent[0].Body);
+    }
+
+    [Fact]
+    public async Task Google_offers_thirty_voices() =>
+        Assert.Equal(30, (await new GoogleSpeechClient(MediaSamples.Http(new((_, _) => throw new InvalidOperationException())), "m", "k", false).ListVoicesAsync(default)).DistinctBy(v => v.VoiceId).Count());
+
+    [Fact]
+    public async Task Google_clip_length_is_limited_and_a_uri_is_downloaded_from_the_same_host_only()
+    {
+        byte[] mp4 = [0, 0, 0, 24, .. "ftypmp42"u8];
+        var uri = "https://generativelanguage.googleapis.com/v1beta/files/a:download";
+        var http = new StubHandler((r, _) => r.Method == HttpMethod.Get ? StubHandler.Bytes(mp4)
+            : StubHandler.Json($$"""{"steps":[{"type":"model_output","content":[{"type":"video","mime_type":"video/mp4","uri":"{{uri}}"}]}]}"""));
+        var client = new GoogleMotionClient(MediaSamples.Http(http), "m", "k", false);
+        Assert.Equal(mp4, (await client.AnimateAsync(new(new("image/jpeg", MediaSamples.Jpeg), "p", 60), default)).Value!.Data);
+        Assert.Contains("\"duration\":\"10s\"", http.Sent[0].Body);
+
+        uri = "https://evil.example/x";
+        await Assert.ThrowsAsync<InvalidOperationException>(() => client.AnimateAsync(new(new("image/jpeg", MediaSamples.Jpeg), "p", 5), default));
+        Assert.DoesNotContain(http.Sent, s => s.Uri.Host == "evil.example");
+    }
+
+    [Fact]
+    public async Task OpenAI_uses_generations_without_sheets_and_edits_with_them()
+    {
+        var http = new StubHandler((_, _) => StubHandler.Json($$"""{"data":[{"b64_json":"{{Convert.ToBase64String(MediaSamples.Jpeg)}}"}]}"""));
+        var client = new OpenAIImageClient(MediaSamples.Http(http), "gpt-image", "k", false);
+        Assert.Equal(MediaOutcomeKind.Ok, (await client.CreateAsync(new("p", []), default)).Kind);
+        Assert.Equal(MediaOutcomeKind.Ok, (await client.CreateAsync(WithSheet, default)).Kind);
+        Assert.Equal("/v1/images/generations", http.Sent[0].Uri.AbsolutePath);
+        Assert.Equal("/v1/images/edits", http.Sent[1].Uri.AbsolutePath);
+        Assert.Contains("image[]", http.Sent[1].Body);
+        Assert.Equal("Bearer k", http.Sent[0].Headers["Authorization"]);
+    }
+
+    [Fact]
+    public async Task OpenAI_moderation_is_a_refusal()
+    {
+        var http = new StubHandler((_, _) => StubHandler.Json("""{"error":{"code":"moderation_blocked","message":"no"}}""", HttpStatusCode.BadRequest));
+        Assert.Equal(MediaOutcomeKind.Refused, (await new OpenAIImageClient(MediaSamples.Http(http), "m", "k", false).CreateAsync(new("p", []), default)).Kind);
+        Assert.Single(http.Sent);
+    }
+
+    [Fact]
+    public async Task ElevenLabs_sends_neighbouring_text_and_wraps_the_samples()
+    {
+        var http = new StubHandler((r, _) => r.Method == HttpMethod.Get
+            ? StubHandler.Json("""{"voices":[{"voice_id":"v1","name":"Clara","labels":{"gender":"female","accent":"british"}},{"name":"broken"}]}""")
+            : StubHandler.Bytes(new byte[48_000]));
+        var client = new ElevenLabsSpeechClient(MediaSamples.Http(http), "eleven_multilingual_v2", "k", false);
+        var result = await client.SpeakAsync(new("v1", "Open the door.", "Freya said:", null), default);
+        Assert.Equal(1, WavFile.Seconds(result.Value!.Data), 3);
+        Assert.Equal("/v1/text-to-speech/v1?output_format=pcm_24000", http.Sent[0].Uri.PathAndQuery);
+        Assert.Contains("previous_text", http.Sent[0].Body);
+        Assert.DoesNotContain("next_text", http.Sent[0].Body);
+        var voice = Assert.Single(await client.ListVoicesAsync(default));
+        Assert.Equal("Clara, female, british", voice.Label);
+    }
+
+    [Fact]
+    public async Task Errors_are_never_retried_except_429()
+    {
+        var waits = new List<TimeSpan>();
+        var http = new StubHandler((_, _) => StubHandler.Json("""{"error":{"message":"boom sk-abcdefghijklmnop"}}""", HttpStatusCode.InternalServerError));
+        var failed = await MediaSamples.Http(http, waits).SendAsync(MediaProvider.OpenAI, "k", () => new(HttpMethod.Post, "x"), default);
+        Assert.Single(http.Sent);
+        Assert.False(failed.Stops);
+        Assert.DoesNotContain("abcdefghijklmnop", failed.Error);
+
+        var calls = 0;
+        http = new StubHandler((_, _) =>
+        {
+            if (++calls > 2) return StubHandler.Json("{}");
+            var busy = StubHandler.Json("{}", HttpStatusCode.TooManyRequests);
+            busy.Headers.RetryAfter = new(TimeSpan.FromSeconds(calls == 1 ? 7 : 500));
+            return busy;
+        });
+        Assert.True((await MediaSamples.Http(http, waits).SendAsync(MediaProvider.OpenAI, "k", () => new(HttpMethod.Post, "x"), default)).Ok);
+        Assert.Equal([TimeSpan.FromSeconds(7), TimeSpan.FromSeconds(60)], waits);
+
+        http = new StubHandler((_, _) => StubHandler.Json("{}", HttpStatusCode.TooManyRequests));
+        Assert.True((await MediaSamples.Http(http).SendAsync(MediaProvider.OpenAI, "k", () => new(HttpMethod.Post, "x"), default)).Stops);
+        Assert.Equal(1 + MediaConstants.Max429Waits, http.Sent.Count);
+    }
+
+    [Fact]
+    public async Task A_rejected_key_stops_the_job()
+    {
+        var http = new StubHandler((_, _) => StubHandler.Json("{}", HttpStatusCode.Unauthorized));
+        Assert.True((await MediaSamples.Http(http).SendAsync(MediaProvider.GoogleAI, "k", () => new(HttpMethod.Get, "x"), default)).Stops);
+    }
+}

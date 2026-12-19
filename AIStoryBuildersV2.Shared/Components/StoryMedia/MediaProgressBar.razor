@@ -1,0 +1,32 @@
+@* Shown under the workspace tabs while something is being made, whatever tab is open. *@
+@implements IDisposable
+@inject MediaJobService Jobs
+
+@if (Jobs.Current is { } job)
+{
+    <div class="asb-mp" role="status">
+        <span class="asb-mp-text"><b>@job.Stage</b>@(job.Total > 1 ? job.Total == 100 && job.Stage.StartsWith("Putting") ? $" {job.Done}%" : $" {job.Done} of {job.Total}" : "")@(job.Refused + job.Failed > 0 ? $" · {job.Refused + job.Failed} not made" : "")</span>
+        <RadzenProgressBar Value="@(job.Total == 0 ? 100 : 100.0 * job.Done / job.Total)" ShowValue="false" Mode="@(job.Total == 0 ? ProgressBarMode.Indeterminate : ProgressBarMode.Determinate)" Style="flex:1;min-width:80px" aria-label="@job.Stage" />
+        <RadzenButton Text="@(stopping ? "Stopping…" : "Stop")" Icon="stop" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Disabled="stopping" Click="StopAsync" />
+    </div>
+}
+
+@code {
+    bool stopping;
+
+    protected override void OnInitialized() => Jobs.Changed += OnChanged;
+
+    void OnChanged() => _ = InvokeAsync(() =>
+    {
+        if (Jobs.Current is null) stopping = false;
+        StateHasChanged();
+    });
+
+    async Task StopAsync()
+    {
+        stopping = true;
+        await Jobs.CancelAsync();
+    }
+
+    public void Dispose() => Jobs.Changed -= OnChanged;
+}

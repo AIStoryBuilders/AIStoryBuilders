@@ -1,0 +1,53 @@
+@* Who says each quote. The author's text is only shown, never changed (Story-Media-Plan §5.6). *@
+@inject DialogService Dialogs
+@inject MediaIndexService MediaIndex
+
+<p class="asb-note">@(guessed ? "AI guessed who says each quote. Change any that are wrong. Your text is never altered." : "Choose who says each quote. Your text is never altered.")</p>
+<div class="asb-spk">
+    @foreach (var part in DialogueSplitter.Split(Text).Where(p => p.Text.Any(char.IsLetterOrDigit)))
+    {
+        <div class="asb-spk-row">
+            <span class="asb-prose">@part.Text.Trim()</span>
+            @if (part.Quote is { } n)
+            {
+                <RadzenDropDown TValue="string" Data="names" Value="@speakers.GetValueOrDefault(n, MediaTextAssistant.Narrator)" ValueChanged="@((string who) => speakers[n] = who)" Style="width:100%" aria-label="@($"Who says quote {n}")" />
+            }
+            else { <span class="asb-note">Narrator</span> }
+        </div>
+    }
+</div>
+<div class="asb-dialog-actions">
+    <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close(null))" />
+    <RadzenButton Text="Save" Icon="save" ButtonStyle="ButtonStyle.Success" Click="SaveAsync" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public int Chapter { get; set; }
+    [Parameter, EditorRequired] public int Sequence { get; set; }
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public IReadOnlyList<string> Characters { get; set; } = [];
+
+    List<string> names = [];
+    Dictionary<int, string> speakers = [];
+    bool guessed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        names = [MediaTextAssistant.Narrator, .. Characters.Where(c => c.Length > 0).Distinct()];
+        var index = await MediaIndex.ReconcileAsync(new Story { Title = Title });
+        if (index.At(Chapter, Sequence)?.Script is not { } script || script.TextHash != MediaHash.OfText(Text)) return;
+        guessed = !script.Edited;
+        speakers = new(script.Speakers);
+    }
+
+    async Task SaveAsync()
+    {
+        await MediaIndex.UpdateAsync(Title, i => MediaJobService.EntryFor(i, Chapter, Sequence, Text).Script = new()
+        {
+            TextHash = MediaHash.OfText(Text), Edited = true,
+            Speakers = speakers.Where(s => s.Value != MediaTextAssistant.Narrator).ToDictionary(s => s.Key, s => s.Value),
+        });
+        Dialogs.Close(true);
+    }
+}

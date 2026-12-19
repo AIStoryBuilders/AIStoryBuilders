@@ -1,0 +1,11 @@
+<div class="asb-seg" role="group" aria-label="Image style">
+    @foreach (var s in MediaUi.Styles)
+    {
+        <button type="button" class="@(s == Value ? "on" : "")" aria-pressed="@(s == Value ? "true" : "false")" @onclick="@(() => ValueChanged.InvokeAsync(s))">@MediaUi.StyleName(s)</button>
+    }
+</div>
+
+@code {
+    [Parameter] public ImageStyle Value { get; set; }
+    [Parameter] public EventCallback<ImageStyle> ValueChanged { get; set; }
+}

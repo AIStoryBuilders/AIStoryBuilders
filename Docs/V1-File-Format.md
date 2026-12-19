@@ -573,6 +573,8 @@ Names in a paragraph's character list are matched to known characters in this or
 
 A `.stybld` file is a standard ZIP archive (`System.IO.Compression.ZipFile`).
 
+> Version 5.0 adds a second format, `.stybldmedia` ([Story-Media-Plan.md §6.7](Story-Media-Plan.md)). It is **not** a V1 format. It wraps an unchanged `.stybld` and sets `Version` to `05.00.00` in its own `Manifest.config`, so this section's version check refuses it.
+
 **Export** `ExportProject` ([ExportImport.cs:152-247][exportimport]):
 
 1. Delete and re-create `{Temp}/_Temp` and `{Temp}/_TempZip`.

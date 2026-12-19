@@ -29,6 +29,10 @@ else
             <RadzenDatePicker id="t-stop" TValue="DateTime?" @bind-Value="Timeline.StopDate" ShowTime="true" AllowClear="true" Style="width:100%" />
         </div>
     </div>
+    @if (Timeline.Id > 0 && !string.IsNullOrEmpty(originalName))
+    {
+        <EntityMedia Title="@Timeline.Story.Title" Kind="MediaEntityKind.Timeline" Name="@originalName" />
+    }
     <div class="asb-dialog-actions">
         @if (Timeline.Id > 0)
         {

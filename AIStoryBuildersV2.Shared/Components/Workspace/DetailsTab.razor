@@ -7,6 +7,9 @@
 @inject NavigationManager Nav
 @inject LogService Log
 @inject IStoryPersistence Persist
+@inject MediaIndexService MediaIndex
+@inject MediaUi MediaUi
+@inject IHostCapabilities Host
 
 <h3 class="asb-ws-sec">Story details</h3>
 <div class="asb-field">
@@ -39,6 +42,10 @@
     <RadzenButton Text="Save" Icon="save" ButtonStyle="ButtonStyle.Success" Disabled="busy" Click="SaveAsync" />
     <RadzenButton Text="Save Word Doc" Icon="print" ButtonStyle="ButtonStyle.Primary" Disabled="busy" Click="WordAsync" />
     <RadzenButton Text="Export Project" Icon="save_alt" ButtonStyle="ButtonStyle.Primary" Disabled="busy" Click="ExportAsync" />
+    @if (hasMedia)
+    {
+        <RadzenButton Text="Export with media" Icon="perm_media" ButtonStyle="ButtonStyle.Primary" Disabled="busy" Click="ExportMediaAsync" />
+    }
     <RadzenButton Text="Delete" Icon="delete" ButtonStyle="ButtonStyle.Danger" Disabled="busy" Click="DeleteAsync" />
     <RadzenButton Text="Re-load Story" Icon="sync" ButtonStyle="ButtonStyle.Warning" Disabled="busy" Click="ReloadAsync" />
 </div>
@@ -248,12 +255,27 @@
             Notify.Notify(NotificationSeverity.Success, "Saved", "The file was saved successfully.", 4000);
     });
 
+    bool hasMedia;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Host.SupportsMedia) return;
+        try { hasMedia = !(await MediaIndex.ReconcileAsync(Story)).IsEmpty; }
+        catch (Exception ex) { Log.WriteToLog($"Media: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    Task ExportMediaAsync() => Dialogs.OpenAsync<ExportMediaDialog>("Export with media", new Dictionary<string, object?> { ["Story"] = Story },
+        new DialogOptions { Width = "560px", CloseDialogOnEsc = true, ShowClose = true });
+
     async Task DeleteAsync()
     {
         if (await Dialogs.Confirm("Are you sure?", "Delete Story", new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" }) != true) return;
         await RunAsync(async () =>
         {
+            // A running job would go on spending, and write its files back.
+            await MediaUi.StopForAsync(Story.Title);
             await Svc.DeleteStoryAsync(Story.Title);
+            await MediaUi.DeleteStoryMediaAsync(Story.Title);
             await OnDeleted.InvokeAsync();
             Notify.Notify(NotificationSeverity.Success, "Deleted", $"{Story.Title} was deleted.", 4000);
             Nav.NavigateTo("");

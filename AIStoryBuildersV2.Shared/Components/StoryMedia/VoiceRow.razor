@@ -1,0 +1,36 @@
+@inject MediaUi Ui
+
+<div class="asb-vr">
+    <span class="asb-vr-l">@Label@if (Mine is { Origin: MediaOrigin.Guessed }) { <span class="bdg b-wa">Guess</span> }</span>
+    <RadzenDropDown TValue="string" Data="Voices" TextProperty="Label" ValueProperty="VoiceId" Value="@Mine?.VoiceId" ValueChanged="@((string? id) => PickAsync(id))" AllowClear="AllowClear"
+                    AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" Placeholder="@Placeholder" Style="flex:1;min-width:0" aria-label="@($"Voice for {Label}")" />
+    <RadzenButton Icon="play_arrow" ButtonStyle="ButtonStyle.Light" aria-label="@($"Play the voice for {Label}")" title="Play" IsBusy="loading" Disabled="@(Mine is null)" Click="PlayAsync" />
+    @if (sound is not null) { <audio @key="plays" autoplay src="@sound"></audio> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public IReadOnlyList<VoiceInfo> Voices { get; set; } = [];
+    [Parameter] public string Provider { get; set; } = "";
+    [Parameter] public VoiceChoice? Value { get; set; }
+    [Parameter] public EventCallback<VoiceChoice?> ValueChanged { get; set; }
+    [Parameter] public bool AllowClear { get; set; } = true;
+    [Parameter] public string Placeholder { get; set; } = "Same as the narrator";
+
+    string? sound;
+    int plays;
+    bool loading;
+
+    /// <summary>A voice from another company can't be used with the current one, so it shows as not chosen.</summary>
+    VoiceChoice? Mine => Value?.Provider == Provider ? Value : null;
+
+    Task PickAsync(string? id) => ValueChanged.InvokeAsync(Voices.FirstOrDefault(v => v.VoiceId == id) is { } v ? new(Provider, v.VoiceId, v.Name, MediaOrigin.User) : null);
+
+    async Task PlayAsync()
+    {
+        loading = true;
+        sound = await Ui.SampleAsync(Mine!.VoiceId);
+        plays++;
+        loading = false;
+    }
+}

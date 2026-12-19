@@ -3,6 +3,7 @@ using AIStoryBuildersV2.Services;
 using AIStoryBuildersV2.Shared.Hosting;
 using AIStoryBuildersV2.Shared.Knowledge;
 using AIStoryBuildersV2.Shared.Llm;
+using AIStoryBuildersV2.Shared.Media;
 using AIStoryBuildersV2.Shared.Settings;
 using AIStoryBuildersV2.Shared.Stories;
 using AIStoryBuildersV2.Shared.Stories.Storage;
@@ -30,7 +31,12 @@ public static class MauiProgram
 #endif
 
         // V1's folder and file formats (D4). V2 adds only {Title}/KnowledgeBase/.
-        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AIStoryBuilders");
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+#if DEBUG
+        // Lets a test run use its own folder instead of the developer's real stories (Dev-Environment §6).
+        if (Environment.GetEnvironmentVariable("ASB_DOCUMENTS") is { Length: > 0 } test) documents = test;
+#endif
+        var root = Path.Combine(documents, "AIStoryBuilders");
         EnsureStoriesRoot(root);
 
         builder.Services.AddMauiBlazorWebView();
@@ -42,6 +48,12 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAppDataStore>(new FileAppDataStore(root));
         builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new LocalEmbeddingGenerator());
         builder.Services.AddSingleton<ISettingsStore, MauiSettingsStore>();
+        // Story media lives beside the stories root, never inside a story folder (Story-Media-Plan SM2, SM3).
+        var mediaRoot = Path.Combine(documents, MediaConstants.DesktopRootFolder);
+        builder.Services.AddSingleton(sp => new DiskMediaStore(mediaRoot, sp.GetRequiredService<IFileExportService>()));
+        builder.Services.AddSingleton<IMediaStore>(sp => sp.GetRequiredService<DiskMediaStore>());
+        builder.Services.AddSingleton<IMediaSettingsStore, MauiMediaSettingsStore>();
+        builder.Services.AddSingleton<IMediaPackagePicker, MauiMediaPackagePicker>();
         builder.Services.AddSingleton<IFileDeleter, RecycleBinFileDeleter>();
         // D34: the Blazor DataExchange gateway. MauiAppBuilder.Configuration has no settings file, so its values (if a
         // source is ever added) win over these defaults: DEBUG points at the local gateway and exchange; Release is

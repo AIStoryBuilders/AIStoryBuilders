@@ -26,6 +26,9 @@ public interface IHostCapabilities
 
     /// <summary>Whether <c>RadzenSpeechToTextButton</c> works in this host (R9).</summary>
     bool SupportsSpeechToText { get; }
+
+    /// <summary>Whether images, voices and video can be made and stored in this host (Story-Media-Plan §6.2).</summary>
+    bool SupportsMedia { get; }
 }
 
 public interface IFileExportService

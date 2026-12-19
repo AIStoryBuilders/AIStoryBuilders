@@ -1,6 +1,7 @@
 using AIStoryBuildersV2.Shared.AI;
 using AIStoryBuildersV2.Shared.Graph;
 using AIStoryBuildersV2.Shared.Llm;
+using AIStoryBuildersV2.Shared.Media;
 using AIStoryBuildersV2.Shared.Settings;
 using AIStoryBuildersV2.Shared.Services;
 using Microsoft.Extensions.AI;
@@ -59,6 +60,21 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<Knowledge.IFileDeleter, Knowledge.PermanentFileDeleter>();
         services.AddSingleton<Knowledge.IStoryKnowledgeBaseProvider, Knowledge.StoryKnowledgeBaseProvider>();
         services.AddScoped<Knowledge.ICurrentStoryKnowledgeBase, Knowledge.CurrentStoryKnowledgeBase>();
+
+        // Story media (Story-Media-Plan §5.1). The host registers IMediaStore and IMediaSettingsStore. Anything that touches
+        // IJSRuntime is scoped; there is one scope per web view, so a job survives tab switches (SM18).
+        services.TryAddSingleton(_ => MediaHttp.Create());
+        services.AddSingleton<MediaSettingsService>();
+        services.AddSingleton<IMediaSettingsService>(sp => sp.GetRequiredService<MediaSettingsService>());
+        services.AddSingleton<IMediaClientProvider, MediaClientProvider>();
+        services.AddSingleton<MediaTextAssistant>();
+        services.TryAddSingleton<IMediaPackagePicker, NoMediaPackagePicker>();
+        services.AddScoped<MediaIndexService>();
+        services.AddScoped<IMediaRenderer, MediaRenderer>();
+        services.AddScoped<MediaJobService>();
+        services.AddScoped<IMediaJobService>(sp => sp.GetRequiredService<MediaJobService>());
+        services.AddScoped<MediaPackageService>();
+        services.AddScoped<Components.StoryMedia.MediaUi>();
 
         // "Search knowledgebase" (D14-D16).
         services.AddSingleton<KnowledgeAssist.KnowledgeSearchChoice>();

@@ -1,0 +1,75 @@
+@inject DialogService Dialogs
+@inject MediaPackageService Packages
+@inject IFileExportService Export
+@inject IHostCapabilities Host
+@inject NotificationService Notify
+@inject MediaUi Ui
+@implements IDisposable
+
+@if (size is { } s)
+{
+    <p><b style="overflow-wrap:anywhere">@Story.Title@MediaConstants.PackageExtension</b><br /><span class="asb-note">The story, @s.Images images, @s.Recordings recordings, prompts and reference sheets.</span></p>
+    @if (s.OutputBytes > 0)
+    {
+        <div class="row" style="gap:8px;align-items:flex-start">
+            <RadzenCheckBox TValue="bool" @bind-Value="outputs" Name="em-out" Disabled="busy" />
+            <label for="em-out"><b>Include finished audiobooks and videos</b><br /><span class="asb-note">You can always make them again for free from the images and recordings.</span></label>
+        </div>
+    }
+    <p>File size: about <b>@MediaTab.Size(s.Bytes + (outputs ? s.OutputBytes : 0))</b></p>
+    @if (TooLarge)
+    {
+        <div class="kgb-callout da"><span class="mi" aria-hidden="true">error</span><div>This is too large for a browser. Leave out the finished files, or use the Windows app.</div></div>
+    }
+    <div class="kgb-callout wa"><span class="mi" aria-hidden="true">info</span><div>Earlier versions of AI StoryBuilders can't open this file. To share with someone who hasn't updated, use <b>Export Project</b> instead.</div></div>
+}
+@if (busy)
+{
+    <RadzenProgressBar Value="percent" ShowValue="true" aria-label="Export progress" />
+}
+<div class="asb-dialog-actions">
+    <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close(null))" />
+    <RadzenButton Text="Export" Icon="save_alt" ButtonStyle="ButtonStyle.Primary" Disabled="@(busy || size is null || TooLarge)" Click="ExportAsync" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Story Story { get; set; } = default!;
+
+    (int Images, int Recordings, long Bytes, long OutputBytes)? size;
+    bool outputs, busy;
+    double percent;
+    readonly CancellationTokenSource cts = new();
+
+    bool TooLarge => Host.IsBrowser && size is { } s && s.Bytes + (outputs ? s.OutputBytes : 0) > MediaPackageService.Limits(true).MaxTotalBytes;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { size = await Packages.MeasureAsync(Story); }
+        catch (Exception ex) { Ui.Fail(ex); }
+    }
+
+    async Task ExportAsync()
+    {
+        busy = true;
+        try
+        {
+            // A desktop package can be larger than memory, so it goes through a temporary file that deletes itself.
+            await using Stream file = Host.IsBrowser ? new MemoryStream()
+                : new FileStream(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 16, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+            await Packages.ExportAsync(Story, outputs, file, new Progress<int>(p => { percent = p; StateHasChanged(); }), cts.Token);
+            file.Position = 0;
+            if (!await Export.SaveAsync($"{Story.Title}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}{MediaConstants.PackageExtension}", file, "application/zip", cts.Token)) return;
+            Notify.Notify(NotificationSeverity.Success, "Saved", "The file was saved successfully.", 4000);
+            Dialogs.Close(true);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Ui.Fail(ex); }
+        finally { busy = false; }
+    }
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+}

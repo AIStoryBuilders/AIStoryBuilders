@@ -18,6 +18,14 @@ public partial class AIStoryBuildersService
 {
     public event EventHandler<TextEventArgs> TextEvent;
 
+    /// <summary>Raised after a character, location or timeline was renamed everywhere, only on success (Story-Media-Plan SM5).</summary>
+    public event Action<Media.EntityRename> EntityRenamed;
+
+    private void RaiseRenamed(string title, Media.MediaEntityKind kind, string oldName, string newName)
+    {
+        if (!string.IsNullOrEmpty(oldName) && oldName != newName) EntityRenamed?.Invoke(new Media.EntityRename(title, kind, oldName, newName));
+    }
+
     private readonly AppMetadata _appMetadata;
     private readonly IHostCapabilities _host;
     private readonly IStoryLibraryStore _library;

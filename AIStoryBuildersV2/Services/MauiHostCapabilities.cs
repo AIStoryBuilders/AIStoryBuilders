@@ -16,6 +16,7 @@ public sealed class MauiHostCapabilities(string rootPath) : IHostCapabilities
 
     // R9: the Web Speech API is not verified in WebView2 yet (T12b).
     public bool SupportsSpeechToText => false;
+    public bool SupportsMedia => true;
 
     public void OpenRootFolder()
     {

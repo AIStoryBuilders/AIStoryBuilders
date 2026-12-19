@@ -122,6 +122,11 @@ A tabbed surface (opened for one story). Tabs, left→right:
   every Knowledgebase page and manage its folders, each change shown as a proposed-change card;
   deleting a page or folder works even when it is unchecked.)
 
+- **Media** (new in 5.0, between Chapters and Knowledgebase) — style picker, Create panel, reference sheets, voices,
+  unplaced media and finished files. In Chapters, each section becomes a two-column row: text left, image and guiding
+  prompt right, stacked under 900 px. Styles: the "story media" block in `app.css`, tokens only. Behavior:
+  [Story-Media-Plan.md §5.4](../Story-Media-Plan.md).
+
 ## 3. Manuscript Editor  (`ManuscriptEditor.dc.html`)
 
 A single page that shows **one chapter at a time**. Left: a **Chapter outline** — a chapter

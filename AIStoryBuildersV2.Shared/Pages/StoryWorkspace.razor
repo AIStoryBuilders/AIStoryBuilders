@@ -19,6 +19,9 @@
 @inject IStoryChatService ChatService
 @inject IStoryKnowledgeBaseProvider KbProvider
 @inject ICurrentStoryKnowledgeBase CurKb
+@inject MediaIndexService MediaIndex
+@inject MediaJobService MediaJobs
+@inject IMediaSettingsService MediaSettings
 <PageTitle>@Title · AI StoryBuilders</PageTitle>
 <ServiceEventToasts />
 
@@ -76,11 +79,12 @@ else if (story is null)
 else
 {
     <nav class="asb-tabs" role="tablist" aria-label="Story workspace">
-        @foreach (var (key, label) in Tabs)
+        @foreach (var (key, label) in TabsFor(showMedia))
         {
             <button role="tab" class="asb-tab @(key == tab ? "on" : "")" aria-selected="@(key == tab)" @onclick="@(() => SelectTabAsync(key))">@label</button>
         }
     </nav>
+    <MediaProgressBar />
     <div class="asb-ws-body @(tab is "chapters" or "kb" ? "asb-ws-full" : "")">
         @switch (tab)
         {
@@ -97,7 +101,10 @@ else
                 <div class="asb-ws-wrap"><CharactersTab Story="story" /></div>
                 break;
             case "chapters":
-                <ManuscriptEditor Story="story" />
+                <ManuscriptEditor Story="story" Selected="selectedSections" OnCreate="OpenMediaAsync" />
+                break;
+            case "media":
+                <div class="asb-ws-wrap asb-ws-media"><MediaTab Story="story" Selected="selectedSections" Start="mediaStart" /></div>
                 break;
             case "chat":
                 <div class="asb-ws-wrap asb-ws-chat"><StoryChatTab Story="story" Bubbles="chatBubbles" /></div>
@@ -124,11 +131,18 @@ else
     enum SaveState { Saved, Saving, Unsaved, Failed }
 
     /// <summary>UI spec §9.4: left to right, with Chat last (after Knowledgebase, plan Q19).</summary>
-    internal static readonly (string Key, string Label)[] Tabs =
+    internal static (string Key, string Label)[] TabsFor(bool media) =>
     [
         ("details", "Details"), ("timelines", "Timelines"), ("locations", "Locations"), ("characters", "Characters"),
-        ("chapters", "Chapters"), ("kb", "Knowledgebase"), ("chat", "Chat"),
+        ("chapters", "Chapters"), .. media ? [("media", "Media")] : Array.Empty<(string, string)>(), ("kb", "Knowledgebase"), ("chat", "Chat"),
     ];
+
+    /// <summary>Whether a media key is set up, or this story already has media (Story-Media-Plan SM21).</summary>
+    bool showMedia;
+    MediaJobKind? mediaStart;
+
+    /// <summary>Sections ticked in Chapters. Kept here because a tab's component goes away with the tab.</summary>
+    readonly HashSet<(int Chapter, int Sequence)> selectedSections = [];
 
     Story? story;
     string tab = "chapters";
@@ -148,7 +162,33 @@ else
     protected override void OnParametersSet()
     {
         var requested = (TabQuery ?? "").ToLowerInvariant();
-        tab = Tabs.Any(t => t.Key == requested) ? requested : "chapters";
+        tab = TabsFor(showMedia).Any(t => t.Key == requested) ? requested : "chapters";
+    }
+
+    async Task LoadMediaAsync()
+    {
+        if (story is null || !Host.SupportsMedia) return;
+        try
+        {
+            var index = await MediaIndex.ReconcileAsync(story);
+            showMedia = (await MediaSettings.GetCapabilitiesAsync()).Any || !index.IsEmpty;
+        }
+        catch (Exception ex)
+        {
+            // Media must never keep a story from opening.
+            showMedia = false;
+            Log.WriteToLog($"Media: {ex.GetType().Name}: {ex.Message}");
+        }
+        // ?tab=media can only be honoured once this is known.
+        OnParametersSet();
+    }
+
+    void OnMediaSettingsChanged() => _ = InvokeAsync(async () => { await LoadMediaAsync(); StateHasChanged(); });
+
+    async Task OpenMediaAsync(MediaJobKind kind)
+    {
+        mediaStart = kind;
+        await SelectTabAsync("media");
     }
 
     protected override async Task OnInitializedAsync()
@@ -172,6 +212,8 @@ else
             CurKb.Current = await KbProvider.OpenAsync(match.Title);
             kbOpen = true;
             story = match;
+            await LoadMediaAsync();
+            MediaSettings.Changed += OnMediaSettingsChanged;
             Poll();
         }
         catch (StoryDataMissingException ex)
@@ -302,6 +344,17 @@ else
         // A dirty KB page asks first; Cancel keeps the workspace open (UI-Behavior-Spec §9.1 step 1).
         if (tab == "kb" && kbTab is not null && !await kbTab.ConfirmLeaveStoryAsync(context)) return;
 
+        if (MediaJobs.Current is not null)
+        {
+            if (await Dialogs.Confirm("Media is still being created. Stop it and leave? Everything finished so far is kept.", "Still creating",
+                    new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" }) != true)
+            {
+                context.PreventNavigation();
+                return;
+            }
+            await MediaJobs.CancelAsync();
+        }
+
         try
         {
             await Persist.FlushAsync(story.Title);
@@ -332,6 +385,7 @@ else
     public async ValueTask DisposeAsync()
     {
         Persist.Changed -= OnPersistenceChanged;
+        MediaSettings.Changed -= OnMediaSettingsChanged;
         navigationLock?.Dispose();
         await CloseKbAsync();
     }

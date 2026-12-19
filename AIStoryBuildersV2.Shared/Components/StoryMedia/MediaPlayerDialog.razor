@@ -1,0 +1,35 @@
+@implements IDisposable
+@inject IMediaStore Store
+
+@if (error is not null)
+{
+    <p class="asb-err">@error</p>
+}
+else if (url is not null)
+{
+    @if (File.Ext is "wav" or "m4a")
+    {
+        <audio controls autoplay src="@url" style="width:100%"></audio>
+    }
+    else
+    {
+        <video controls autoplay src="@url" style="width:100%;max-height:70vh;background:#000;border-radius:8px"></video>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public MediaFile File { get; set; } = default!;
+    string? url, error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { url = await Store.GetUrlAsync(Title, File); }
+        catch (Exception ex) { error = ex.Message; }
+    }
+
+    public void Dispose()
+    {
+        if (url is not null) Store.ReleaseUrl(url);
+    }
+}
