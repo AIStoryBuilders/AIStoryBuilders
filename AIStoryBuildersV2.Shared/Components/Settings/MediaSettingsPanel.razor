@@ -1,0 +1,122 @@
+@* Keys and choices for images, voices and video (Story-Media-Plan §5.4). *@
+@implements IDisposable
+@inject IMediaSettingsService Settings
+@inject IHostCapabilities Host
+@inject NotificationService Notify
+
+<div class="asb-panel">
+    <h4 class="asb-panel-h">Images, voices and video <span class="bdg b-ne">Optional</span></h4>
+    <p class="asb-note">Add a key to create images, audiobooks and videos. Your provider charges you directly. Section text, prompts and reference images are sent to the provider you choose.@(Host.IsBrowser ? " Keys are stored in this browser without encryption, so use a key with a spending limit." : "")</p>
+    @if (view is not null)
+    {
+        @foreach (var p in MediaCatalog.Available())
+        {
+            var has = view.ConfiguredKeys.Contains(p);
+            <div class="asb-mk" @key="p">
+                <span class="asb-mk-n"><b>@MediaCatalog.DisplayName(p)</b><small>@MediaCatalog.Makes(p)</small></span>
+                @if (p == MediaProvider.Fake)
+                {
+                    <span class="bdg b-ne">No key needed</span>
+                }
+                else if (has && editing != p)
+                {
+                    <span class="bdg b-su">Configured</span>
+                    <span class="asb-mk-b">
+                        <RadzenButton Text="Check" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" IsBusy="@(checking == p)" BusyText="Checking…" Click="@(() => CheckAsync(p))" />
+                        <RadzenButton Text="Replace" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => Edit(p))" />
+                        <RadzenButton Text="Clear" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => ClearAsync(p))" />
+                    </span>
+                }
+                else if (editing == p)
+                {
+                    <RadzenPassword @bind-Value="key" AutoComplete="false" Placeholder="Paste the API key" Style="flex:1 1 200px;min-width:0" aria-label="@($"{MediaCatalog.DisplayName(p)} API key")" />
+                    <RadzenButton Text="Save" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small" Disabled="@string.IsNullOrWhiteSpace(key)" Click="@(() => SaveAsync(p))" />
+                    <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => Edit(null))" />
+                }
+                else
+                {
+                    <span class="bdg b-ne">No key</span>
+                    <span class="asb-mk-b">
+                        <RadzenButton Text="Add key" Icon="key" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" Click="@(() => Edit(p))" />
+                        @if (p is MediaProvider.GoogleAI or MediaProvider.OpenAI)
+                        {
+                            <RadzenButton Text="Use my AI Settings key" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => CopyAsync(p))" />
+                        }
+                    </span>
+                }
+            </div>
+            @if (messages.TryGetValue(p, out var m))
+            {
+                <div class="kgb-callout @(m.Ok ? "su" : "da")" role="status"><span class="mi" aria-hidden="true">@(m.Ok ? "check_circle" : "error")</span><div>@m.Text</div></div>
+            }
+        }
+        <div class="asb-mk-cols">
+            @foreach (var (feature, label) in Features)
+            {
+                var choice = view.Choice(feature);
+                <div class="asb-field" @key="feature">
+                    <label for="@($"mf-{feature}")">@label</label>
+                    <RadzenDropDown id="@($"mf-{feature}")" TValue="string" Data="@Options(feature)" TextProperty="Text" ValueProperty="Value" Value="@(choice.Provider ?? "")" ValueChanged="@((string v) => ChooseAsync(feature, v))" Style="width:100%" />
+                    @if (choice.Provider is not null and not nameof(MediaProvider.Fake))
+                    {
+                        <RadzenTextBox Value="@choice.Model" Change="@((string m) => Settings.SaveChoiceAsync(feature, choice with { Model = m.Trim() }))" Style="width:100%;margin-top:6px" class="mono" aria-label="@($"{label} model")" />
+                    }
+                </div>
+            }
+        </div>
+        <p class="asb-note">Motion clips need images. They take longer and cost much more than still images, and you choose them for each video.</p>
+    }
+</div>
+
+@code {
+    sealed record Option(string Value, string Text);
+    static readonly (MediaFeature, string)[] Features = [(MediaFeature.Image, "Images"), (MediaFeature.Speech, "Voices"), (MediaFeature.Motion, "Motion clips")];
+    readonly Dictionary<MediaProvider, (bool Ok, string Text)> messages = [];
+    MediaSettingsView? view;
+    MediaProvider? editing, checking;
+    string key = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Settings.Changed += OnChanged;
+        view = await Settings.GetAsync();
+    }
+
+    void OnChanged() => _ = InvokeAsync(async () => { view = await Settings.GetAsync(); StateHasChanged(); });
+
+    IEnumerable<Option> Options(MediaFeature f) =>
+        [new("", "Off"), .. MediaCatalog.Available().Where(p => MediaCatalog.Supports(p, f) && view!.ConfiguredKeys.Contains(p)).Select(p => new Option(p.ToString(), MediaCatalog.DisplayName(p)))];
+
+    void Edit(MediaProvider? p) => (editing, key) = (p, "");
+
+    async Task SaveAsync(MediaProvider p)
+    {
+        await Settings.SaveKeyAsync(p, key);
+        Edit(null);
+        await CheckAsync(p);
+    }
+
+    async Task CheckAsync(MediaProvider p)
+    {
+        checking = p;
+        messages.Remove(p);
+        try { messages[p] = await Settings.CheckKeyAsync(p) is { } error ? (false, error) : (true, "The key works."); }
+        finally { checking = null; }
+    }
+
+    async Task ClearAsync(MediaProvider p)
+    {
+        messages.Remove(p);
+        await Settings.ClearKeyAsync(p);
+    }
+
+    async Task CopyAsync(MediaProvider p)
+    {
+        if (await Settings.CopyChatKeyAsync(p)) await CheckAsync(p);
+        else Notify.Notify(NotificationSeverity.Warning, "No key to use", $"AI Settings isn't using {MediaCatalog.DisplayName(p)} right now.", 5000);
+    }
+
+    Task ChooseAsync(MediaFeature f, string provider) => Settings.SaveChoiceAsync(f, Enum.TryParse<MediaProvider>(provider, out var p) ? new(provider, MediaCatalog.DefaultModel(p, f)) : MediaFeatureChoice.Off);
+
+    public void Dispose() => Settings.Changed -= OnChanged;
+}

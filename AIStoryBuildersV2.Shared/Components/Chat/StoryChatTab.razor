@@ -9,6 +9,7 @@
 @inject LogService Log
 @inject KnowledgeSearchChoice Choice
 @inject ICurrentStoryKnowledgeBase CurKb
+@inject MediaIndexService MediaIndex
 
 <div class="asb-chat">
     <div class="asb-chat-head">
@@ -262,6 +263,9 @@
         {
             applying = false;
             pending = Chat.PendingChanges(Story.Title);
+            // Images and speech follow the sections the change moved (Story-Media-Plan §5.3).
+            try { await MediaIndex.ReconcileAsync(Story); }
+            catch (Exception ex) { Log.WriteToLog($"Media: {ex.GetType().Name}: {ex.Message}"); }
         }
     }
 

@@ -74,6 +74,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<MediaJobService>();
         services.AddScoped<IMediaJobService>(sp => sp.GetRequiredService<MediaJobService>());
         services.AddScoped<MediaPackageService>();
+        services.AddScoped<Components.StoryMedia.MediaUi>();
 
         // "Search knowledgebase" (D14-D16).
         services.AddSingleton<KnowledgeAssist.KnowledgeSearchChoice>();

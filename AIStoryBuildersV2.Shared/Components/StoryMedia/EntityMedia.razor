@@ -1,0 +1,124 @@
+@* The reference sheet, and a character's voice, inside the Edit dialogs. Changes here are saved at once, apart from the dialog. *@
+@implements IDisposable
+@inject MediaIndexService MediaIndex
+@inject MediaJobService Jobs
+@inject MediaUi Ui
+@inject IMediaSettingsService Settings
+@inject IMediaClientProvider Clients
+@inject AIStoryBuildersService Svc
+
+@if (index is not null && can.Any)
+{
+    <section class="asb-em" aria-label="Reference sheet and voice">
+        @if (can.Images)
+        {
+            <div class="asb-em-head">
+                <b class="asb-sub-h">Reference sheet</b>
+                @if (Sheet is { Origin: MediaOrigin.Guessed }) { <span class="bdg b-wa">Guess</span> }
+                <span class="asb-sp"></span>
+                <RadzenButton Text="@(Sheet is { Description.Length: > 0 } ? "Suggest again" : "Suggest")" Icon="auto_awesome" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" IsBusy="guessing" BusyText="Thinking…" Click="SuggestAsync" />
+            </div>
+            <div class="asb-em-cols">
+                <div class="asb-em-pic">
+                    <MediaImage Title="@Title" File="@Slot?.File" Alt="@($"Reference sheet: {Name}")" />
+                    <StylePicker Value="index.ActiveStyle" ValueChanged="SetStyleAsync" />
+                    <RadzenButton Text="@(Slot?.AssetId is null ? "Create image" : "Recreate image")" Icon="image" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Disabled="@(Jobs.Current is not null)" Click="CreateAsync" />
+                    @if (Slot?.LastError is { } e) { <p class="asb-err" role="alert">@(e.State == MediaFailureState.Refused ? "The provider declined this image. Change the description and try again." : e.Error)</p> }
+                </div>
+                <div class="asb-em-text">
+                    @if (Kind != MediaEntityKind.Timeline && timelines.Count > 0)
+                    {
+                        <div class="asb-field">
+                            <label for="em-time">Looks different in</label>
+                            <RadzenDropDown id="em-time" TValue="string" Data="@(new[] { "" }.Concat(timelines).Select(t => new Option(t, t.Length == 0 ? "Every timeline" : t)))" TextProperty="Text" ValueProperty="Value" Value="timeline" ValueChanged="@((string t) => timeline = t ?? "")" Style="width:100%" />
+                        </div>
+                    }
+                    <div class="asb-field">
+                        <label for="em-desc">@(Kind == MediaEntityKind.Timeline ? "How this time looks" : $"How {Name} looks")</label>
+                        <RadzenTextArea id="em-desc" Rows="6" MaxLength="MediaConstants.MaxSheetDescriptionChars" Value="@(Sheet?.Description ?? "")" Change="@((string? t) => SaveTextAsync(t))" Style="width:100%" />
+                        <p class="asb-note">@(Kind == MediaEntityKind.Timeline ? "Light, weather, clothes and everyday objects. " : "")Used for every image @(Kind switch { MediaEntityKind.Character => "this character appears in", MediaEntityKind.Location => "set here", _ => "set in this timeline" }).</p>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (can.Speech && Kind == MediaEntityKind.Character)
+        {
+            <VoiceRow Label="Voice" Voices="voices" Provider="@provider" Value="@index.Voices.FirstOrDefault(v => v.Character == Name)?.Voice" ValueChanged="SaveVoiceAsync" />
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public MediaEntityKind Kind { get; set; }
+
+    /// <summary>The saved name. A rename in the dialog moves the sheet when it is saved.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    sealed record Option(string Value, string Text);
+    MediaIndex? index;
+    MediaCapabilities can = MediaCapabilities.None;
+    IReadOnlyList<VoiceInfo> voices = [];
+    List<string> timelines = [];
+    string timeline = "", provider = "";
+    bool guessing;
+
+    SheetKey Key => new(Kind, Name, timeline.Length == 0 ? null : timeline);
+    MediaSheet? Sheet => index?.Sheet(Key);
+    MediaSlot? Slot => Sheet?.Images.GetValueOrDefault(index!.ActiveStyle);
+
+    protected override async Task OnInitializedAsync()
+    {
+        MediaIndex.Changed += OnChanged;
+        Jobs.Changed += OnJob;
+        can = await Settings.GetCapabilitiesAsync();
+        if (!can.Any) return;
+        timelines = Svc.GetTimelines(new Story { Title = Title }).Select(t => t.TimelineName).ToList();
+        index = await MediaIndex.ReconcileAsync(new Story { Title = Title });
+        if (!can.Speech || Kind != MediaEntityKind.Character || await Clients.GetSpeechAsync() is not { } speech) return;
+        provider = speech.Provider;
+        StateHasChanged();
+        try { voices = await speech.ListVoicesAsync(CancellationToken.None); }
+        catch (Exception ex) { Ui.Fail(ex); }
+    }
+
+    void OnJob() => _ = InvokeAsync(StateHasChanged);
+    void OnChanged(string title) => _ = InvokeAsync(async () =>
+    {
+        if (title != Title) return;
+        index = await MediaIndex.ReconcileAsync(new Story { Title = Title });
+        StateHasChanged();
+    });
+
+    Task SetStyleAsync(ImageStyle style) => MediaIndex.UpdateAsync(Title, i => i.ActiveStyle = style);
+
+    Task SaveTextAsync(string? text) => MediaIndex.UpdateAsync(Title, i =>
+    {
+        var sheet = i.Sheet(Key);
+        if (sheet is null) i.Sheets.Add(sheet = new() { Kind = Key.Kind, Name = Key.Name, Timeline = Key.Timeline });
+        (sheet.Description, sheet.Origin) = ((text ?? "").Trim(), MediaOrigin.User);
+    });
+
+    Task SaveVoiceAsync(VoiceChoice? voice) => MediaIndex.UpdateAsync(Title, i =>
+    {
+        i.Voices.RemoveAll(v => v.Character == Name);
+        if (voice is not null) i.Voices.Add(new() { Character = Name, Voice = voice });
+    });
+
+    async Task SuggestAsync()
+    {
+        guessing = true;
+        try { Ui.Tell(await Jobs.GuessSheetsAsync(Title, [Key]), "A new description was written."); }
+        catch (Exception ex) { Ui.Fail(ex); }
+        finally { guessing = false; }
+    }
+
+    // One image on one click: no confirm dialog (SM22).
+    Task CreateAsync() => Ui.CreateAsync(new(Title, MediaJobKind.Sheets, MediaScope.Story, Recreate: true, Sheets: [Key]), confirm: false);
+
+    public void Dispose()
+    {
+        MediaIndex.Changed -= OnChanged;
+        Jobs.Changed -= OnJob;
+    }
+}

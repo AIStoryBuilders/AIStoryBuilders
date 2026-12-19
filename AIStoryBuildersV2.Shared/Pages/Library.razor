@@ -13,6 +13,10 @@
 @inject NavigationManager Nav
 @inject LogService Log
 @inject AppSession Session
+@inject MediaPackageService Packages
+@inject IMediaPackagePicker Picker
+@inject IHostCapabilities Host
+@inject MediaUi MediaUi
 <PageTitle>AI StoryBuilders</PageTitle>
 <ServiceEventToasts />
 
@@ -21,10 +25,17 @@
 
 <div class="asb-actions">
     <RadzenButton Text="New Story" Icon="add" ButtonStyle="ButtonStyle.Success" Disabled="busy" Click="NewStoryAsync" />
-    <label class="rz-button rz-button-md rz-variant-filled rz-base rz-shade-default asb-file-button @(busy ? "rz-state-disabled" : "")">
-        <span class="rz-button-box"><i class="notranslate rz-button-icon-left rzi">publish</i><span class="rz-button-text">Import Story</span></span>
-        <InputFile @key="importKey" accept=".stybld" OnChange="ImportStoryAsync" disabled="@busy" />
-    </label>
+    @if (Picker.IsNative)
+    {
+        <RadzenButton Text="Import Story" Icon="publish" ButtonStyle="ButtonStyle.Base" Disabled="busy" Click="ImportNativeAsync" />
+    }
+    else
+    {
+        <label class="rz-button rz-button-md rz-variant-filled rz-base rz-shade-default asb-file-button @(busy ? "rz-state-disabled" : "")">
+            <span class="rz-button-box"><i class="notranslate rz-button-icon-left rzi">publish</i><span class="rz-button-text">Import Story</span></span>
+            <InputFile @key="importKey" accept=".stybld,.stybldmedia" OnChange="ImportStoryAsync" disabled="@busy" />
+        </label>
+    }
     <RadzenButton Text="Import docx / pdf / txt" Icon="description" ButtonStyle="ButtonStyle.Info" Disabled="busy" Click="ImportManuscriptAsync" />
 </div>
 
@@ -208,6 +219,7 @@ else
         try
         {
             await Svc.DeleteStoryAsync(title);
+            await MediaUi.DeleteStoryMediaAsync(title);
             missing.Remove(title);
             await LoadAsync();
         }
@@ -244,25 +256,63 @@ else
     async Task ImportStoryAsync(InputFileChangeEventArgs e)
     {
         var file = e.File;
-        if (file.Size > StoryStorageConstants.MaxStybldImportBytes)
+        // The name only sets how much is read. What the file is gets decided by its content.
+        var max = Host.SupportsMedia && file.Name.EndsWith(MediaConstants.PackageExtension, StringComparison.OrdinalIgnoreCase)
+            ? MediaPackageService.Limits(isBrowser: true).MaxTotalBytes : StoryStorageConstants.MaxStybldImportBytes;
+        if (file.Size > max)
         {
             importKey++;
-            Notify.Notify(NotificationSeverity.Error, "Error", $"The file is larger than {StoryStorageConstants.MaxStybldImportBytes / 1024 / 1024} MB.", 4000);
+            Notify.Notify(NotificationSeverity.Error, "Error", $"The file is larger than {max / 1024 / 1024} MB.", 4000);
             return;
         }
 
+        await ImportAsync(async () =>
+        {
+            // Read the file before re-rendering: a new importKey replaces the InputFile its stream reads through.
+            var buffer = new MemoryStream();
+            await file.OpenReadStream(max).CopyToAsync(buffer);
+            return buffer;
+        });
+    }
+
+    /// <summary>The desktop app's own file dialog, which has no size limit of its own.</summary>
+    async Task ImportNativeAsync()
+    {
+        Stream? picked;
+        try { picked = await Picker.PickAsync(); }
+        catch (Exception ex) { ShowError(ex); return; }
+        if (picked is not null) await ImportAsync(() => Task.FromResult(picked));
+    }
+
+    async Task ImportAsync(Func<Task<Stream>> open)
+    {
         busy = true;
         try
         {
-            // Read the file before re-rendering: a new importKey replaces the InputFile its stream reads through.
-            using var buffer = new MemoryStream();
-            await file.OpenReadStream(StoryStorageConstants.MaxStybldImportBytes).CopyToAsync(buffer);
+            await using var stream = await open();
+            stream.Position = 0;
             StateHasChanged();
             var before = (await Index.ListAsync()).Select(x => x.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var message = await Svc.ImportProjectAsync(buffer.ToArray());
+            var dropped = 0;
+            string message;
+            if (Host.SupportsMedia && MediaPackageService.IsMediaPackage(stream))
+            {
+                var result = await Packages.ImportAsync(stream);
+                (message, dropped) = (result.Message, result.Dropped);
+            }
+            else if (stream.Length > StoryStorageConstants.MaxStybldImportBytes)
+            {
+                message = $"The file is larger than {StoryStorageConstants.MaxStybldImportBytes / 1024 / 1024} MB.";
+            }
+            else
+            {
+                using var copy = new MemoryStream();
+                await stream.CopyToAsync(copy);
+                message = await Svc.ImportProjectAsync(copy.ToArray());
+            }
 
             var added = (await Index.ListAsync()).Select(x => x.Title).FirstOrDefault(t => !before.Contains(t));
-            Notify.Notify(added is null ? NotificationSeverity.Error : NotificationSeverity.Success, "Import Result", message, 4000);
+            Notify.Notify(added is null ? NotificationSeverity.Error : dropped > 0 ? NotificationSeverity.Warning : NotificationSeverity.Success, "Import Result", message, dropped > 0 ? 12000 : 4000);
             if (added is not null) await Svc.EnsureGraphExistsAsync(added);
         }
         catch (StorageQuotaExceededException)

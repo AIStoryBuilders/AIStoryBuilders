@@ -267,6 +267,15 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             }
         }
 
+        /// <summary>Says once what the AI didn't do. Without a model there is one reason for everything.</summary>
+        void Note<T>(AssistResult<T> result, string text)
+        {
+            if (result.Ok) return;
+            if (result.Status == AssistStatus.NoChatModel)
+                text = "No AI model is set up, so your own descriptions and text were used as they are. Choose a model in Settings for better prompts and voices.";
+            if (!_notes.Contains(text)) _notes.Add(text);
+        }
+
         MediaJobResult Result(string? stopped) => new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes);
 
         void Step(string stage, int done, int total) => owner.Report(new(request, stage, done, total, _refused, _failed));
@@ -284,7 +293,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             {
                 Step("Describing characters and places", 0, missing.Count);
                 var guess = await owner.GuessSheetsAsync(_work, missing, ct);
-                if (!guess.Ok) _notes.Add("The AI couldn't describe every character and place, so their own descriptions were used. " + guess.Message);
+                Note(guess, "The AI couldn't describe every character and place, so your own descriptions were used.");
                 await RefreshAsync();
             }
 
@@ -302,14 +311,11 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             await RefreshAsync();
 
             var prompts = sections.Where(_work.NeedsPrompt).ToList();
-            var noChat = false;
             for (var n = 0; n < prompts.Count; n++)
             {
                 Step("Writing image prompts", n, prompts.Count);
-                var suggested = await owner.SuggestAsync(_work, prompts[n], ct);
-                noChat |= !suggested.Ok;
+                Note(await owner.SuggestAsync(_work, prompts[n], ct), "Some image prompts were taken straight from the text, because the AI didn't answer.");
             }
-            if (noChat) _notes.Add("Some image prompts were taken straight from the text, because the AI didn't answer.");
             if (prompts.Count > 0) await RefreshAsync();
 
             var recreate = request is { Kind: MediaJobKind.Images, Recreate: true };
@@ -339,23 +345,21 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             {
                 Step("Choosing voices", 0, missing.Count);
                 var guess = await owner.GuessVoicesAsync(_work, missing, client, ct);
-                if (!guess.Ok) _notes.Add("The AI couldn't choose every voice, so the narrator reads those characters. " + guess.Message);
+                Note(guess, "The AI couldn't choose every voice, so the narrator reads those characters.");
                 await RefreshAsync();
             }
 
             var ask = sections.Where(_work.NeedsSpeakers).ToList();
-            var unsure = false;
             for (var n = 0; n < ask.Count; n++)
             {
                 Step("Working out who is speaking", n, ask.Count);
                 var s = ask[n];
                 var answer = await owner.Assistant.AssignSpeakersAsync(DialogueSplitter.Number(s.Text), s.Characters, ct);
-                unsure |= !answer.Ok;
+                Note(answer, "The AI couldn't tell who is speaking in every section, so the narrator reads those.");
                 // Only a real answer is stored, so a failed one is asked again next time.
                 if (answer.Value is { } speakers)
                     await _index.UpdateAsync(_work.Title, i => EntryFor(i, s.ChapterNumber, s.Sequence, s.Text).Script = new() { TextHash = MediaHash.OfText(s.Text), Speakers = speakers }, ct);
             }
-            if (unsure) _notes.Add("The AI couldn't tell who is speaking in every section, so the narrator reads those.");
             await RefreshAsync();
 
             var work = _work;

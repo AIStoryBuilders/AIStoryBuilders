@@ -37,6 +37,10 @@ else
             </div>
         }
     </div>
+    @if (Character.Id > 0 && !string.IsNullOrEmpty(originalName))
+    {
+        <EntityMedia Title="@Character.Story.Title" Kind="MediaEntityKind.Character" Name="@originalName" />
+    }
     <div class="asb-dialog-actions">
         @if (Character.Id > 0)
         {

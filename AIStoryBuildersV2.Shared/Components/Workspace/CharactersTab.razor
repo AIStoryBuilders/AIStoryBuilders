@@ -2,6 +2,9 @@
 @inject AIStoryBuildersService Svc
 @inject DialogService Dialogs
 @inject NotificationService Notify
+@inject MediaIndexService MediaIndex
+@inject IMediaSettingsService MediaSettings
+@inject LogService Log
 
 <div class="asb-ws-head">
     <h3 class="asb-ws-sec">Characters</h3>
@@ -14,10 +17,22 @@
 @foreach (var c in characters)
 {
     <div class="asb-ecard">
-        <span class="asb-avatar" aria-hidden="true">@(string.IsNullOrEmpty(c.CharacterName) ? "?" : c.CharacterName[..1].ToUpperInvariant())</span>
+        @if (media is not null)
+        {
+            <EntityThumb Index="media" Key="@(new(MediaEntityKind.Character, c.CharacterName))" />
+        }
+        else
+        {
+            <span class="asb-avatar" aria-hidden="true">@(string.IsNullOrEmpty(c.CharacterName) ? "?" : c.CharacterName[..1].ToUpperInvariant())</span>
+        }
         <div class="asb-eline">
             <b>@c.CharacterName</b>
             <span class="asb-emeta">@Meta(c)</span>
+            @if (media is not null)
+            {
+                var state = EntityThumb.State(media, new(MediaEntityKind.Character, c.CharacterName));
+                <span><span class="bdg @state.Css">@state.Text</span></span>
+            }
         </div>
         <RadzenButton Text="Edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => OpenAsync(c))" />
     </div>
@@ -28,7 +43,13 @@
 
     List<Character> characters = [];
 
-    protected override void OnParametersSet() => Load();
+    MediaIndex? media;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Load();
+        media = await EntityThumbs.LoadAsync(MediaIndex, MediaSettings, Log, Story);
+    }
 
     void Load() => characters = Svc.GetCharacters(Story);
 
@@ -48,8 +69,9 @@
         {
             await Dialogs.OpenAsync<CharacterDialog>(existing is null ? "New Character" : "Edit Character",
                 new Dictionary<string, object?> { ["Character"] = character, ["Existing"] = characters },
-                new DialogOptions { Width = "650px", CloseDialogOnEsc = true, ShowClose = true });
+                new DialogOptions { Width = media is null ? "650px" : "800px", CloseDialogOnEsc = true, ShowClose = true });
             Load();
+            media = await EntityThumbs.LoadAsync(MediaIndex, MediaSettings, Log, Story);
         }
         catch (Exception ex)
         {

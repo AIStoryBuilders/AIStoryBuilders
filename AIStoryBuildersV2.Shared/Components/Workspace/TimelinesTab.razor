@@ -2,6 +2,9 @@
 @inject AIStoryBuildersService Svc
 @inject DialogService Dialogs
 @inject NotificationService Notify
+@inject MediaIndexService MediaIndex
+@inject IMediaSettingsService MediaSettings
+@inject LogService Log
 
 <div class="asb-ws-head">
     <h3 class="asb-ws-sec">Timelines</h3>
@@ -14,9 +17,15 @@
 @foreach (var t in timelines)
 {
     <div class="asb-ecard">
+        <EntityThumb Index="media" Key="@(new(MediaEntityKind.Timeline, t.TimelineName))" />
         <div class="asb-eline">
             <b>@t.TimelineName</b>
             <span class="asb-emeta">@Range(t)</span>
+            @if (media is not null)
+            {
+                var state = EntityThumb.State(media, new(MediaEntityKind.Timeline, t.TimelineName));
+                <span><span class="bdg @state.Css">@state.Text</span></span>
+            }
         </div>
         <RadzenButton Text="Edit" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => OpenAsync(t))" />
     </div>
@@ -27,7 +36,13 @@
 
     List<Timeline> timelines = [];
 
-    protected override void OnParametersSet() => Load();
+    MediaIndex? media;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Load();
+        media = await EntityThumbs.LoadAsync(MediaIndex, MediaSettings, Log, Story);
+    }
 
     void Load() => timelines = Svc.GetTimelines(Story);
 
@@ -46,8 +61,9 @@
         {
             await Dialogs.OpenAsync<TimelineDialog>(existing is null ? "New Timeline" : "Edit Timeline",
                 new Dictionary<string, object?> { ["Timeline"] = timeline, ["Existing"] = timelines },
-                new DialogOptions { Width = "650px", CloseDialogOnEsc = true, ShowClose = true });
+                new DialogOptions { Width = media is null ? "650px" : "800px", CloseDialogOnEsc = true, ShowClose = true });
             Load();
+            media = await EntityThumbs.LoadAsync(MediaIndex, MediaSettings, Log, Story);
         }
         catch (Exception ex)
         {

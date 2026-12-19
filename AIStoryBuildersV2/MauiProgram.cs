@@ -31,7 +31,12 @@ public static class MauiProgram
 #endif
 
         // V1's folder and file formats (D4). V2 adds only {Title}/KnowledgeBase/.
-        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AIStoryBuilders");
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+#if DEBUG
+        // Lets a test run use its own folder instead of the developer's real stories (Dev-Environment §6).
+        if (Environment.GetEnvironmentVariable("ASB_DOCUMENTS") is { Length: > 0 } test) documents = test;
+#endif
+        var root = Path.Combine(documents, "AIStoryBuilders");
         EnsureStoriesRoot(root);
 
         builder.Services.AddMauiBlazorWebView();
@@ -44,7 +49,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new LocalEmbeddingGenerator());
         builder.Services.AddSingleton<ISettingsStore, MauiSettingsStore>();
         // Story media lives beside the stories root, never inside a story folder (Story-Media-Plan SM2, SM3).
-        var mediaRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), MediaConstants.DesktopRootFolder);
+        var mediaRoot = Path.Combine(documents, MediaConstants.DesktopRootFolder);
         builder.Services.AddSingleton(sp => new DiskMediaStore(mediaRoot, sp.GetRequiredService<IFileExportService>()));
         builder.Services.AddSingleton<IMediaStore>(sp => sp.GetRequiredService<DiskMediaStore>());
         builder.Services.AddSingleton<IMediaSettingsStore, MauiMediaSettingsStore>();

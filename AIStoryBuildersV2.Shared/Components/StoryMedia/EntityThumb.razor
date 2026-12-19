@@ -1,0 +1,20 @@
+@* The reference sheet picture and state on a character, location or timeline card. *@
+@if (Index is not null)
+{
+    <div class="asb-ethumb"><MediaImage Title="@Index.Title" File="@Sheet?.Images.GetValueOrDefault(Index.ActiveStyle)?.File" Alt="@($"Reference sheet: {Key.Name}")" /></div>
+}
+
+@code {
+    [Parameter] public MediaIndex? Index { get; set; }
+    [Parameter, EditorRequired] public SheetKey Key { get; set; } = default!;
+    MediaSheet? Sheet => Index?.Sheet(Key);
+
+    public static (string Text, string Css) State(MediaIndex index, SheetKey key) => index.Sheet(key) switch
+    {
+        null or { Description.Length: 0 } => ("No sheet yet", "b-ne"),
+        var s when s.Images.GetValueOrDefault(index.ActiveStyle)?.LastError is { State: MediaFailureState.Refused } => ("Image declined", "b-da"),
+        { Origin: MediaOrigin.Guessed } => ("Sheet is a guess", "b-wa"),
+        var s when s.Images.GetValueOrDefault(index.ActiveStyle)?.AssetId is null => ("No image yet", "b-ne"),
+        _ => ("Sheet ready", "b-su"),
+    };
+}

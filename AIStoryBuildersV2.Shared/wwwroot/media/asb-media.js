@@ -1,12 +1,13 @@
 // Story media encoder (Docs/Story-Media-Plan.md §6.8). Runs in the web view on both hosts. Mediabunny is vendored unmodified.
 import * as MB from './vendor/mediabunny.min.mjs';
 
-const FADE = 0.5, ZOOM = 0.08, RATE = 48000, CHUNK = 1 << 20;
+// 96 kbit/s: Windows' AAC encoder accepts 96, 128, 160 and 192 only.
+const FADE = 0.5, ZOOM = 0.08, RATE = 48000, CHUNK = 1 << 20, BITRATE = 96000;
 const cancelled = new Set();
 
 export async function support() {
     if (typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined') return { h264: false, aac: false, vp9: false, opus: false };
-    const size = { width: 1920, height: 1080 }, sound = { numberOfChannels: 1, sampleRate: RATE };
+    const size = { width: 1920, height: 1080 }, sound = { numberOfChannels: 1, sampleRate: RATE, bitrate: BITRATE };
     const [h264, aac, vp9, opus] = await Promise.all([
         MB.canEncodeVideo('avc', size), MB.canEncodeAudio('aac', sound), MB.canEncodeVideo('vp9', size), MB.canEncodeAudio('opus', sound)]);
     return { h264, aac, vp9, opus };
@@ -31,7 +32,7 @@ export async function render(plan, net, id) {
         output.addVideoTrack(video, { frameRate: plan.fps });
     }
     if (plan.items.some(i => i.audioUrl)) {
-        audio = new MB.AudioBufferSource({ codec: webm ? 'opus' : 'aac', bitrate: plan.audioOnly ? 64000 : 96000 });
+        audio = new MB.AudioBufferSource({ codec: webm ? 'opus' : 'aac', bitrate: BITRATE });
         output.addAudioTrack(audio);
     }
     const total = plan.items.reduce((s, i) => s + i.seconds, 0);

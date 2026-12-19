@@ -1,0 +1,90 @@
+@* The image and guiding prompt beside a section (Story-Media-Plan §5.4). Keys typed here never reach the editor around it. *@
+@inject MediaJobService Jobs
+@inject MediaUi Ui
+@inject DialogService Dialogs
+
+<div class="asb-pm" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
+    @if (CanCreate || Slot?.AssetId is not null)
+    {
+        <div class="asb-pm-pic"><MediaImage Title="@Index.Title" File="@Slot?.File" Alt="@(Entry?.Prompt?.Text ?? $"Section {Paragraph.Sequence}")" /></div>
+    }
+    @if (CanCreate)
+    {
+        <label class="asb-pm-l" for="@($"pm-{Chapter}-{Paragraph.Sequence}")">Guiding prompt</label>
+        <RadzenTextArea id="@($"pm-{Chapter}-{Paragraph.Sequence}")" Rows="2" MaxLength="MediaConstants.MaxPromptChars" Value="@(Entry?.Prompt?.Text ?? "")" Placeholder="AI writes one when you create the image" Change="@((string? t) => SavePromptAsync(t))" Style="width:100%" />
+    }
+    @if (Slot?.LastError is { } e)
+    {
+        <p class="asb-err" role="alert">@(e.State == MediaFailureState.Refused ? "The provider declined this image. Edit the prompt and try again." : e.Error)</p>
+    }
+    <div class="asb-pm-foot">
+        @if (Badge is { } b) { <span class="bdg @b.Css">@b.Text</span> }
+        <span class="asb-sp"></span>
+        @if (Entry?.Speech?.File is { } sound)
+        {
+            <RadzenButton Icon="volume_up" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" title="Play speech" aria-label="@($"Play section {Paragraph.Sequence}")" Click="@(() => Ui.PlayAsync(Index.Title, sound, $"Section {Paragraph.Sequence}"))" />
+        }
+        @if (CanSpeak && HasQuotes)
+        {
+            <RadzenButton Icon="record_voice_over" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" title="Who is speaking?" aria-label="@($"Who is speaking in section {Paragraph.Sequence}?")" Click="SpeakersAsync" />
+        }
+        @if (CanCreate)
+        {
+            <RadzenButton Icon="auto_awesome" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" title="Suggest a prompt" aria-label="@($"Suggest a prompt for section {Paragraph.Sequence}")" IsBusy="guessing" Disabled="@(!HasText)" Click="SuggestAsync" />
+            <RadzenButton Text="@(Slot?.AssetId is null ? "Create" : "Recreate")" Icon="image" ButtonStyle="@(Slot?.AssetId is null || Entry?.TextChanged == true ? ButtonStyle.Primary : ButtonStyle.Light)" Size="ButtonSize.Small"
+                          Disabled="@(Jobs.Current is not null || !HasText)" Click="CreateAsync" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MediaIndex Index { get; set; } = default!;
+    [Parameter, EditorRequired] public int Chapter { get; set; }
+    [Parameter, EditorRequired] public Paragraph Paragraph { get; set; } = default!;
+    [Parameter] public bool CanCreate { get; set; }
+    [Parameter] public bool CanSpeak { get; set; }
+
+    bool guessing;
+    string Text => Paragraph.ParagraphContent ?? "";
+    bool HasText => !string.IsNullOrWhiteSpace(Text);
+    bool HasQuotes => DialogueSplitter.Split(Text).Any(p => p.Quote is not null);
+    ParagraphMedia? Entry => Index.At(Chapter, Paragraph.Sequence);
+    MediaSlot? Slot => Entry?.Images.GetValueOrDefault(Index.ActiveStyle);
+
+    (string Text, string Css)? Badge => Slot switch
+    {
+        { LastError.State: MediaFailureState.Refused } => ("Declined", "b-da"),
+        { LastError: not null } => ("Failed", "b-da"),
+        { AssetId: not null } when Entry!.TextChanged => ("Text changed", "b-wa"),
+        { AssetId: not null } => ("Image ready", "b-su"),
+        _ => null,
+    };
+
+    async Task SavePromptAsync(string? text)
+    {
+        try { await Jobs.SetPromptAsync(Index.Title, Chapter, Paragraph.Sequence, Text, (text ?? "").Trim(), MediaOrigin.User); }
+        catch (Exception ex) { Ui.Fail(ex); }
+    }
+
+    async Task SuggestAsync()
+    {
+        guessing = true;
+        try { Ui.Tell(await Jobs.SuggestPromptAsync(Index.Title, Chapter, Paragraph.Sequence), "A new prompt was written."); }
+        catch (Exception ex) { Ui.Fail(ex); }
+        finally { guessing = false; }
+    }
+
+    async Task CreateAsync()
+    {
+        var request = new MediaJobRequest(Index.Title, MediaJobKind.Images, new([(Chapter, Paragraph.Sequence)]), Recreate: true);
+        // One image on one click doesn't ask, unless reference sheets would be made, and charged, along with it.
+        try { await Ui.CreateAsync(request, confirm: (await Jobs.EstimateAsync(request)).SheetImages > 0); }
+        catch (Exception ex) { Ui.Fail(ex); }
+    }
+
+    Task SpeakersAsync() => Dialogs.OpenAsync<SpeakersDialog>("Who is speaking?", new Dictionary<string, object?>
+    {
+        ["Title"] = Index.Title, ["Chapter"] = Chapter, ["Sequence"] = Paragraph.Sequence, ["Text"] = Text,
+        ["Characters"] = (IReadOnlyList<string>)(Paragraph.Characters ?? []).Select(c => c.CharacterName ?? "").ToList(),
+    }, new DialogOptions { Width = "720px", CloseDialogOnEsc = true, ShowClose = true });
+}

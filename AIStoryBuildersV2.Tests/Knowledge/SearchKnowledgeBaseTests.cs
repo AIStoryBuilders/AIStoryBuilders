@@ -563,9 +563,10 @@ public class SearchKnowledgeBaseTests : IDisposable
     [Fact]
     public void Chat_is_the_last_workspace_tab_after_Knowledgebase()
     {
-        var labels = AIStoryBuildersV2.Shared.Pages.StoryWorkspace.Tabs.Select(t => t.Label).ToArray();
+        static string[] Labels(bool media) => AIStoryBuildersV2.Shared.Pages.StoryWorkspace.TabsFor(media).Select(t => t.Label).ToArray();
 
-        Assert.Equal(["Details", "Timelines", "Locations", "Characters", "Chapters", "Knowledgebase", "Chat"], labels);
+        Assert.Equal(["Details", "Timelines", "Locations", "Characters", "Chapters", "Knowledgebase", "Chat"], Labels(false));
+        Assert.Equal(["Details", "Timelines", "Locations", "Characters", "Chapters", "Media", "Knowledgebase", "Chat"], Labels(true));
     }
 
     [Fact]

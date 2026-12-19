@@ -1,0 +1,343 @@
+@* The Media tab (Story-Media-Plan §5.4). Without a key it only shows what already exists (SM21). *@
+@implements IDisposable
+@inject MediaIndexService MediaIndex
+@inject MediaJobService Jobs
+@inject MediaUi Ui
+@inject IMediaSettingsService Settings
+@inject IMediaClientProvider Clients
+@inject IMediaStore Store
+@inject AIStoryBuildersService Svc
+@inject DialogService Dialogs
+@inject NavigationManager Nav
+
+<div class="asb-ws-head">
+    <div class="grow"><h3 class="asb-ws-sec">Media</h3><p class="asb-sub">Images, voices and video for this story.</p></div>
+    @if (index is not null && can.Images)
+    {
+        <div class="asb-mt-style"><span class="asb-pm-l">Image style</span><StylePicker Value="index.ActiveStyle" ValueChanged="@(s => ChangeAsync(i => i.ActiveStyle = s))" /></div>
+    }
+</div>
+
+@if (index is null)
+{
+    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+    return;
+}
+@if (!can.Any)
+{
+    <div class="kgb-callout in"><span class="mi" aria-hidden="true">key</span><div>You can look at this story's media and export it. To create more, add a key under <a href="settings">Settings</a>.</div></div>
+}
+
+<div class="asb-mt-cols">
+    <div class="asb-mt-main">
+        @if (can.Any)
+        {
+            <section class="asb-mpanel" aria-labelledby="mt-create">
+                <h4 id="mt-create">Create</h4>
+                <div class="asb-seg" role="group" aria-label="What to create">
+                    @if (can.Images) { @Choice("Images", "image", kind == MediaJobKind.Images, () => kind = MediaJobKind.Images) }
+                    @if (can.Speech) { @Choice("Audiobook", "mic", kind == MediaJobKind.Audiobook, () => kind = MediaJobKind.Audiobook) }
+                    @if (can.Video) { @Choice("Video", "movie", kind == MediaJobKind.Video, () => kind = MediaJobKind.Video) }
+                </div>
+                <div class="asb-field">
+                    <label for="mt-scope">From</label>
+                    <RadzenDropDown id="mt-scope" TValue="string" Data="Scopes" TextProperty="Text" ValueProperty="Value" @bind-Value="scope" Style="width:100%;max-width:420px" />
+                </div>
+                @if (kind == MediaJobKind.Video && can.Motion)
+                {
+                    <div class="asb-mt-modes" role="group" aria-label="Video type">
+                        <button type="button" class="@(mode == VideoMode.NarratedStills ? "on" : "")" aria-pressed="@(mode == VideoMode.NarratedStills ? "true" : "false")" @onclick="@(() => mode = VideoMode.NarratedStills)"><b>Narrated stills</b>Each image moves slowly while its narration plays.</button>
+                        <button type="button" class="@(mode == VideoMode.MotionClips ? "on" : "")" aria-pressed="@(mode == VideoMode.MotionClips ? "true" : "false")" @onclick="@(() => mode = VideoMode.MotionClips)"><b>AI motion clips</b>A short animated clip for each section. Costs much more.</button>
+                    </div>
+                }
+                @if (cannotEncode is not null)
+                {
+                    <div class="kgb-callout da" role="alert"><span class="mi" aria-hidden="true">error</span><div>@cannotEncode</div></div>
+                }
+                <div class="asb-mt-go">
+                    <p class="asb-note grow">You see what will be made, and confirm, before anything is sent.@(kind == MediaJobKind.Video && !can.Speech ? " Speech is off, so the video will be silent." : "")</p>
+                    <RadzenButton Text="Review and create" Icon="arrow_forward" ButtonStyle="ButtonStyle.Primary" Disabled="@(Jobs.Current is not null || counting || cannotEncode is not null || chapters.Count == 0)" IsBusy="counting" BusyText="Counting…" Click="CreateAsync" />
+                </div>
+            </section>
+        }
+
+        @if (can.Images || index.Sheets.Count > 0)
+        {
+            <section class="asb-mpanel" aria-labelledby="mt-sheets">
+                <div class="asb-em-head"><h4 id="mt-sheets">Reference sheets</h4><span class="asb-sp"></span>
+                    @if (can.Images)
+                    {
+                        <RadzenButton Text="Guess missing" Icon="auto_awesome" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" IsBusy="guessing" BusyText="Thinking…" Click="GuessSheetsAsync" />
+                        <RadzenButton Text="Create images" Icon="image" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Disabled="@(Jobs.Current is not null)" Click="@(() => Ui.CreateAsync(new(Story.Title, MediaJobKind.Sheets, MediaScope.Story)))" />
+                    }
+                </div>
+                <p class="asb-note">Sent with every image, so people and places stay the same. Open one to change it.</p>
+                @if (sheetKeys.Count == 0) { <p class="asb-note"><i>Add characters, locations or timelines to the story first.</i></p> }
+                <div class="asb-mt-sheets">
+                    @foreach (var key in sheetKeys)
+                    {
+                        var state = EntityThumb.State(index, key);
+                        <button type="button" class="asb-mt-sheet" @key="key" @onclick="@(() => OpenSheetAsync(key))">
+                            <EntityThumb Index="index" Key="key" />
+                            <span><b>@key.Name</b><small>@key.Kind@(key.Timeline is null ? "" : ", " + key.Timeline)</small>
+                            <span class="bdg @state.Css">@(known.Contains(key with { Timeline = null }) ? state.Text : "Not in the story")</span></span>
+                        </button>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+
+    <div class="asb-mt-side">
+        @if (can.Speech)
+        {
+            <section class="asb-mpanel" aria-labelledby="mt-voices">
+                <div class="asb-em-head"><h4 id="mt-voices">Voices</h4><span class="asb-sp"></span>
+                    <RadzenButton Text="Guess missing" Icon="auto_awesome" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" IsBusy="casting" BusyText="Thinking…" Click="GuessVoicesAsync" />
+                </div>
+                @if (voiceError is not null) { <p class="asb-err" role="alert">@voiceError</p> }
+                <VoiceRow Label="Narrator" Voices="voices" Provider="@provider" Value="index.NarratorVoice" AllowClear="false" Placeholder="Choose a voice" ValueChanged="@(v => ChangeAsync(i => i.NarratorVoice = v))" />
+                @foreach (var name in characters)
+                {
+                    <VoiceRow @key="name" Label="@name" Voices="voices" Provider="@provider" Value="@index.Voices.FirstOrDefault(v => v.Character == name)?.Voice" ValueChanged="@(v => SetVoiceAsync(name, v))" />
+                }
+                <p class="asb-note">To check who says each line, use the speaker button beside a section in Chapters.</p>
+            </section>
+        }
+        @if (unplaced.Count > 0)
+        {
+            <section class="asb-mpanel" aria-labelledby="mt-lost">
+                <h4 id="mt-lost">Unplaced media</h4>
+                <p class="asb-note">Its section was deleted or rewritten. Put it on another section, or delete it.</p>
+                @foreach (var lost in unplaced)
+                {
+                    <div class="asb-mt-lost" @key="lost.Key">
+                        <div class="asb-ethumb"><MediaImage Title="@index.Title" File="@(lost.Images.GetValueOrDefault(index.ActiveStyle)?.File ?? lost.Images.Values.FirstOrDefault(s => s.File is not null)?.File)" Alt="Unplaced image" /></div>
+                        <span class="asb-note">“@(lost.SourceText.Length > 70 ? lost.SourceText[..70] + "…" : lost.SourceText)”</span>
+                        <RadzenDropDown TValue="string" Data="sections" TextProperty="Text" ValueProperty="Value" Value="@target.GetValueOrDefault(lost.Key)" ValueChanged="@((string v) => target[lost.Key] = v)" Placeholder="Choose a section" AllowFiltering="true" Style="width:100%" aria-label="Section to attach to" />
+                        <div class="row" style="gap:6px">
+                            <RadzenButton Text="Reattach" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Disabled="@(!target.ContainsKey(lost.Key))" Click="@(() => ReattachAsync(lost))" />
+                            <RadzenButton Text="Delete" Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Size="ButtonSize.Small" Click="@(() => DeleteLostAsync(lost))" />
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@if (index.Outputs.Count > 0)
+{
+    <section class="asb-mpanel" aria-labelledby="mt-files">
+        <h4 id="mt-files">Finished files</h4>
+        @foreach (var o in index.Outputs)
+        {
+            <div class="asb-mt-file" @key="o.Id">
+                <span class="mi" aria-hidden="true">@(o.Kind == MediaOutputKind.Video ? "movie" : "headphones")</span>
+                <span class="grow"><b>@o.FileName</b><small>@Length(o.Seconds) · @Size(o.Bytes) · @o.CreatedUtc.ToLocalTime().ToString("g")</small></span>
+                <RadzenButton Text="Play" Icon="play_arrow" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => Ui.PlayAsync(index.Title, o.File, o.FileName))" />
+                <RadzenButton Text="Save" Icon="save_alt" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="@(() => Ui.SaveCopyAsync(index.Title, o))" />
+                <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Size="ButtonSize.Small" aria-label="@($"Delete {o.FileName}")" title="Delete" Click="@(() => DeleteOutputAsync(o))" />
+            </div>
+        }
+    </section>
+}
+@if (used > 0)
+{
+    <div class="asb-mt-store"><span class="asb-note">This story's media uses @Size(used) on this computer@(unused.Count > 0 ? $", of which {Size(unused.Sum(f => f.Bytes))} is replaced images and recordings" : "").</span>
+        @if (unused.Count > 0) { <RadzenButton Text="Delete unused files" Icon="delete_sweep" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Disabled="@(Jobs.Current is not null)" Click="DeleteUnusedAsync" /> }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Story Story { get; set; } = default!;
+
+    /// <summary>Sections ticked in the Chapters tab.</summary>
+    [Parameter] public HashSet<(int Chapter, int Sequence)> Selected { get; set; } = [];
+    [Parameter] public MediaJobKind? Start { get; set; }
+
+    sealed record Option(string Value, string Text);
+    MediaIndex? index;
+    MediaCapabilities can = MediaCapabilities.None;
+    MediaJobKind kind = MediaJobKind.Images;
+    VideoMode mode;
+    string scope = "story", provider = "";
+    string? voiceError, cannotEncode;
+    bool guessing, casting, counting;
+    long used;
+    List<Chapter> chapters = [];
+    List<string> characters = [];
+    List<SheetKey> sheetKeys = [];
+    HashSet<SheetKey> known = [];
+    List<Option> sections = [];
+    List<CurrentParagraph> paragraphs = [];
+    IReadOnlyList<VoiceInfo> voices = [];
+    IReadOnlyList<MediaFileInfo> unused = [];
+    readonly Dictionary<string, string> target = [];
+
+    List<ParagraphMedia> unplaced => index!.Paragraphs.Where(p => !p.Placed && p.HasMedia).ToList();
+    IEnumerable<Option> Scopes => [.. Selected.Count > 0 ? [new Option("selected", Selected.Count == 1 ? "1 selected section" : $"{Selected.Count} selected sections")] : Array.Empty<Option>(),
+        .. chapters.Select(c => new Option("c" + c.Sequence, ChapterDisplay.DropdownText(c))), new("story", "Complete story")];
+
+    protected override async Task OnInitializedAsync()
+    {
+        MediaIndex.Changed += OnChanged;
+        Jobs.Changed += OnJob;
+        Settings.Changed += OnSettings;
+        chapters = Svc.GetChapters(Story);
+        // The smaller choice first: a whole story is easy to pick and expensive to make (R2).
+        scope = Selected.Count > 0 ? "selected" : chapters.Count > 0 ? "c" + chapters[0].Sequence : "story";
+        await LoadSettingsAsync();
+        if (Start is { } start) kind = start;
+        await LoadAsync();
+    }
+
+    async Task LoadSettingsAsync()
+    {
+        can = await Settings.GetCapabilitiesAsync();
+        if (!can.Images && kind != MediaJobKind.Audiobook && can.Speech) kind = MediaJobKind.Audiobook;
+        if (!can.Speech && kind == MediaJobKind.Audiobook) kind = MediaJobKind.Images;
+        if (await Clients.GetSpeechAsync() is not { } speech) return;
+        provider = speech.Provider;
+        try { (voices, voiceError) = (await speech.ListVoicesAsync(CancellationToken.None), null); }
+        catch (Exception ex) { voiceError = ex.Message; }
+    }
+
+    async Task LoadAsync()
+    {
+        index = await MediaIndex.ReconcileAsync(Story);
+        characters = Svc.GetCharacters(Story).Select(c => c.CharacterName).ToList();
+        known = [.. characters.Select(n => new SheetKey(MediaEntityKind.Character, n)), .. Svc.GetLocations(Story).Select(l => new SheetKey(MediaEntityKind.Location, l.LocationName)),
+                 .. Svc.GetTimelines(Story).Select(t => new SheetKey(MediaEntityKind.Timeline, t.TimelineName))];
+        sheetKeys = [.. known.Concat(index.Sheets.Select(s => s.Key)).Distinct().OrderBy(k => k.Kind).ThenBy(k => k.Name).ThenBy(k => k.Timeline)];
+        paragraphs = MediaIndex.ReadParagraphs(Story, out _);
+        sections = [.. paragraphs.Where(p => p.Text.Length > 0).Select(p => new Option($"{p.Chapter}.{p.Sequence}", $"Chapter {p.Chapter}, section {p.Sequence}: {(p.Text.Length > 40 ? p.Text[..40] + "…" : p.Text)}"))];
+        used = (await Store.ListAsync(Story.Title)).Sum(f => f.Bytes);
+        unused = await MediaIndex.FindUnusedAsync(Story.Title);
+        StateHasChanged();
+    }
+
+    void OnJob() => _ = InvokeAsync(StateHasChanged);
+    void OnSettings() => _ = InvokeAsync(async () => { await LoadSettingsAsync(); StateHasChanged(); });
+    void OnChanged(string title) => _ = InvokeAsync(async () =>
+    {
+        if (title != Story.Title) return;
+        try { await LoadAsync(); }
+        catch (Exception ex) { Ui.Fail(ex); }
+    });
+
+    RenderFragment Choice(string text, string icon, bool on, Action pick) => __builder =>
+    {
+        <button type="button" class="@(on ? "on" : "")" aria-pressed="@(on ? "true" : "false")" @onclick="@(() => { pick(); cannotEncode = null; })"><span class="mi s16" aria-hidden="true">@icon</span>@text</button>
+    };
+
+    MediaScope Scope => scope switch
+    {
+        "selected" => new([.. Selected.OrderBy(s => s)]),
+        "story" => MediaScope.Story,
+        _ => new(Chapters: [int.Parse(scope[1..], System.Globalization.CultureInfo.InvariantCulture)]),
+    };
+
+    async Task CreateAsync()
+    {
+        counting = true;
+        StateHasChanged();
+        try
+        {
+            if (kind != MediaJobKind.Images && !(await Encodes())) { cannotEncode = kind == MediaJobKind.Video ? "This device can't encode video. Try a current version of Chrome or Edge, or the Windows app." : "This device can't encode audio."; return; }
+        }
+        finally { counting = false; }
+        await Ui.CreateAsync(new(Story.Title, kind, Scope, mode));
+    }
+
+    [Inject] IMediaRenderer Renderer { get; set; } = default!;
+    async Task<bool> Encodes()
+    {
+        var support = await Renderer.GetSupportAsync();
+        return (kind == MediaJobKind.Video ? support.VideoContainer : support.AudioContainer) is not null;
+    }
+
+    async Task ChangeAsync(Action<MediaIndex> change)
+    {
+        try { await MediaIndex.UpdateAsync(Story.Title, change); }
+        catch (Exception ex) { Ui.Fail(ex); }
+    }
+
+    Task SetVoiceAsync(string name, VoiceChoice? voice) => ChangeAsync(i =>
+    {
+        i.Voices.RemoveAll(v => v.Character == name);
+        if (voice is not null) i.Voices.Add(new() { Character = name, Voice = voice });
+    });
+
+    async Task GuessSheetsAsync()
+    {
+        guessing = true;
+        try { Ui.Tell(await Jobs.GuessSheetsAsync(Story.Title, null), "Every character, place and time has a description."); }
+        catch (Exception ex) { Ui.Fail(ex); }
+        finally { guessing = false; }
+    }
+
+    async Task GuessVoicesAsync()
+    {
+        casting = true;
+        try { Ui.Tell(await Jobs.GuessVoicesAsync(Story.Title), "Voices were chosen."); }
+        catch (Exception ex) { Ui.Fail(ex); }
+        finally { casting = false; }
+    }
+
+    Task OpenSheetAsync(SheetKey key) => can.Images
+        ? Dialogs.OpenAsync<EntityMedia>(key.Name, new Dictionary<string, object?> { ["Title"] = Story.Title, ["Kind"] = key.Kind, ["Name"] = key.Name }, new DialogOptions { Width = "760px", CloseDialogOnEsc = true, ShowClose = true })
+        : index!.Sheet(key)?.Images.GetValueOrDefault(index.ActiveStyle)?.File is { } file ? Dialogs.OpenAsync(key.Name, _ => @<MediaImage Title="@Story.Title" File="file" Alt="@key.Name" />, new DialogOptions { Width = "760px", CloseDialogOnEsc = true, ShowClose = true }) : Task.CompletedTask;
+
+    async Task ReattachAsync(ParagraphMedia lost)
+    {
+        if (paragraphs.FirstOrDefault(p => $"{p.Chapter}.{p.Sequence}" == target[lost.Key]) is not { } to) return;
+        try { await MediaIndex.ReattachAsync(Story.Title, lost.Key, to); }
+        catch (Exception ex) { Ui.Fail(ex); }
+    }
+
+    async Task<bool> SureAsync(string text, string title) => await Dialogs.Confirm(text, title, new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" }) == true;
+
+    async Task DeleteLostAsync(ParagraphMedia lost)
+    {
+        if (await SureAsync("Delete this media? It can't be undone.", "Delete media")) await ChangeAsync(i => i.Paragraphs.RemoveAll(p => p.Key == lost.Key));
+    }
+
+    async Task DeleteOutputAsync(MediaOutput o)
+    {
+        if (!await SureAsync($"Delete {o.FileName}? You can make it again for free.", "Delete file")) return;
+        try
+        {
+            await Store.DeleteAsync(Story.Title, o.File);
+            await ChangeAsync(i => i.Outputs.RemoveAll(x => x.Id == o.Id));
+        }
+        catch (Exception ex) { Ui.Fail(ex); }
+    }
+
+    async Task DeleteUnusedAsync()
+    {
+        if (!await SureAsync("Delete images and recordings that were replaced? It can't be undone.", "Delete unused files")) return;
+        try
+        {
+            foreach (var f in await MediaIndex.FindUnusedAsync(Story.Title)) await Store.DeleteAsync(Story.Title, f.File);
+            await LoadAsync();
+        }
+        catch (Exception ex) { Ui.Fail(ex); }
+    }
+
+    internal static string Size(long bytes) => bytes switch
+    {
+        >= 1L << 30 => $"{bytes / (double)(1L << 30):0.0} GB",
+        >= 1 << 20 => $"{bytes / (double)(1 << 20):0.#} MB",
+        _ => $"{Math.Max(1, bytes / 1024)} KB",
+    };
+
+    static string Length(double seconds) => seconds >= 3600 ? $"{(int)seconds / 3600} h {(int)seconds % 3600 / 60} min" : seconds >= 60 ? $"{(int)seconds / 60} min {(int)seconds % 60} s" : $"{(int)Math.Round(seconds)} s";
+
+    public void Dispose()
+    {
+        MediaIndex.Changed -= OnChanged;
+        Jobs.Changed -= OnJob;
+        Settings.Changed -= OnSettings;
+    }
+}

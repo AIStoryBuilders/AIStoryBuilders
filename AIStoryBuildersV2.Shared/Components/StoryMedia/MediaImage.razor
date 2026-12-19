@@ -1,0 +1,50 @@
+@* Shows one stored image, and gives its address back when it changes or goes away. *@
+@implements IDisposable
+@inject IMediaStore Store
+
+@if (url is not null)
+{
+    <img class="asb-mimg" src="@url" alt="@Alt" loading="lazy" decoding="async" @onerror="@(() => url = null)" />
+}
+else
+{
+    <div class="asb-mimg asb-mimg-none" role="img" aria-label="@(File is null ? "No image yet" : "The image can't be shown")"><span class="mi" aria-hidden="true">@(File is null ? "image" : "broken_image")</span></div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public MediaFile? File { get; set; }
+    [Parameter] public string Alt { get; set; } = "";
+
+    MediaFile? shown;
+    string? url;
+    bool disposed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (File == shown) return;
+        shown = File;
+        Release();
+        if (File is not { } file) return;
+        try
+        {
+            var next = await Store.GetUrlAsync(Title, file);
+            // The component may have moved on while the address was made.
+            if (disposed || shown != file) Store.ReleaseUrl(next);
+            else url = next;
+        }
+        catch (Exception) { url = null; }
+    }
+
+    void Release()
+    {
+        if (url is not null) Store.ReleaseUrl(url);
+        url = null;
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        Release();
+    }
+}
