@@ -154,4 +154,25 @@ public class MediaClientTests
         var http = new StubHandler((_, _) => StubHandler.Json("{}", HttpStatusCode.Unauthorized));
         Assert.True((await MediaSamples.Http(http).SendAsync(MediaProvider.GoogleAI, "k", () => new(HttpMethod.Get, "x"), default)).Stops);
     }
+
+    [Fact]
+    public void Each_provider_keeps_its_own_cast()
+    {
+        var index = new MediaIndex();
+        VoiceChoice V(string p, string id) => new(p, id, id, MediaOrigin.User);
+        index.SetVoice(null, "A", V("A", "narrator-a"));
+        index.SetVoice("Mara", "A", V("A", "mara-a"));
+        index.SetVoice(null, "B", V("B", "narrator-b"));
+        index.SetVoice("Mara", "B", V("B", "mara-b"));
+        Assert.Equal("narrator-a", index.Voice(null, "A")?.VoiceId);
+        Assert.Equal("mara-a", index.Voice("Mara", "A")?.VoiceId);
+        Assert.Equal("narrator-b", index.Voice(null, "B")?.VoiceId);
+
+        index.SetVoice("Mara", "B", null);
+        index.SetVoice(null, "A", V("A", "new-a"));
+        Assert.Null(index.Voice("Mara", "B"));
+        Assert.Equal("mara-a", index.Voice("Mara", "A")?.VoiceId);
+        Assert.Equal("new-a", index.Voice(null, "A")?.VoiceId);
+        Assert.Equal("narrator-b", index.Voice(null, "B")?.VoiceId);
+    }
 }

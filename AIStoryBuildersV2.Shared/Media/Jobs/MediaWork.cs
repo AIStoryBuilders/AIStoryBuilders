@@ -140,10 +140,8 @@ public sealed class MediaWork
 
     public VoiceChoice? VoiceOf(string? character, string provider)
     {
-        var narrator = Index.NarratorVoice?.Provider == provider ? Index.NarratorVoice : null;
-        if (character is null) return narrator;
-        var own = Index.Voices.FirstOrDefault(v => v.Character == character)?.Voice;
-        return own?.Provider == provider ? own : narrator;
+        var narrator = Index.Voice(null, provider);
+        return character is null ? narrator : Index.Voice(character, provider) ?? narrator;
     }
 
     public bool NeedsSpeakers(Section s) =>
