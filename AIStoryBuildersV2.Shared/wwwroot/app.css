@@ -545,4 +545,7 @@ h3.asb-ws-sec { font-size: 18px; font-weight: 700; margin: 0 0 16px; color: var(
 
 /* Toasts: readable text on the tinted backgrounds. */
 .asb-app .rz-notification-item { border-radius: 10px; }
+/* While something is being made, toasts sit below the progress bar, so they never cover its Stop button. */
+body:has(.asb-mp) .rz-notification { top: 176px !important; }
+@media (max-width: 900px) { body:has(.asb-mp) .rz-notification { top: 216px !important; } }
 .asb-app .rz-notification-item .rz-notification-message, .asb-app .rz-notification-item .rz-notification-title, .asb-app .rz-notification-item p { color: var(--asb-ink); font-size: 13.5px; line-height: 1.45; }
