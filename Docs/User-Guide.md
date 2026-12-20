@@ -611,7 +611,7 @@ Most problems show a message in the top-right corner, like this one:
 | "The version of the file you are trying to import is not compatible with this version of AI Story Builders. …" | The project file is from a newer version, or isn't a valid project. | Update AI StoryBuilders, or export the project again. |
 | "The file is larger than 50 MB." | The file is over the import limit. | Split the manuscript, or remove images from it. |
 | "Unsupported file format: `<extension>`" | The manuscript isn't a `.docx`, `.pdf`, `.txt` or `.md` file. | Save it in one of those formats. |
-| "A story named '`<title>`' already exists. Rename or delete it first." | The manuscript's file name matches an existing story. | Rename the file, or delete the existing story. |
+| "A story named '`<title>`' already exists. Rename the file, or delete that story first." | The manuscript's file name matches an existing story. | Rename the file, or delete the existing story. |
 | "Timeline Name is required", "Location Name is required" or "Character Name is required" | The name is empty. | Type a name. |
 | "Timeline Name already exists. Choose a new name", "Location Name already exists. Choose a new name" or "Character Name already exists. Choose a new name" | Another item of that kind has the same name. | Pick a different name. |
 | "Start Date is required" or "Start Date must be before Stop Date" | The timeline dates are missing or in the wrong order. | Set a start date before the stop date. |

@@ -180,6 +180,7 @@
     string timeline = "";
     string originalSignature = "";
 
+    bool focusText;
     bool undoable;
     string undoCache = "";
 
@@ -233,8 +234,10 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // Start in the text, so typing and Esc work at once (the editor opens with AutoFocusFirstElement off).
-        if (!firstRender) return;
+        // Start in the text, so typing and Esc work at once (the editor opens with AutoFocusFirstElement off). Generate goes
+        // back there too: the button that had the focus is gone.
+        if (!firstRender && !focusText) return;
+        focusText = false;
         try { await Browser.FocusAsync("#pe-text"); }
         catch (Microsoft.JSInterop.JSException) { }
     }
@@ -314,6 +317,7 @@
         finally
         {
             busy = false;
+            focusText = true;
         }
     }
 

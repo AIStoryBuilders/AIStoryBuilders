@@ -158,7 +158,7 @@ V1: [Index.razor:286-362](../../../ADefWebserver/AIStoryBuilders/Components/Page
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
 | Choose file **(new)** | `InputFile accept=".docx,.pdf,.txt,.md"` | not busy | Read up to 50 MB (`MaxManuscriptImportBytes`). Start right away. Progress starts at 0 with "Starting import..." | — | — | Over the cap: §0.3 |
-| (running) | `RadzenProgressBar Value=progress Max=100 ShowValue=true`, then the status text | — | `ManuscriptParsingService.ParseManuscriptAsync(stream, fileName, progress, status)`, then `Svc.PersistImportedStoryAsync(story, Orch)` (V2 builds the graph inside it) | — | Close the dialog and navigate `/story/{title}?tab=chapters` (V1 opened the story) | `Error · "Import Error" / ex.Message · 4 s`. Log `"ImportManuscript: " + ex.Message`. The dialog stays open with the picker reset. A duplicate title throws "A story named '{Title}' already exists. Rename or delete it first." |
+| (running) | `RadzenProgressBar Value=progress Max=100 ShowValue=true`, then the status text | — | `ManuscriptParsingService.ParseManuscriptAsync(stream, fileName, progress, status)`, then `Svc.PersistImportedStoryAsync(story, Orch)` (V2 builds the graph inside it) | — | Close the dialog and navigate `/story/{title}?tab=chapters` (V1 opened the story) | `Error · "Import Error" / ex.Message · 4 s`. Log `"ImportManuscript: " + ex.Message`. The dialog stays open with the picker reset. The title is checked as soon as the file is picked, before any AI call; a duplicate shows "A story named '{Title}' already exists. Rename the file, or delete that story first." |
 | Cancel **(new)** | Light · — | not busy | Close | — | — | — |
 
 | Item | Spec |

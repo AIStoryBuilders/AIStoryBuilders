@@ -191,8 +191,9 @@ public sealed class FileSystemKnowledgeStore : IKnowledgeStore
     void MoveEntry(KnowledgePath source, KnowledgePath target, bool isPage)
     {
         var from = ToFull(source);
-        var to = ToFull(target);
         var caseOnly = string.Equals(source.Value, target.Value, StringComparison.OrdinalIgnoreCase);
+        // ToFull finds the existing entry whatever its letter case; a case-only rename needs the new spelling.
+        var to = caseOnly ? Path.Combine(Path.GetDirectoryName(from)!, target.Name) : ToFull(target);
 
         if (!caseOnly && (File.Exists(to) || Directory.Exists(to)))
             throw new KnowledgeAlreadyExistsException(target.Value);
@@ -365,7 +366,27 @@ public sealed class FileSystemKnowledgeStore : IKnowledgeStore
         var full = Path.GetFullPath(Path.Combine(_root, path.Value.Replace('/', Path.DirectorySeparatorChar)));
         if (!full.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new InvalidKnowledgePathException("The path is outside the knowledge root.");
-        return full;
+        return File.Exists(full) || Directory.Exists(full) ? full : MatchCase(_root, path.Value.Split('/'));
+    }
+
+    /// <summary>
+    /// The browser's in-memory file system is case-sensitive and Windows isn't. Names are matched the Windows way on both,
+    /// so a story can't hold two pages that become one file when it is opened on the desktop.
+    /// </summary>
+    internal static string MatchCase(string root, IEnumerable<string> segments)
+    {
+        var current = root;
+        foreach (var segment in segments)
+        {
+            var next = Path.Combine(current, segment);
+            if (!File.Exists(next) && !Directory.Exists(next) && Directory.Exists(current))
+            {
+                next = Directory.EnumerateFileSystemEntries(current)
+                    .FirstOrDefault(e => string.Equals(Path.GetFileName(e), segment, StringComparison.OrdinalIgnoreCase)) ?? next;
+            }
+            current = next;
+        }
+        return current;
     }
 
     static bool IsVisible(FileSystemInfo entry)

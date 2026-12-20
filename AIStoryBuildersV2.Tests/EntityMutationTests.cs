@@ -99,6 +99,36 @@ public class EntityMutationTests : IDisposable
         Assert.Equal(Before("Chapters/Chapter1/Paragraph1.txt") + CrLf, Read("Chapters/Chapter1/Paragraph1.txt"));
     }
 
+    [Theory]
+    [InlineData("Balt")]
+    [InlineData("balt")]
+    public async Task Rename_to_another_characters_name_changes_nothing(string taken)
+    {
+        var freya = new Character { Story = _f.Story, CharacterName = taken };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _f.Service.UpdateCharacterNameAsync(freya, "Freya"));
+        foreach (var file in new[] { "Characters/Freya.csv", "Characters/Balt.csv", "Chapters/Chapter1/Paragraph1.txt", "Chapters/Chapter1/Paragraph3.txt" })
+            Assert.Equal(Before(file), Read(file));
+    }
+
+    [Theory]
+    [InlineData("Village")]
+    [InlineData("village")]
+    public void Rename_to_another_locations_name_changes_nothing(string taken)
+    {
+        Assert.Throws<InvalidOperationException>(() => _f.Service.UpdateLocationName(new Location { Story = _f.Story, LocationName = taken }, "Ridge"));
+        foreach (var file in new[] { "Locations/Ridge.csv", "Locations/Village.csv", "Chapters/Chapter1/Paragraph1.txt" })
+            Assert.Equal(Before(file), Read(file));
+    }
+
+    [Fact]
+    public async Task Rename_can_change_letter_case_only()
+    {
+        await _f.Service.UpdateCharacterNameAsync(new Character { Story = _f.Story, CharacterName = "FREYA" }, "Freya");
+        _f.Service.UpdateLocationName(new Location { Story = _f.Story, LocationName = "RIDGE" }, "Ridge");
+        Assert.Contains(_f.Service.GetCharacters(_f.Story), c => c.CharacterName == "FREYA");
+        Assert.Contains(_f.Service.GetLocations(_f.Story), l => l.LocationName == "RIDGE");
+    }
+
     [Fact]
     public void Delete_character_removes_it_from_lists()
     {

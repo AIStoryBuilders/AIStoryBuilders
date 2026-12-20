@@ -84,6 +84,7 @@ public class AnthropicChatClientTests
         Assert.Equal(ChatFinishReason.ToolCalls, response.FinishReason);
         Assert.Equal(12, response.Usage?.InputTokenCount);
         Assert.Equal(30, response.Usage?.OutputTokenCount);
+        Assert.Equal(42, response.Usage?.TotalTokenCount);
     }
 
     [Theory]

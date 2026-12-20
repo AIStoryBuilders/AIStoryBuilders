@@ -45,6 +45,17 @@ else
             return;
         }
 
+        try
+        {
+            await Svc.CheckImportTitleAsync(AIStoryBuildersService.TitleFromFileName(file.Name));
+        }
+        catch (InvalidOperationException ex)
+        {
+            Notify.Notify(NotificationSeverity.Error, "Import Error", ex.Message, 6000);
+            pickerKey++;
+            return;
+        }
+
         // Read the file before re-rendering: the busy view removes the InputFile, and its stream reads through it.
         using var stream = new MemoryStream();
         try

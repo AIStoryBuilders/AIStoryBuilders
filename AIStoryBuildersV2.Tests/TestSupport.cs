@@ -87,8 +87,12 @@ public sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embeddi
 {
     public List<string> Inputs { get; } = [];
 
+    /// <summary>When set, every call fails, like a model file that didn't load.</summary>
+    public bool Fail { get; set; }
+
     public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
     {
+        if (Fail) throw new HttpRequestException("The model didn't load.");
         var list = values.ToList();
         Inputs.AddRange(list);
         return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(list.Select(v => new Embedding<float>(FixtureVectors.Of(v)))));

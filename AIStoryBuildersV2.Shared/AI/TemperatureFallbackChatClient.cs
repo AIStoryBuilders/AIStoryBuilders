@@ -1,4 +1,5 @@
 #nullable disable
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 
@@ -9,10 +10,14 @@ namespace AIStoryBuildersV2.Shared.AI;
 /// non-default temperature. Newer reasoning models (e.g. OpenAI gpt-5.x) and
 /// some Anthropic models only accept their default temperature and return an
 /// error otherwise; stripping the parameter lets the same call succeed instead
-/// of failing every LLM pass and silently producing empty results.
+/// of failing every LLM pass and silently producing empty results. The rejection
+/// is remembered, so later requests are sent once.
 /// </summary>
 public sealed class TemperatureFallbackChatClient : DelegatingChatClient
 {
+    // Keyed by the requested model; "" is the client's own model.
+    private readonly ConcurrentDictionary<string, bool> _rejected = new();
+
     public TemperatureFallbackChatClient(IChatClient innerClient) : base(innerClient) { }
 
     public override async Task<ChatResponse> GetResponseAsync(
@@ -20,12 +25,14 @@ public sealed class TemperatureFallbackChatClient : DelegatingChatClient
         ChatOptions options = null,
         CancellationToken cancellationToken = default)
     {
+        options = WithKnownLimits(options);
         try
         {
             return await base.GetResponseAsync(messages, options, cancellationToken);
         }
         catch (Exception ex) when (IsTemperatureUnsupported(ex, options))
         {
+            Remember(options);
             return await base.GetResponseAsync(
                 messages, WithoutTemperature(options), cancellationToken);
         }
@@ -36,6 +43,7 @@ public sealed class TemperatureFallbackChatClient : DelegatingChatClient
         ChatOptions options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        options = WithKnownLimits(options);
         var enumerator = base
             .GetStreamingResponseAsync(messages, options, cancellationToken)
             .GetAsyncEnumerator(cancellationToken);
@@ -56,6 +64,7 @@ public sealed class TemperatureFallbackChatClient : DelegatingChatClient
                 {
                     // The model rejected the temperature before emitting any
                     // tokens; restart the stream without it.
+                    Remember(options);
                     await enumerator.DisposeAsync();
                     retried = true;
                     enumerator = base
@@ -73,6 +82,11 @@ public sealed class TemperatureFallbackChatClient : DelegatingChatClient
             await enumerator.DisposeAsync();
         }
     }
+
+    private void Remember(ChatOptions options) => _rejected[options?.ModelId ?? ""] = true;
+
+    private ChatOptions WithKnownLimits(ChatOptions options) =>
+        options?.Temperature is not null && _rejected.ContainsKey(options.ModelId ?? "") ? WithoutTemperature(options) : options;
 
     private static bool IsTemperatureUnsupported(Exception ex, ChatOptions options)
     {
