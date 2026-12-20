@@ -102,7 +102,9 @@ else
         }
         Character.CharacterName = Character.CharacterName.Replace("|", "").Replace("[", "").Replace("]", "");
         var renamed = Character.Id > 0 && Character.CharacterName != originalName;
-        if (Character.Id == -1 && Existing.Any(c => string.Equals(c.CharacterName, Character.CharacterName, StringComparison.OrdinalIgnoreCase)))
+        // Checked for renames too: the rename rewrites every section before it moves the file, so a clash must stop here.
+        if (Existing.Any(c => !ReferenceEquals(c, Character) && (Character.Id == -1 || c.CharacterName != originalName)
+                && string.Equals(c.CharacterName, Character.CharacterName.Trim(), StringComparison.OrdinalIgnoreCase)))
         {
             Error("Validation Error", "Character Name already exists. Choose a new name");
             return;

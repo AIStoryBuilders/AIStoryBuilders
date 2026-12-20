@@ -21,15 +21,31 @@ public partial class AIStoryBuildersService
     }
 
     /// <summary>
+    /// The title an imported file will get. Throws when it is invalid or taken, so the import stops before any AI call is paid for.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The title is invalid or a story with it already exists.</exception>
+    public async Task CheckImportTitleAsync(string title)
+    {
+        if (StoryTitle.Validate(title) is { } invalid) throw new InvalidOperationException(invalid);
+        if (await StoryExistsAsync(title))
+            throw new InvalidOperationException($"A story named '{title}' already exists. Rename the file, or delete that story first.");
+    }
+
+    /// <summary>Removes a story whose first save failed, so it isn't left half-written and its name can be used again.</summary>
+    private async Task RemoveUnfinishedStoryAsync(string title)
+    {
+        try { await DeleteStoryAsync(title); }
+        catch (Exception ex) { LogService.WriteToLog($"Couldn't remove the unfinished story '{title}': {ex.Message}"); }
+    }
+
+    /// <summary>
     /// V1's PersistImportedStoryAsync. Unknown locations and timelines are written as "Unknown" (V1); every chapter gets its
     /// ChapterN.txt; free text is cleaned (D32). The graph is built and persisted at the end.
     /// </summary>
     /// <exception cref="InvalidOperationException">The title is invalid or a story with it already exists.</exception>
     public async Task PersistImportedStoryAsync(Story story)
     {
-        if (StoryTitle.Validate(story.Title) is { } invalid) throw new InvalidOperationException(invalid);
-        if (await StoryExistsAsync(story.Title))
-            throw new InvalidOperationException($"A story named '{story.Title}' already exists. Rename or delete it first.");
+        await CheckImportTitleAsync(story.Title);
 
         var storyPath = StoryPath(story.Title);
         var charactersPath = Path.Combine(storyPath, "Characters");
@@ -125,10 +141,12 @@ public partial class AIStoryBuildersService
             }
 
             LogService.WriteToLog($"ManuscriptImport: Story '{story.Title}' persisted successfully");
-        }
-        finally
-        {
             _persistence.MarkDirty(story.Title);
+        }
+        catch (Exception)
+        {
+            await RemoveUnfinishedStoryAsync(story.Title);
+            throw;
         }
     }
 }

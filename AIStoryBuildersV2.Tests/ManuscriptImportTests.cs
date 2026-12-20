@@ -42,6 +42,26 @@ public class ManuscriptImportTests : IDisposable
     }
 
     [Fact]
+    public async Task An_import_that_fails_while_saving_leaves_no_story_behind()
+    {
+        var story = await ImportAsync(Encoding.UTF8.GetBytes(string.Join("\n\n", Lines) + "\n"), "Clock.txt");
+        _f.Embeddings.Fail = true;
+        await Assert.ThrowsAsync<HttpRequestException>(() => _f.Service.PersistImportedStoryAsync(story));
+        Assert.DoesNotContain(await _f.Service.GetStorysAsync(), s => s.Title == "Clock");
+        Assert.False(Directory.Exists(_f.Service.StoryPath("Clock")));
+
+        _f.Embeddings.Fail = false;
+        await _f.Service.PersistImportedStoryAsync(story);
+        Assert.Contains(await _f.Service.GetStorysAsync(), s => s.Title == "Clock");
+    }
+
+    [Theory]
+    [InlineData("forgetting baldur")]
+    [InlineData("")]
+    public async Task A_taken_or_empty_title_is_refused_before_the_import(string title) =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _f.Service.CheckImportTitleAsync(title));
+
+    [Fact]
     public async Task A_text_file_keeps_its_paragraphs() =>
         AssertTwoChaptersOfTwoParagraphs(await ImportAsync(Encoding.UTF8.GetBytes(string.Join("\n\n", Lines) + "\n"), "Clock.txt"));
 

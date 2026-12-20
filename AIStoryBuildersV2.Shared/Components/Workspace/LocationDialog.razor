@@ -109,6 +109,12 @@ else
             }
             else if (Location.LocationName != originalName)
             {
+                // A change of letter case only is the same file, so it isn't a clash.
+                if (!string.Equals(Location.LocationName, originalName, StringComparison.OrdinalIgnoreCase) && Svc.LocationExists(Location))
+                {
+                    Error("Validation Error", "Location Name already exists. Choose a new name");
+                    return;
+                }
                 if (await Dialogs.Confirm("Are you sure? The entire story will be updated to update the Location.", "Location Name Change",
                         new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" }) != true) return;
                 busy = true;

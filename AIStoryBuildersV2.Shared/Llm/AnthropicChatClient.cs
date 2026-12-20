@@ -97,6 +97,7 @@ public sealed class AnthropicChatClient(HttpClient http, string apiKey, string m
     {
         public string? MessageId { get; set; }
         public string? ModelId { get; set; }
+        public long InputTokens { get; set; }
         public Dictionary<int, ToolBlock> Blocks { get; } = [];
     }
 
@@ -124,8 +125,9 @@ public sealed class AnthropicChatClient(HttpClient http, string apiKey, string m
                 state.ModelId = (string?)node["message"]?["model"] ?? state.ModelId;
                 if (node["message"]?["usage"] is JsonObject startUsage)
                 {
+                    state.InputTokens = (long?)startUsage["input_tokens"] ?? 0;
                     var u = New();
-                    u.Contents.Add(new UsageContent(new UsageDetails { InputTokenCount = (long?)startUsage["input_tokens"] }));
+                    u.Contents.Add(new UsageContent(new UsageDetails { InputTokenCount = state.InputTokens }));
                     result.Add(u);
                 }
                 break;
@@ -179,8 +181,9 @@ public sealed class AnthropicChatClient(HttpClient http, string apiKey, string m
             {
                 var u = New();
                 u.FinishReason = MapStopReason((string?)node["delta"]?["stop_reason"]);
-                if (node["usage"] is JsonObject usage)
-                    u.Contents.Add(new UsageContent(new UsageDetails { OutputTokenCount = (long?)usage["output_tokens"] }));
+                // Anthropic sends no total. The parts are summed later, so the total is given once, here.
+                if ((long?)node["usage"]?["output_tokens"] is { } output)
+                    u.Contents.Add(new UsageContent(new UsageDetails { OutputTokenCount = output, TotalTokenCount = state.InputTokens + output }));
                 result.Add(u);
                 break;
             }

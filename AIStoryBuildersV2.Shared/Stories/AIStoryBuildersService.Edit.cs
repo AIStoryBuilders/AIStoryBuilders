@@ -36,6 +36,8 @@ public partial class AIStoryBuildersService
         var charactersPath = Path.Combine(storyPath, "Characters");
         var chaptersPath = Path.Combine(storyPath, "Chapters");
         var locationsPath = Path.Combine(storyPath, "Locations");
+        var isNew = !Directory.Exists(storyPath);
+        var done = false;
         try
         {
             CreateDirectory(storyPath);
@@ -114,10 +116,12 @@ public partial class AIStoryBuildersService
 
                 chapterNumber++;
             }
+            done = true;
         }
         finally
         {
-            Touched(story.Title);
+            if (done || !isNew) Touched(story.Title);
+            else await RemoveUnfinishedStoryAsync(story.Title);
         }
     }
 

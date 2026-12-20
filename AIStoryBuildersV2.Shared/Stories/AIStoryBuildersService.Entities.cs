@@ -194,14 +194,16 @@ public partial class AIStoryBuildersService
     public void UpdateLocationName(Location objLocation, string paramOriginalLocationName)
     {
         var title = objLocation.Story.Title;
+        objLocation.LocationName = StoryFormat.CleanField(objLocation.LocationName).Trim();
+        var newName = objLocation.LocationName;
+        var from = LocationFilePath(title, paramOriginalLocationName);
+        var to = newName.Length > 0 ? RenameTarget(from, LocationFilePath(title, newName), newName) : from;
         try
         {
-            objLocation.LocationName = StoryFormat.CleanField(objLocation.LocationName).Trim();
-            var newName = objLocation.LocationName;
             if (newName.Length > 0)
             {
                 RewriteParagraphs(objLocation.Story, r => r.Location == paramOriginalLocationName ? r with { Location = newName } : null);
-                File.Move(LocationFilePath(title, paramOriginalLocationName), LocationFilePath(title, newName));
+                File.Move(from, to);
                 RaiseRenamed(title, Media.MediaEntityKind.Location, paramOriginalLocationName, newName);
             }
         }
@@ -216,7 +218,7 @@ public partial class AIStoryBuildersService
     }
 
     private string LocationFilePath(string title, string name) =>
-        Path.Combine(StoryPath(title), "Locations", StoryFormat.SanitizeFileName(name) + ".csv");
+        Knowledge.FileSystemKnowledgeStore.MatchCase(Path.Combine(StoryPath(title), "Locations"), [StoryFormat.SanitizeFileName(name) + ".csv"]);
 
     /// <summary>"{description}|{timeline}|{vector}" per record, each followed by a blank line (V1's UI writers).</summary>
     private async Task WriteLocationFileAsync(string title, string name, IEnumerable<LocationDescription> descriptions)
@@ -280,6 +282,8 @@ public partial class AIStoryBuildersService
             character.CharacterName = StoryFormat.CleanField(character.CharacterName).Replace("[", "").Replace("]", "").Replace(",", "");
             var newName = character.CharacterName;
             if (newName.Trim().Length == 0) return;
+            var from = CharacterFilePath(title, paramOrginalCharcterName);
+            var to = RenameTarget(from, CharacterFilePath(title, newName.Trim()), newName.Trim());
 
             // V1 rewrites every paragraph file, even when nothing changed.
             foreach (var (file, r) in ParagraphRecordsOf(character.Story))
@@ -291,7 +295,7 @@ public partial class AIStoryBuildersService
                 WriteParagraphRecord(file, r with { Characters = characters, Content = prose, Vector = vector });
             }
 
-            File.Move(CharacterFilePath(title, paramOrginalCharcterName), CharacterFilePath(title, newName.Trim()));
+            File.Move(from, to);
             RaiseRenamed(title, Media.MediaEntityKind.Character, paramOrginalCharcterName, newName);
         }
         finally
@@ -304,7 +308,19 @@ public partial class AIStoryBuildersService
         string.IsNullOrEmpty(oldName) ? prose : Regex.Replace(prose ?? "", @"\b" + Regex.Escape(oldName) + @"\b", newName);
 
     private string CharacterFilePath(string title, string name) =>
-        Path.Combine(StoryPath(title), "Characters", StoryFormat.SanitizeFileName(name) + ".csv");
+        Knowledge.FileSystemKnowledgeStore.MatchCase(Path.Combine(StoryPath(title), "Characters"), [StoryFormat.SanitizeFileName(name) + ".csv"]);
+
+    /// <summary>
+    /// Where a rename moves the file. Another character or location that already has the name stops the rename before
+    /// anything is written; a change of letter case only is the same file.
+    /// </summary>
+    private static string RenameTarget(string from, string to, string newName)
+    {
+        if (string.Equals(Path.GetFileName(from), StoryFormat.SanitizeFileName(newName) + ".csv", StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(Path.GetDirectoryName(from), StoryFormat.SanitizeFileName(newName) + ".csv");
+        if (File.Exists(to)) throw new InvalidOperationException($"The name '{newName}' is already used. Choose a new name.");
+        return to;
+    }
 
     /// <summary>"{type}|{timeline}|{description}|{vector}" per record, each followed by a blank line (V1's UI writers).</summary>
     private async Task WriteCharacterFileAsync(string title, string name, IEnumerable<CharacterBackground> backgrounds)
