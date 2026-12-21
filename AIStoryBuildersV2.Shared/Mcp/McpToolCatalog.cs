@@ -51,6 +51,11 @@ public sealed partial class McpToolCatalog
         ChatTools(list);
         FileTools(list);
         MediaTools(list);
+        MoreStoryTools(list);
+        MoreGraphTools(list);
+        MoreKnowledgeTools(list);
+        SettingsTools(list);
+        MoreMediaTools(list);
         return list;
     }
 

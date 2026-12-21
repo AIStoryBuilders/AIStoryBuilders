@@ -77,6 +77,95 @@ public sealed class McpToolTests : IDisposable
     }
 
     [Fact]
+    public void Every_app_feature_has_a_tool()
+    {
+        var names = _catalog.Tools.Select(t => t.Function.Name).ToHashSet();
+        string[] wanted =
+        [
+            "get_fingerprint", "set_fingerprint", "remove_fingerprint", "reload_story", "ai_detect_character_attributes", "app_log",
+            "character_appearances", "character_interactions", "chapter_characters", "location_usage", "location_timeline", "timeline_chapters", "entity_attributes", "graph_orphans",
+            "kb_links", "kb_stats", "kb_unresolved_links", "kb_neighborhood", "kb_move_folder",
+            "settings_list_models", "settings_set_model", "settings_test_connection", "settings_verify_model", "settings_remove_verified_model", "media_settings", "media_settings_set",
+            "media_get_section", "media_set_prompt", "media_suggest_prompt", "media_set_style", "media_list_sheets", "media_set_sheet", "media_guess_sheets",
+            "media_list_voices", "media_set_voice", "media_guess_voices", "media_set_speakers", "media_storage", "media_delete_output", "media_delete_unused",
+            "media_list_unplaced", "media_reattach", "media_delete_unplaced", "media_export_package", "media_import_package",
+        ];
+        Assert.DoesNotContain(wanted, w => !names.Contains(w));
+        Assert.All(_catalog.Tools.Where(t => t.Function.Name is "remove_fingerprint" or "media_delete_output" or "media_delete_unused" or "media_delete_unplaced"), t => Assert.True(t.Destructive));
+        Assert.All(_catalog.Tools.Where(t => t.Function.Name is "reload_story" or "ai_detect_character_attributes" or "media_suggest_prompt" or "media_guess_sheets" or "media_guess_voices"), t => Assert.True(t.Paid));
+    }
+
+    [Fact]
+    public async Task New_graph_reads_work_on_the_fixture()
+    {
+        foreach (var (tool, args) in new (string, object)[]
+        {
+            ("character_appearances", new { title = Title, character = "Balt" }),
+            ("character_interactions", new { title = Title, character = "Balt" }),
+            ("chapter_characters", new { title = Title, chapter = 1 }),
+            ("location_usage", new { title = Title, location = "Village" }),
+            ("location_timeline", new { title = Title, location = "Village" }),
+            ("timeline_chapters", new { title = Title, timeline = "Present Day" }),
+            ("entity_attributes", new { title = Title, kind = "character", name = "Balt" }),
+            ("graph_orphans", new { title = Title }),
+            ("get_fingerprint", new { title = Title }),
+            ("app_log", new { lines = 5 }),
+        })
+        {
+            var r = await Call(tool, args);
+            Assert.True(Error(r) is null, $"{tool}: {Error(r)}");
+        }
+        Assert.Contains((await Call("character_appearances", new { title = Title, character = "Balt" })).EnumerateArray(), _ => true);
+    }
+
+    [Fact]
+    public async Task Fingerprint_rejects_a_bad_file_and_can_be_removed()
+    {
+        var path = Path.Combine(_f.Dir.Path, "style.json");
+        await File.WriteAllTextAsync(path, "not json");
+        Assert.NotNull(Error(await Call("set_fingerprint", new { title = Title, path })));
+        Assert.NotNull(Error(await Call("set_fingerprint", new { title = Title, path = "style.json" })));
+        Assert.Null(Error(await Call("remove_fingerprint", new { title = Title })));
+    }
+
+    [Fact]
+    public async Task Reload_story_and_attribute_detection_only_estimate_without_an_id()
+    {
+        var reload = await Call("reload_story", new { title = Title });
+        Assert.StartsWith("e-", reload.GetProperty("estimateId").GetString());
+        Assert.True(reload.GetProperty("estimate").GetProperty("embeddingCharacters").GetInt32() > 0);
+        var detect = await Call("ai_detect_character_attributes", new { title = Title, chapter = 1, section = 1 });
+        Assert.StartsWith("e-", detect.GetProperty("estimateId").GetString());
+        Assert.Empty(_changes);
+    }
+
+    [Fact]
+    public async Task Media_tab_tools_need_the_window()
+    {
+        foreach (var (tool, args) in new (string, object)[]
+        {
+            ("media_get_section", new { title = Title, chapter = 1, section = 1 }),
+            ("media_set_style", new { title = Title, style = "Cartoon" }),
+            ("media_list_sheets", new { title = Title }),
+            ("media_list_voices", new { title = Title }),
+            ("media_storage", new { title = Title }),
+            ("media_list_unplaced", new { title = Title }),
+        })
+            Assert.Equal(UiScope.NoWindow, Error(await Call(tool, args)));
+        Assert.Contains("style is", Error(await Call("media_set_style", new { title = Title, style = "Oil" })));
+        Assert.Contains("not a character", Error(await Call("media_set_speakers", new { title = Title, chapter = 1, section = 1, speakers = new Dictionary<string, string> { ["1"] = "Nobody" } })));
+    }
+
+    [Fact]
+    public async Task Settings_tools_never_take_or_show_keys()
+    {
+        Assert.Contains("provider is", Error(await Call("settings_set_model", new { model = "x", provider = "Nope" })));
+        Assert.Contains("feature is", Error(await Call("media_settings_set", new { feature = "smell", provider = "off" })));
+        foreach (var t in _catalog.Tools.Where(t => t.Function.Name.StartsWith("settings_") || t.Function.Name.StartsWith("media_settings")))
+            Assert.DoesNotContain("key", t.Function.JsonSchema.GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Reads_return_the_fixture_story()
     {
         var stories = await Call("list_stories");
