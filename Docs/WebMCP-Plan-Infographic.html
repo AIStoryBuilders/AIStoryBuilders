@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebMCP in the browser app: infographic</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#edebf2,#15141c);--panel:light-dark(#fffdf9,#1f1d29);--ink:light-dark(#1c1a27,#f0eef6);
+  --muted:light-dark(#5d5868,#aca6ba);--line:light-dark(#d9d5e4,#373346);--accent:light-dark(#5B4FD6,#a79ff5);
+  --soft:light-dark(#e4dffa,#2d2850);--ok:light-dark(#1F7A46,#6fd09a);--bad:light-dark(#BE123C,#ff8fa6);--warm:light-dark(#B45309,#f2b063)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:0;max-width:68ch}.m{color:var(--muted)}small{font-size:14px;color:var(--muted)}
+code{font:.9em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.in{max-width:1180px;margin:auto;padding:0 max(4vw,18px)}
+header{padding:56px 0 40px}header p{font-size:19px;margin-top:14px}
+section{padding:38px 0;border-top:1px solid var(--line)}section>.in{display:grid;gap:22px}
+.head{display:grid;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.c.hl{border-top:4px solid var(--accent)}.c.w{border-top:4px solid var(--warm)}.c.ok{border-top:4px solid var(--ok)}
+.c ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:15px}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:620px}th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--muted)}.y{color:var(--ok);font-weight:650}.n{color:var(--muted)}.x{color:var(--bad);font-weight:650}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;counter-reset:s}
+ol.flow li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:14px;font-size:15px}
+ol.flow li::before{content:counter(s);font:700 22px Georgia,serif;color:var(--accent);display:block}
+ol.flow b{display:block}
+.pill{display:inline-block;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:650}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:14px}
+.sw{display:flex;align-items:center;gap:10px;font-size:15px}.sw i{width:38px;height:22px;border-radius:11px;background:var(--accent);position:relative;flex:none}
+.sw i::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--panel)}
+.sw.off i{background:var(--line)}.sw.off i::after{right:auto;left:3px}
+.chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;font-size:14.5px}.chk span::before{content:"☑ ";color:var(--accent)}.chk .no::before{content:"☐ ";color:var(--muted)}
+.status{border-radius:8px;padding:10px 12px;font-size:14.5px;border-left:4px solid var(--ok);background:var(--soft)}
+.status.wa{border-left-color:var(--warm)}.status.da{border-left-color:var(--bad)}.status.of{border-left-color:var(--muted)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns span{padding:7px 16px;border-radius:6px;border:1px solid var(--line);font-size:15px}.btns .p{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.arch{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:stretch}
+.arch .arrow{align-self:center;color:var(--accent);font-size:26px;font-weight:700}
+@media (max-width:820px){.arch{grid-template-columns:1fr}.arch .arrow{transform:rotate(90deg);justify-self:center}}
+.tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.tasks ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.tasks li{font-size:15px}.tasks li b{color:var(--accent);margin-right:6px;font-family:ui-monospace,Consolas,monospace}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.shot{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:10px 12px;font-size:14px}.shot b{display:block;font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--accent)}
+.shot.new{border-style:solid;border-color:var(--accent)}
+footer{padding:26px 0 50px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header><div class="in">
+  <span class="pill">Plan · WM · Docs/WebMCP-Plan.md</span>
+  <h1 style="margin-top:14px">Let AI agents in the browser use the WebAssembly app, with no server</h1>
+  <p>The Windows app already lets AI agents work with it through a local <b>MCP server</b>. This plan gives the browser app the same 109 tools through <b>WebMCP</b>: the page hands its tools to the browser, and an agent in that browser calls them while the tab is open. There's one switch to turn it on, it's off by default, and every doc and screenshot gets updated for <b>both</b> apps.</p>
+</div></header>
+
+<section><div class="in">
+  <div class="head"><h2>Two apps, one tool catalog</h2><p class="m">Both apps run the same tools from Shared. Only how agents reach them is different.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>Windows app (today)</th><th>Browser app (this plan)</th></tr></thead>
+    <tbody>
+      <tr><td>How agents connect</td><td>MCP server on <code>127.0.0.1:&lt;port&gt;/mcp</code></td><td>WebMCP: <code>navigator.modelContext</code> in the page</td></tr>
+      <tr><td>Server needed</td><td class="y">Yes, built into the app</td><td class="y">None</td></tr>
+      <tr><td>Who can call the tools</td><td>MCP clients on this computer (Claude Code, VS Code, …)</td><td>Agents running in the same browser (built-in assistant or a bridge extension)</td></tr>
+      <tr><td>Tools</td><td>109, from <code>McpToolCatalog</code></td><td>The same 109, same names, schemas and results</td></tr>
+      <tr><td>Media tools</td><td>Need the app window open</td><td class="y">Always ready, because the page is the window</td></tr>
+      <tr><td>Turned on with</td><td>Settings → MCP server switch and port</td><td>Settings → AI agents in this browser switch</td></tr>
+      <tr><td>Default</td><td>Off</td><td>Off</td></tr>
+      <tr><td>Keys shown to agents</td><td class="x">Never</td><td class="x">Never</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>How a tool call travels</h2><p class="m">The script in the page only passes calls along. All the rules run in Shared .NET code, the same code the Windows server uses.</p></div>
+  <div class="arch" role="img" aria-label="Agent to browser to bridge script to Shared bridge service to tool catalog">
+    <div class="c hl"><h3>AI agent in the browser</h3><p class="m">Lists the tools and calls one by name with JSON input.</p></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="c hl"><h3><code>webmcp-bridge.js</code></h3><p class="m">A local script, no CDN. It registers the tools, and each tool's <code>execute</code> calls <code>DotNet.invokeMethodAsync</code>.</p></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="c hl"><h3><code>AgentToolBridgeService</code> (Shared)</h3><p class="m">Checks tool groups, asks the user to confirm when needed, and runs the same <code>AIFunction</code> from <code>McpToolCatalog</code>.</p></div>
+  </div>
+  <ol class="flow">
+    <li><b>Load</b>If the switch is on, check that the browser supports WebMCP.</li>
+    <li><b>Register</b>Hand over only the tool groups the user ticked.</li>
+    <li><b>Call</b>The agent calls a tool, and the call goes to .NET.</li>
+    <li><b>Confirm</b>Paid or delete tool? The app asks the user first.</li>
+    <li><b>Run</b>The same code as the MCP server runs. Paid tools still need an estimate id.</li>
+    <li><b>Refresh</b><code>StoryChanged</code> updates the open page right away.</li>
+  </ol>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Easy to turn on and set up</h2><p class="m">A new panel on the Settings page of the browser app (the Windows app keeps its MCP server panel). One switch turns it on, with no Save step.</p></div>
+  <div class="g2">
+    <div class="dlg" role="img" aria-label="Sketch of the AI agents in this browser settings panel">
+      <h3>AI agents in this browser <span class="pill">Optional</span></h3>
+      <div class="sw"><i></i>Let AI agents in this browser use AI StoryBuilders</div>
+      <div class="status">Ready: 109 tools available to agents in this browser.</div>
+      <div><small>Tools agents can use</small>
+        <div class="chk"><span>Read stories</span><span>Edit stories</span><span>AI writing (paid)</span><span>Media (paid)</span><span>Knowledge base</span><span>Settings</span><span>Import and export</span><span class="no">Delete (destructive)</span></div>
+      </div>
+      <div class="chk" style="grid-template-columns:1fr"><span>Ask me before anything that costs money</span><span>Ask me before anything that deletes</span></div>
+      <div class="btns"><span class="p">Check from this page</span></div>
+      <small>Agents can read and change your stories and spend on your API keys. Keys are never shown to them. The tools exist only while this tab is open.</small>
+    </div>
+    <div style="display:grid;gap:12px;align-content:start">
+      <h3>The status line always says where things stand</h3>
+      <div class="status">Ready: 109 tools available to agents in this browser.</div>
+      <div class="status of">Off.</div>
+      <div class="status wa">This browser doesn't support WebMCP yet. See the User Guide for which browsers do.</div>
+      <div class="status da">Couldn't register tools: &lt;error&gt;</div>
+      <div class="c"><h3>Why it's easy</h3><ul>
+        <li>One switch, on at once, and off again just as fast</li>
+        <li>Safe defaults: off, confirmations on, keys never exposed</li>
+        <li>Tool groups in plain words</li>
+        <li>A test button, so no agent is needed to check the setup</li>
+        <li>A one-line hint when the browser supports WebMCP. Nothing turns on by itself</li>
+      </ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Safety</h2><p class="m">More agents can reach a browser tab than the Windows server's loopback-only port, so the plan adds limits on top of the existing rules.</p></div>
+  <div class="g3">
+    <div class="c ok"><h3>Off by default</h3><p class="m">Nothing is registered until the user turns the switch on.</p></div>
+    <div class="c ok"><h3>Keys never exposed</h3><p class="m">No tool reads, sets or returns an API key (MC-D7). The same Keys test runs through the bridge.</p></div>
+    <div class="c ok"><h3>Confirmation in Shared</h3><p class="m">Paid and delete tools ask the user first. This is enforced in .NET, not in the script.</p></div>
+    <div class="c ok"><h3>Estimate ids still needed</h3><p class="m">Paid tools take two steps: estimate, then run with the id (valid 600 s, single use). No retries except on HTTP 429.</p></div>
+    <div class="c ok"><h3>Tool groups</h3><p class="m">An agent can't see or call a tool from a group the user unticked.</p></div>
+    <div class="c ok"><h3>Quiet logs</h3><p class="m">Logs keep only the tool name, status and time. No story text or personal data.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>What changes, where</h2></div>
+  <div class="g3">
+    <div class="c hl"><h3>Shared</h3><ul>
+      <li><code>AgentToolBridgeService</code>, new</li>
+      <li><code>WebMcpSettings</code>, store and status, new</li>
+      <li><code>WebMcpSettingsPanel.razor</code>, new</li>
+      <li><code>AgentConfirmDialog.razor</code>, new</li>
+      <li>Group name for each tool in <code>McpToolCatalog</code></li>
+      <li><code>SupportsWebMcp</code> in host contracts</li>
+      <li>Settings and Help pages</li>
+    </ul></div>
+    <div class="c hl"><h3>Browser app</h3><ul>
+      <li><code>wwwroot/js/webmcp-bridge.js</code>, new</li>
+      <li><code>BrowserWebMcpHost</code>, new</li>
+      <li><code>LocalStorageWebMcpSettingsStore</code>, new</li>
+      <li><code>SupportsWebMcp =&gt; true</code></li>
+      <li>Registered in <code>Program.cs</code></li>
+    </ul></div>
+    <div class="c w"><h3>Windows app</h3><ul>
+      <li><code>SupportsWebMcp =&gt; false</code></li>
+      <li>The MCP server is unchanged and still passes its tests</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>All documentation and screenshots, for both apps</h2><p class="m">Every doc today says the browser version has no agent access. That changes everywhere. Where the two apps look different, the guide shows both screens, labeled <b>Windows app</b> and <b>Browser app</b>.</p></div>
+  <div class="g2">
+    <div class="c w"><h3>Documents to update</h3><ul>
+      <li><b>User-Guide.md:</b> "Connect an AI agent" in two parts, MCP server (Windows) and WebMCP (browser)</li>
+      <li><b>UI-Behavior-Spec.md:</b> the panel, status lines, test button and confirmation dialog</li>
+      <li><b>Architecture, Contracts, Decisions</b></li>
+      <li><b>Development-And-Testing:</b> new tests and the manual browser check</li>
+      <li><b>SecurityReview</b> and its infographic</li>
+      <li><b>README.md</b>, <b>Docs/README.md</b>, <b>AGENTS.md</b></li>
+      <li>The <b>in-app Help</b> page</li>
+      <li>The <b>help videos</b> that show Settings or agents</li>
+    </ul></div>
+    <div style="display:grid;gap:10px;align-content:start">
+      <h3>Screenshots: retake (dashed) and add (solid)</h3>
+      <div class="shots">
+        <div class="shot"><b>01-settings-first-run</b>Both apps</div>
+        <div class="shot"><b>02-settings-providers</b>Both apps</div>
+        <div class="shot"><b>04-settings-saved</b>Both apps</div>
+        <div class="shot"><b>59-logs</b>If tool calls are logged</div>
+        <div class="shot"><b>64-help</b>Updated Help page</div>
+        <div class="shot new"><b>65-settings-mcp-server-windows</b>Windows app</div>
+        <div class="shot new"><b>66-settings-webmcp-browser</b>Browser app</div>
+        <div class="shot new"><b>67-webmcp-unsupported</b>Browser app</div>
+        <div class="shot new"><b>68-agent-confirm-paid</b>Both apps</div>
+        <div class="shot new"><b>69-agent-edit-refreshes</b>Both apps</div>
+      </div>
+      <small>Screenshots use sample stories only: no keys, account names or personal data.</small>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Tasks</h2><p class="m">Each task is one pull request. Run the three commands in AGENTS.md before ticking a task.</p></div>
+  <div class="tasks">
+    <div class="c"><h3>Build</h3><ul>
+      <li><b>T1</b>Spike: confirm the current WebMCP API and browsers; call <code>app_info</code> from an agent</li>
+      <li><b>T2</b>Shared bridge, tool groups, contracts</li>
+      <li><b>T3</b>Browser host: script, host service, store</li>
+      <li><b>T4</b>Settings panel</li>
+    </ul></div>
+    <div class="c"><h3>Make it safe</h3><ul>
+      <li><b>T5</b>Confirmation dialog, enforced in Shared</li>
+      <li><b>T6</b>Keys test, logging rules, SecurityReview entry</li>
+    </ul></div>
+    <div class="c"><h3>Prove and document</h3><ul>
+      <li><b>T7</b>Scripted browser check with simulated providers (no charges)</li>
+      <li><b>T8</b>All docs and screenshots, for both the Windows app and the browser app</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Done means</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Criterion</th></tr></thead>
+    <tbody>
+      <tr><td>WA1</td><td>The browser app's Settings has a WebMCP panel, off by default.</td></tr>
+      <tr><td>WA2</td><td>The switch registers tools at once in a supporting browser, and removes them when turned off.</td></tr>
+      <tr><td>WA3</td><td>In a browser without WebMCP, the panel says so and nothing fails.</td></tr>
+      <tr><td>WA4</td><td>Tool groups limit what agents can list and call.</td></tr>
+      <tr><td>WA5</td><td>Paid and delete tools ask first by default. Paid tools still need a fresh estimate id.</td></tr>
+      <tr><td>WA6</td><td>Results match the Windows MCP server for the same story and input.</td></tr>
+      <tr><td>WA7</td><td>No result or log line contains an API key.</td></tr>
+      <tr><td>WA8</td><td>Changes made by an agent appear on the open page without a reload.</td></tr>
+      <tr><td>WA9</td><td>The Windows MCP server is unchanged and still passes its tests.</td></tr>
+      <tr><td>WA10</td><td>All documentation and screenshots are updated for both apps.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Risks</h2></div>
+  <div class="g3">
+    <div class="c w"><h3>The API changes or ships late</h3><p class="m">The script is one small file, T1 pins the API's shape, and the feature stays off and says when it isn't supported.</p></div>
+    <div class="c w"><h3>Few agents call WebMCP yet</h3><p class="m">The docs explain which agents can, and the Windows MCP server stays available.</p></div>
+    <div class="c w"><h3>Wider reach than loopback</h3><p class="m">Off by default, tool groups, confirmations enforced in Shared, and keys never exposed.</p></div>
+  </div>
+</div></section>
+
+<footer><div class="in"><small>Source: <code>Docs/WebMCP-Plan.md</code>. Browser support for WebMCP is early and is checked in task T1. Names in this plan may change to match the API that ships.</small></div></footer>
+</body>
+</html>
