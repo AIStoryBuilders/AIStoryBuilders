@@ -1,0 +1,39 @@
+@* Asks before an agent spends or deletes (Docs/UI-Behavior-Spec.md, WM). Closes with an AgentAnswer. *@
+@implements IDisposable
+@inject DialogService Dialogs
+
+<p class="asb-agent-tool"><b>@AgentGate.Words(Question.Tool)</b> <code>@Question.Tool</code></p>
+@if (Question.Facts.Count > 0)
+{
+    <dl class="asb-agent-facts">
+        @foreach (var (label, value) in Question.Facts)
+        {
+            <dt>@label</dt><dd>@value</dd>
+        }
+    </dl>
+}
+<div class="kgb-callout @(Question.CostsMoney ? "wa" : "da")">
+    <span class="mi" aria-hidden="true">@(Question.CostsMoney ? "payments" : "delete_forever")</span>
+    <div>@(Question.CostsMoney ? "Your AI provider charges your API key for this." : "This deletes something for good.") Without an answer this closes in 2 minutes and nothing happens.</div>
+</div>
+<div class="asb-dialog-actions">
+    <RadzenButton Text="Don't allow" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close(AgentAnswer.No))" />
+    <RadzenButton Text="@(Question.CostsMoney ? "Allow" : "Delete")" ButtonStyle="@(Question.CostsMoney ? ButtonStyle.Success : ButtonStyle.Danger)" Click="@(() => Dialogs.Close(AgentAnswer.Yes))" />
+</div>
+
+@code {
+    readonly CancellationTokenSource closed = new();
+
+    [Parameter, EditorRequired] public AgentQuestion Question { get; set; } = null!;
+
+    protected override void OnInitialized() => _ = GiveUpAsync();
+
+    async Task GiveUpAsync()
+    {
+        try { await Task.Delay(DialogAgentPrompt.Wait, closed.Token); }
+        catch (OperationCanceledException) { return; }
+        await InvokeAsync(() => Dialogs.Close(AgentAnswer.TimedOut));
+    }
+
+    public void Dispose() { closed.Cancel(); closed.Dispose(); }
+}

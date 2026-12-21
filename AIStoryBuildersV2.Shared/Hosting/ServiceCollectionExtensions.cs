@@ -80,8 +80,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<KnowledgeAssist.KnowledgeSearchChoice>();
         services.AddSingleton<KnowledgeAssist.IKnowledgeContextRetriever, KnowledgeAssist.KnowledgeContextRetriever>();
 
-        // The local MCP server's tools (Docs/Architecture.md, MC §5.5). Only the Windows host serves them; it registers the
-        // settings store and the server status.
+        // The AI agent tools (Docs/Architecture.md, MC §5.5 and WM §5). The Windows host serves them with an MCP server, the browser
+        // host through WebMCP; each registers the settings store and the status.
         services.TryAddSingleton<Mcp.IMcpSettingsStore, Mcp.NoMcpSettingsStore>();
         services.TryAddSingleton<Mcp.IMcpServerStatus, Mcp.NoMcpServerStatus>();
         services.AddSingleton<Mcp.McpSettingsService>();
@@ -89,6 +89,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Mcp.EstimateLedger>(_ => new());
         services.AddSingleton<Mcp.UiScope>();
         services.AddSingleton<Mcp.McpToolCatalog>();
+        services.AddSingleton<Mcp.AgentGate>();
+        services.AddSingleton<Mcp.AgentToolBridge>();
+        services.AddScoped<Mcp.IAgentPrompt, Components.Agents.DialogAgentPrompt>();
         return services;
     }
 }

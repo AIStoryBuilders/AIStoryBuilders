@@ -9,6 +9,7 @@ Question numbers restart in some parts, so cite a question with its part: **V2 Q
 | [Lexical fingerprint](#lexical-fingerprint-lf) | LF |
 | [Story media](#story-media-sm) | SM |
 | [Create all media and the MCP server](#create-all-media-and-the-mcp-server-mc) | MC |
+| [WebMCP in the browser app](#webmcp-in-the-browser-app-wm) | WM |
 
 ---
 
@@ -190,7 +191,7 @@ In the parent plan these rows start at **Q33**.
 | BM-D4 | Add `ImageStyle? Style` to `MediaJobRequest`; `null` means `ActiveStyle` | Set `ActiveStyle` before the run | Changing `ActiveStyle` would change what the user is looking at (G3). Today `MediaWork.Style` is always `Index.ActiveStyle` ([MediaWork.cs:12](../AIStoryBuildersV2.Shared/Media/Jobs/MediaWork.cs#L12)). |
 | BM-D5 | For `Everything`, `Recreate` applies to sheets, images, speech and clips | Keep Recreate for images and sheets only | Today speech and clips always pass `false` ([MediaJobService.cs:370](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L370), [:406](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L406)), so "Recreate all" wouldn't mean all. Existing kinds keep their behavior. |
 | BM-D6 | A new file replaces the old one only after it is made; failures keep the old file | Delete first, then make | Existing rule SM6 ([MediaIndexService.cs](../AIStoryBuildersV2.Shared/Media/Index/MediaIndexService.cs) `AddAssetAsync`, `KeepAsync`). |
-| BM-D7 | Browser app: create all media yes, MCP no | A local bridge program, or WebMCP | Owner's choice: "Windows app only". |
+| BM-D7 | Browser app: create all media yes, MCP no | A local bridge program, or WebMCP | Owner's choice: "Windows app only". Replaced for the browser app by WM-D1: it now offers the tools through WebMCP. |
 | BM-D8 | The audiobook is made only when every section in scope has speech; otherwise a note says so and the video is still made | Stop the whole job | Matches today's Audiobook rule ([MediaJobService.cs:423-429](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L423)) without losing the video. |
 | BM-D10 | `Everything` checks both encoders before any paid work. If video can't be encoded, the job refuses ("This device can't encode video"). If only audio can't be encoded, it runs and skips the audiobook with a note (unreachable in practice: video needs an audio codec, Q6) | Check only the video encoder | Today a run picks one container ([MediaJobService.cs:239-245](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L239)); `Everything` writes both kinds. |
 | BM-D11 | `Everything` replaces its own earlier outputs for the same scope and style: after the new file is saved, older `Everything` outputs with the same file name are deleted | Keep every output, as other kinds do | Repeated runs would fill browser storage (OPFS) with duplicate audiobooks and videos ([MediaJobService.cs:486-490](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L486)). Other kinds keep today's behavior. |
@@ -218,3 +219,18 @@ In the parent plan these rows start at **Q33**.
 | Q8 | `create_story` without AI, or the app's AI New Story? | Decided by implementer: both. `create_story` makes an empty story for free; `ai_create_story` is paid and does what New Story does. |
 | Q9 | Should `media_create` also return at once? | Decided by implementer: yes, like `media_create_all`; both are followed with `media_status`. |
 | Q10 | M3 (MSIX listens on loopback) and B4 (scripted Edge/Chrome run) | Not done yet. Host, Origin, Content-Type, OPTIONS and LAN checks were run by hand against the unpackaged Windows app. |
+
+## WebMCP in the browser app (WM)
+
+| # | Decision | Instead of | Why |
+|---|---|---|---|
+| WM-D1 | One settings record, one status interface and one Settings panel for both apps (`McpSettings`, `IMcpServerStatus`, `AgentSettingsPanel`) | Separate `WebMcpSettings`, `IWebMcpStatus` and panel, as first planned | The owner asked for the Windows page to match the browser page. One panel can't drift apart. |
+| WM-D2 | The Windows MCP server gets the same tool groups and confirmations, on by default | Confirmations only in the browser | Same request. It adds a person's approval to MC-D4; the user can turn it off. |
+| WM-D3 | The limits run inside `McpToolCatalog`, around every tool | In each host, or in JavaScript | Neither host can go around them. Decided by implementer. |
+| WM-D4 | `webmcp-bridge.js` handles three shapes of the API: `window.toolManager` (draft of December 2026), `document.modelContext` (Chrome and Edge trials) and `navigator.modelContext` (older) | Only one | The draft is still changing. Chrome 159 has `document.modelContext`. Decided by implementer. |
+| WM-D5 | Tools are registered one by one with an abort signal | `provideContext` | It isn't in the current draft. Decided by implementer. |
+| WM-D6 | The app's own dialog asks the user, and closes after 2 minutes | The browser's prompt; waiting for ever | The dialog can show the estimate and is the same in both apps. An unanswered question must not leave the agent hanging. Decided by implementer. |
+| WM-D7 | A no uses up the estimate id | Keeping it valid | An agent can't ask again and again with one estimate. Decided by implementer. |
+| WM-D8 | In the browser, a story an agent uses is unpacked beside the open one and stays until the page reloads | Unpacking only the open story | Otherwise reading a second story could remove files under the open page, or save a partial story. Decided by implementer. |
+| WM-D9 | Imports in the browser ask the user to choose the file | Sending file contents through the agent | A web page has no paths, and large files don't belong in a tool call. Decided by implementer. |
+| WM-D10 | Graph tools rebuild a graph that may be older than the story | Loading `graph.json` as it is | An edit made before the graph was first loaded was missing from the answer. Decided by implementer. |

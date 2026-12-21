@@ -32,11 +32,11 @@ public sealed partial class McpToolCatalog
             }));
 
         Write(list, "set_fingerprint", "Uploads a writing style fingerprint (.json) from this computer. AI writing then follows it.",
-            ([Description(TitleHelp)] string title, [Description("Full path of a .json fingerprint file")] string path) =>
+            ([Description(TitleHelp)] string title, [Description("Full path of a .json fingerprint file." + PathHelp)] string? path = null) =>
             Edit("set_fingerprint", title, StoryChangeKind.Story, async story =>
             {
-                var bytes = await ReadLocalAsync(path, [".json"], LexicalFingerprintDefaults.MaxFileBytes);
-                var f = await _svc.SaveLexicalFingerprintAsync(story.Title, bytes, Path.GetFileName(path));
+                var file = await ReadLocalAsync("set_fingerprint", path, [".json"], LexicalFingerprintDefaults.MaxFileBytes);
+                var f = await _svc.SaveLexicalFingerprintAsync(story.Title, file.Bytes, file.Name);
                 return f.Status == FingerprintStatus.Ok ? new { saved = true, name = f.Name } : throw new McpToolException(f.Error ?? "The file is not a valid fingerprint.");
             }));
 
@@ -104,7 +104,7 @@ public sealed partial class McpToolCatalog
         {
             var story = await FindAsync(title);
             var name = ChapterOf(story, chapter).ChapterName;
-            await _svc.EnsureGraphExistsAsync(story.Title);
+            await _svc.EnsureFreshGraphAsync(story.Title);
             using var _ = StoryGraphContext.Use(story.Title);
             return Get<IGraphQueryService>().GetChapterCharacters(name);
         }));
@@ -126,14 +126,14 @@ public sealed partial class McpToolCatalog
         Read(list, "kb_links", "A knowledge base page's links and the pages that link to it.", ([Description(TitleHelp)] string title, [Description(PageHelp)] string path) =>
             Kb("kb_links", title, (t, ct) => t.GetLinksAsync(path, ct)));
         Read(list, "kb_stats", "How many pages and links the knowledge base has, and how many links point nowhere.", ([Description(TitleHelp)] string title) => Run("kb_stats", async () =>
-            await (await Get<IStoryKnowledgeBaseProvider>().OpenAsync((await FindAsync(title)).Title)).Graph.GetStatsAsync()));
+            await (await OpenKbAsync((await FindAsync(title)).Title)).Graph.GetStatsAsync()));
         Read(list, "kb_unresolved_links", "Links in the knowledge base that point to pages that don't exist.", ([Description(TitleHelp)] string title) => Run("kb_unresolved_links", async () =>
-            (await (await Get<IStoryKnowledgeBaseProvider>().OpenAsync((await FindAsync(title)).Title)).Graph.GetUnresolvedLinksAsync())
+            (await (await OpenKbAsync((await FindAsync(title)).Title)).Graph.GetUnresolvedLinksAsync())
                 .Select(l => new { source = l.SourcePath, target = l.RawTarget, line = l.Line })));
         Read(list, "kb_neighborhood", "The pages linked to a page, up to three links away, as the knowledge graph view shows them.",
             ([Description(TitleHelp)] string title, [Description(PageHelp)] string path, [Description("1 to 3")] int depth = 1) => Run("kb_neighborhood", async () =>
             {
-                var n = await (await Get<IStoryKnowledgeBaseProvider>().OpenAsync((await FindAsync(title)).Title)).Graph.GetNeighborhoodAsync(path, depth);
+                var n = await (await OpenKbAsync((await FindAsync(title)).Title)).Graph.GetNeighborhoodAsync(path, depth);
                 return new { pages = n.Pages, links = n.Links.Select(l => new { source = l.SourcePath, target = l.ResolvedPath ?? l.RawTarget }) };
             }));
         Write(list, "kb_move_folder", "Moves a knowledge base folder into another folder.", ([Description(TitleHelp)] string title, string path, [Description("The folder to move it into; \"\" is the root")] string destination) =>
@@ -437,10 +437,19 @@ public sealed partial class McpToolCatalog
                 return new { deleted = key };
             }), destructive: true);
 
-        Write(list, "media_export_package", "Saves the story with all its media as a " + MediaConstants.PackageExtension + " file in the app's exports folder. Returns the file's path.",
+        Write(list, "media_export_package", "Saves the story with all its media as a " + MediaConstants.PackageExtension + " file in the app's exports folder and returns its path. The browser app downloads it.",
             ([Description(TitleHelp)] string title, [Description("Also include finished audiobooks and videos")] bool includeOutputs = true) => Run("media_export_package", async () =>
             {
                 var story = await FindAsync(title);
+                if (_host.IsBrowser)
+                    return await Ui(async sp =>
+                    {
+                        using var package = new MemoryStream();
+                        await sp.GetRequiredService<MediaPackageService>().ExportAsync(story, includeOutputs, package);
+                        package.Position = 0;
+                        await sp.GetRequiredService<IFileExportService>().SaveAsync(story.Title + MediaConstants.PackageExtension, package, "application/octet-stream");
+                        return (object)new { downloaded = story.Title + MediaConstants.PackageExtension, bytes = package.Length };
+                    });
                 Directory.CreateDirectory(ExportsFolder);
                 var name = string.Concat(story.Title.Split(Path.GetInvalidFileNameChars())).Trim();
                 var path = Path.Combine(ExportsFolder, (name.Length == 0 ? "Story" : name) + MediaConstants.PackageExtension);
@@ -454,14 +463,15 @@ public sealed partial class McpToolCatalog
             }));
 
         Write(list, "media_import_package", "Imports a " + MediaConstants.PackageExtension + " file from this computer: a story with its media.",
-            ([Description("Full path of a " + MediaConstants.PackageExtension + " file")] string path) => Run("media_import_package", async () =>
+            ([Description("Full path of a " + MediaConstants.PackageExtension + " file." + PathHelp)] string? path = null) => Run("media_import_package", async () =>
             {
-                if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) throw new McpToolException("Give the file's full path.");
-                if (!string.Equals(Path.GetExtension(path), MediaConstants.PackageExtension, StringComparison.OrdinalIgnoreCase)) throw new McpToolException("The file must end in " + MediaConstants.PackageExtension + ".");
-                if (!File.Exists(path)) throw new McpToolException("There is no such file.");
+                var picked = _host.IsBrowser ? await Get<AgentGate>().PickFileAsync("media_import_package", [MediaConstants.PackageExtension], MediaPackageService.Limits(isBrowser: true).MaxTotalBytes) : null;
+                if (picked is null && (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))) throw new McpToolException("Give the file's full path.");
+                if (picked is null && !string.Equals(Path.GetExtension(path), MediaConstants.PackageExtension, StringComparison.OrdinalIgnoreCase)) throw new McpToolException("The file must end in " + MediaConstants.PackageExtension + ".");
+                if (picked is null && !File.Exists(path)) throw new McpToolException("There is no such file.");
                 var r = await Ui(async sp =>
                 {
-                    await using var file = File.OpenRead(path);
+                    await using Stream file = picked is null ? File.OpenRead(path!) : new MemoryStream(picked.Bytes);
                     return await sp.GetRequiredService<MediaPackageService>().ImportAsync(file);
                 });
                 if (!r.Imported) throw new McpToolException(r.Message);
@@ -476,7 +486,12 @@ public sealed partial class McpToolCatalog
     Task<T> Ui<T>(Func<IServiceProvider, Task<T>> work) => _ui.RunAsync(work);
     Task Ui(Func<IServiceProvider, Task> work) => _ui.RunAsync(async sp => { await work(sp); return 0; });
 
-    Task<MediaIndex> Index(string title) => Ui(sp => sp.GetRequiredService<MediaIndexService>().ReconcileAsync(new Story { Title = title }));
+    async Task<MediaIndex> Index(string title)
+    {
+        // Matching media to sections needs the story's files; without them everything would look unplaced.
+        await UnpackAsync(title);
+        return await Ui(sp => sp.GetRequiredService<MediaIndexService>().ReconcileAsync(new Story { Title = title }));
+    }
 
     Task Change(string title, Action<MediaIndex> change) => Ui(sp => sp.GetRequiredService<MediaIndexService>().UpdateAsync(title, change));
 

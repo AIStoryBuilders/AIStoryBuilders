@@ -15,4 +15,5 @@ public sealed class BrowserHostCapabilities(string rootPath) : IHostCapabilities
     public void OpenRootFolder() { }
     public bool SupportsSpeechToText => true;
     public bool SupportsMedia => true;
+    public bool SupportsWebMcp => true;
 }

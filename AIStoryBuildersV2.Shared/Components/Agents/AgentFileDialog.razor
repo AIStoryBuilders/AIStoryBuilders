@@ -1,0 +1,51 @@
+@* The browser app has no file paths, so the user picks the file an agent wants to import (WM §5.2). Closes with an AgentFile, or null. *@
+@implements IDisposable
+@inject DialogService Dialogs
+
+<p class="asb-agent-tool"><b>@AgentGate.Words(Tool)</b> <code>@Tool</code></p>
+<p class="asb-note">Choose the file to give it (@string.Join(", ", Extensions)). Without an answer this closes in 2 minutes.</p>
+<InputFile accept="@string.Join(",", Extensions)" OnChange="PickAsync" disabled="@reading" aria-label="File" />
+@if (error is not null)
+{
+    <div class="kgb-callout da" role="alert" style="margin-top:12px"><span class="mi" aria-hidden="true">error</span><div>@error</div></div>
+}
+<div class="asb-dialog-actions">
+    <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close(null))" />
+</div>
+
+@code {
+    readonly CancellationTokenSource closed = new();
+    bool reading;
+    string? error;
+
+    [Parameter, EditorRequired] public string Tool { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<string> Extensions { get; set; } = [];
+    [Parameter, EditorRequired] public long MaxBytes { get; set; }
+
+    protected override void OnInitialized() => _ = GiveUpAsync();
+
+    async Task PickAsync(InputFileChangeEventArgs e)
+    {
+        error = null;
+        if (!Extensions.Contains(Path.GetExtension(e.File.Name).ToLowerInvariant())) { error = $"The file must end in {string.Join(", ", Extensions)}."; return; }
+        if (e.File.Size > MaxBytes) { error = $"The file is larger than {MaxBytes / 1024 / 1024} MB."; return; }
+        reading = true;
+        try
+        {
+            using var buffer = new MemoryStream();
+            await e.File.OpenReadStream(MaxBytes).CopyToAsync(buffer);
+            Dialogs.Close(new AgentFile(e.File.Name, buffer.ToArray()));
+        }
+        catch (Exception ex) { error = ex.Message; }
+        finally { reading = false; }
+    }
+
+    async Task GiveUpAsync()
+    {
+        try { await Task.Delay(DialogAgentPrompt.Wait, closed.Token); }
+        catch (OperationCanceledException) { return; }
+        if (!reading) await InvokeAsync(() => Dialogs.Close(null));
+    }
+
+    public void Dispose() { closed.Cancel(); closed.Dispose(); }
+}

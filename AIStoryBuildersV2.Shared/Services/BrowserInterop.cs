@@ -22,7 +22,7 @@ public sealed class BrowserInterop(IJSRuntime js)
 
     public ValueTask ScrollToBottomAsync(string selector) => js.InvokeVoidAsync("asb.scrollToBottom", selector);
 
-    public ValueTask ScrollIntoViewAsync(string selector, string block = "start") => js.InvokeVoidAsync("asb.scrollIntoView", selector, block);
+    public ValueTask ScrollIntoViewAsync(string selector, string block = "start", string behavior = "smooth") => js.InvokeVoidAsync("asb.scrollIntoView", selector, block, behavior);
 
     public ValueTask BindComposerAsync<T>(string id, DotNetObjectReference<T> target) where T : class =>
         js.InvokeVoidAsync("asb.bindComposer", id, target);

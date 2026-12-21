@@ -1,5 +1,7 @@
 @page "/help"
 @using AIStoryBuildersV2.Shared.Markdown
+@inject BrowserInterop Browser
+@inject NavigationManager Nav
 <PageTitle>Help · AI StoryBuilders</PageTitle>
 
 @* The user guide (Docs/User-Guide.md), rendered as it is on GitHub. *@
@@ -18,4 +20,11 @@
     HelpDocument guide = null!;
 
     protected override void OnInitialized() => guide = HelpMarkdown.LoadGuide();
+
+    /// <summary>A link from another page, such as Settings, arrives before the guide is drawn, so the browser can't scroll to it.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var id = new Uri(Nav.Uri).Fragment.TrimStart('#');
+        if (firstRender && guide.Sections.Any(s => s.Id == id)) await Browser.ScrollIntoViewAsync($"[id=\"{id}\"]", behavior: "instant");
+    }
 }

@@ -26,6 +26,13 @@ public interface IStoryPersistence
     /// <summary>WASM: extract the zip into MEMFS. MAUI: no-op.</summary>
     Task OpenAsync(string title, CancellationToken ct = default);
 
+    /// <summary>
+    /// WASM: unpacks a story for an agent without closing the one that is open in the page. It stays unpacked, so an agent's
+    /// call that is still running never loses its files. MAUI: no-op.
+    /// </summary>
+    /// <returns>True when the files were unpacked again, so anything cached from them is out of date.</returns>
+    Task<bool> OpenForAgentAsync(string title, CancellationToken ct = default) => Task.FromResult(false);
+
     /// <summary>WASM: start the debounced save. MAUI: no-op.</summary>
     void MarkDirty(string title);
 

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using AIStoryBuildersV2.Shared.Hosting;
 using AIStoryBuildersV2.Shared.Media;
 using AIStoryBuildersV2.Shared.Models;
 using AIStoryBuildersV2.Shared.Stories;
@@ -8,43 +9,49 @@ namespace AIStoryBuildersV2.Shared.Mcp;
 
 public sealed partial class McpToolCatalog
 {
+    const string PathHelp = " In the browser app leave it out: the user is asked to choose the file";
     const string StyleHelp = "Storyboard, Cartoon or Realistic";
     (MediaJobRequest Request, Task<MediaJobResult> Task)? _lastJob;
 
     void FileTools(List<McpTool> list)
     {
-        Write(list, "export_project", "Saves the story as a .stybld file in the app's exports folder. Returns the file's path.", ([Description(TitleHelp)] string title) => Run("export_project", async () =>
+        Write(list, "export_project", "Saves the story as a .stybld file in the app's exports folder and returns its path. The browser app downloads it.", ([Description(TitleHelp)] string title) => Run("export_project", async () =>
         {
             var story = await FindAsync(title);
             return new { path = await SaveExportAsync(story.Title, ".stybld", _svc.ExportProject(story)) };
         }));
 
-        Write(list, "export_word", "Saves the manuscript as a Word file in the app's exports folder. Returns the file's path.", ([Description(TitleHelp)] string title) => Run("export_word", async () =>
+        Write(list, "export_word", "Saves the manuscript as a Word file in the app's exports folder and returns its path. The browser app downloads it.", ([Description(TitleHelp)] string title) => Run("export_word", async () =>
         {
             var story = await FindAsync(title);
             return new { path = await SaveExportAsync(story.Title, ".docx", _svc.ExportWordDocument(story)) };
         }));
 
-        Write(list, "import_project", "Imports a .stybld file from this computer as a new story.", ([Description("Full path of a .stybld file")] string path) => Run("import_project", async () =>
+        Write(list, "import_project", "Imports a .stybld file from this computer as a new story.", ([Description("Full path of a .stybld file." + PathHelp)] string? path = null) => Run("import_project", async () =>
         {
-            var bytes = await ReadLocalAsync(path, [".stybld"], StoryStorageConstants.MaxStybldImportBytes);
-            var message = await _svc.ImportProjectAsync(bytes);
-            var title = Path.GetFileNameWithoutExtension(path);
+            var file = await ReadLocalAsync("import_project", path, [".stybld"], StoryStorageConstants.MaxStybldImportBytes);
+            var message = await _svc.ImportProjectAsync(file.Bytes);
+            var title = Path.GetFileNameWithoutExtension(file.Name);
             _svc.RaiseStoryChanged(title, StoryChangeKind.Created);
             return new { message };
         }));
 
         Paid(list, "import_manuscript", "Imports a manuscript (.docx, .pdf, .txt or .md) as a new story. AI splits it into chapters and sections and finds characters, places and timelines.",
-            ([Description("Full path of the file")] string path, [Description(EstimateHelp)] string? estimateId = null) => Run("import_manuscript", async () =>
+            ([Description("Full path of the file." + PathHelp)] string? path = null, [Description(EstimateHelp)] string? estimateId = null) => Run("import_manuscript", async () =>
             {
                 string[] kinds = [".docx", ".pdf", ".txt", ".md"];
-                var bytes = await ReadLocalAsync(path, kinds, StoryStorageConstants.MaxManuscriptImportBytes);
-                var title = AIStoryBuildersService.TitleFromFileName(Path.GetFileName(path));
+                // In the browser the second call uses the file the user chose for the estimate.
+                var file = _host.IsBrowser && !string.IsNullOrEmpty(estimateId)
+                    ? _manuscript ?? throw new McpToolException(EstimateLedger.RedeemError("import_manuscript"))
+                    : await ReadLocalAsync("import_manuscript", path, kinds, StoryStorageConstants.MaxManuscriptImportBytes);
+                if (_host.IsBrowser) _manuscript = string.IsNullOrEmpty(estimateId) ? file : null;
+                var bytes = file.Bytes;
+                var title = AIStoryBuildersService.TitleFromFileName(file.Name);
                 await _svc.CheckImportTitleAsync(title);
                 // Text is about a quarter of a Word or PDF file; each chapter costs a few calls.
-                var chars = Path.GetExtension(path).ToLowerInvariant() is ".txt" or ".md" ? bytes.Length : bytes.Length / 4;
+                var chars = Path.GetExtension(file.Name).ToLowerInvariant() is ".txt" or ".md" ? bytes.Length : bytes.Length / 4;
                 var calls = Math.Max(2, chars / 6000);
-                return await Priced("import_manuscript", new { path = Path.GetFullPath(path), bytes = bytes.Length }, estimateId,
+                return await Priced("import_manuscript", new { file = _host.IsBrowser ? file.Name : Path.GetFullPath(path!), bytes = bytes.Length }, estimateId,
                     () => AiPrice(chars * 2, 1024 * calls, calls, "Rough: the number of calls depends on how many chapters the AI finds."),
                     async () =>
                     {
@@ -53,7 +60,7 @@ public sealed partial class McpToolCatalog
                         Story story;
                         using (await _locks.TakeAsync(title))
                         {
-                            story = await Get<ManuscriptParsingService>().ParseManuscriptAsync(stream, Path.GetFileName(path), new Progress<int>(), new Progress<string>());
+                            story = await Get<ManuscriptParsingService>().ParseManuscriptAsync(stream, file.Name, new Progress<int>(), new Progress<string>());
                             await _svc.PersistImportedStoryAsync(story);
                         }
                         _svc.RaiseStoryChanged(story.Title, StoryChangeKind.Created);
@@ -62,8 +69,20 @@ public sealed partial class McpToolCatalog
             }));
     }
 
+    /// <summary>The manuscript the user chose for an estimate (browser app).</summary>
+    AgentFile? _manuscript;
+
     async Task<string> SaveExportAsync(string title, string extension, byte[] bytes)
     {
+        if (_host.IsBrowser)
+        {
+            await _ui.RunAsync(async sp =>
+            {
+                using var stream = new MemoryStream(bytes);
+                return await sp.GetRequiredService<IFileExportService>().SaveAsync(title + extension, stream, "application/octet-stream");
+            });
+            return $"{title}{extension} (in the browser's downloads)";
+        }
         Directory.CreateDirectory(ExportsFolder);
         // The title was checked when the story was made; this only guards against old V1 names.
         var name = string.Concat(title.Split(Path.GetInvalidFileNameChars())).Trim();
@@ -72,14 +91,15 @@ public sealed partial class McpToolCatalog
         return path;
     }
 
-    static async Task<byte[]> ReadLocalAsync(string path, string[] extensions, long max)
+    async Task<AgentFile> ReadLocalAsync(string tool, string? path, string[] extensions, long max)
     {
+        if (_host.IsBrowser) return await Get<AgentGate>().PickFileAsync(tool, extensions, max);
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) throw new McpToolException("Give the file's full path.");
         if (!extensions.Contains(Path.GetExtension(path).ToLowerInvariant())) throw new McpToolException("The file must end in " + string.Join(", ", extensions) + ".");
         var info = new FileInfo(path);
         if (!info.Exists) throw new McpToolException("There is no such file.");
         if (info.Length > max) throw new McpToolException($"The file is larger than {max / 1024 / 1024} MB.");
-        return await File.ReadAllBytesAsync(path);
+        return new(Path.GetFileName(path), await File.ReadAllBytesAsync(path));
     }
 
     // Media (needs the window, MC-D6)
@@ -94,8 +114,7 @@ public sealed partial class McpToolCatalog
             if (_lastJob is not { } last) return new { running = false };
             if (!last.Task.IsCompleted) return new { running = true, title = last.Request.Title, kind = KindName(last.Request.Kind), stage = "Getting ready" };
             var r = await last.Task;
-            var outputs = await _ui.RunAsync(async sp => (await sp.GetRequiredService<MediaIndexService>().ReconcileAsync(new Story { Title = last.Request.Title })).Outputs
-                .Where(o => r.OutputIds.Contains(o.Id)).Select(o => o.FileName).ToList());
+            var outputs = (await Index(last.Request.Title)).Outputs.Where(o => r.OutputIds.Contains(o.Id)).Select(o => o.FileName).ToList();
             return new { running = false, title = last.Request.Title, kind = KindName(last.Request.Kind), completed = r.Completed, stopped = r.StoppedReason, made = r.Made, skipped = r.Skipped, refused = r.Refused, failed = r.Failed, outputs, notes = r.Notes };
         }));
 

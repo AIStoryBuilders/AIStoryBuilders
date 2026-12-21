@@ -501,21 +501,62 @@ Its picture and recording move to **Unplaced media** on the **Media** tab. Attac
 
 > **Where media is kept:** The Windows version uses the `AIStoryBuildersMedia` folder in your Documents. The browser version keeps media in the browser, so use **Export with media** to back it up.
 
-## 14. Connect an AI agent (Windows version)
+## 14. Connect an AI agent
 
-The Windows version can let an AI agent on your computer, such as a coding assistant that supports MCP, use AI StoryBuilders. The agent can read and change your stories, write with AI and create media. The browser version doesn't have this.
+An AI agent, such as a coding assistant or an assistant in your browser, can use AI StoryBuilders for you. It can read and change your stories, write with AI and create media. Both versions have this, and it is off until you turn it on.
 
-1. Open **Settings** and find the MCP server section.
-2. Turn on **Let AI agents on this computer use AI StoryBuilders** and save.
-3. When it says **Running at** `http://127.0.0.1:<port>/mcp`, click **Copy client settings** and paste them into your agent's MCP settings.
-4. Keep the AI StoryBuilders window open while the agent works. Media tools need the window.
+| | Windows version | Browser version |
+|---|---|---|
+| Works with | Agents on this computer that support MCP | Agents in the same browser that support WebMCP |
+| To set up | Turn it on, then paste an address into the agent | Turn it on. Your browser must support WebMCP. |
+| Works while | The AI StoryBuilders window is open | The AI StoryBuilders tab is open |
+
+### Windows version
+
+1. Open **Settings** and scroll to **AI agents on this computer**.
+2. Turn on **Let AI agents on this computer use AI StoryBuilders**. It starts at once.
+3. When it says **Ready**, click **Copy client settings** and paste them into your agent's MCP settings.
+4. Click **Check from this app** to make sure it works.
+5. Keep the window open while the agent works.
+
+![Windows app: the AI agents panel](images/user-guide/65-settings-mcp-server-windows.png)
+
+### Browser version
+
+1. Open **Settings** and scroll to **AI agents in this browser**.
+2. Turn on **Let AI agents in this browser use AI StoryBuilders**. It starts at once.
+3. When it says **Ready**, click **Check from this page** to make sure it works.
+4. Keep the tab open and ask your browser's agent to use AI StoryBuilders.
+
+![Browser app: the AI agents panel](images/user-guide/66-settings-webmcp-browser.png)
+
+WebMCP is new, and most browsers don't have it turned on yet. If yours doesn't, the panel says so and the rest of the app works as usual:
+
+![Browser app: the message in a browser without WebMCP](images/user-guide/67-webmcp-unsupported.png)
+
+In a recent version of Chrome you can try it: open `chrome://flags/#enable-webmcp-testing`, choose **Enabled** and restart Chrome. This is a test feature that applies to every site, so turn it off again if you don't need it. You also need an agent that can use WebMCP. An agent outside the browser can't reach the tab; use the Windows version for that.
+
+### Choose what agents may do
+
+These options are the same in both versions, and each change is saved at once.
+
+- **What agents may do:** untick a group, such as **Delete** or **Media**, and agents can't see or use those tools.
+- **Ask me before anything that costs money** and **Ask me before anything that deletes:** the app shows what the agent wants to do and waits for you. Click **Allow** or **Delete** to go ahead, or **Don't allow**. If you don't answer in 2 minutes, nothing happens.
+
+![The app asks before an agent spends money](images/user-guide/68-agent-confirm-paid.png)
+
+When an agent changes the story you have open, the page shows the change by itself:
+
+![A section an agent just changed](images/user-guide/69-agent-edit-refreshes.png)
 
 Good to know:
 
-- Only programs on this computer can reach it, and there is no password. Turn it off when you don't use it.
+- **Windows version:** any program on this computer can reach it, and there is no password. Turn it off when you don't use it.
+- **Browser version:** any agent your browser lets use this page can reach it, including one in a browser extension.
 - Anything that costs money returns an estimate first. The agent has to call again with that estimate to go ahead.
 - Agents never see your API keys.
-- A story an agent deletes is exported to the `AIStoryBuildersExports` folder in your Documents first. Ask your agent to check with you before it deletes anything.
+- A story an agent deletes is exported first: to the `AIStoryBuildersExports` folder in your Documents (Windows), or to your browser's downloads.
+- In the browser version an agent can't open files on your computer. When it wants to import one, the app asks you to choose the file.
 
 ## 15. Build a knowledge base
 
@@ -656,6 +697,8 @@ Most problems show a message in the top-right corner, like this one:
 | "This story was changed in another tab" | Browser version only. The same story is open in two tabs. | Click **Reload** or **Keep mine**. Use one tab at a time. |
 | "This story doesn't exist." | The link points to a story that was deleted or renamed. | Go back to the library. |
 | "The port must be between `<min>` and `<max>`." | Windows version only. The MCP server port is out of range. | Enter a port in that range. |
+| "This browser doesn't support WebMCP yet." | Browser version only. AI agents can't use the app in this browser. | See [Connect an AI agent](#14-connect-an-ai-agent). |
+| "Couldn't start: Port `<port>` is in use." | Windows version only. Another program, or a second AI StoryBuilders window, uses the port. | Close it, or change **Port** in the AI agents panel. |
 
 ## Frequently asked questions
 

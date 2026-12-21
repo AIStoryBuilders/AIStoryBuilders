@@ -1,0 +1,175 @@
+@* AI agent access (Docs/Architecture.md, MC §5.5 and WM §5.3). The same panel in both apps: the Windows app serves the tools
+   with a local MCP server, the browser app offers them to agents in the browser through WebMCP. Every change saves at once. *@
+@implements IDisposable
+@inject McpSettingsService Settings
+@inject IMcpServerStatus Status
+@inject IHostCapabilities Host
+@inject NotificationService Notify
+@inject DialogService Dialogs
+@inject IJSRuntime Js
+
+<div class="asb-panel" id="ai-agents">
+    <h4 class="asb-panel-h">AI agents @Where <span class="bdg b-ne">Optional</span></h4>
+    @if (Browser)
+    {
+        <p class="asb-note">An AI agent in this browser can use every feature of AI StoryBuilders through WebMCP. There is nothing to install and no server. The tools exist only while this tab is open.</p>
+    }
+    else
+    {
+        <p class="asb-note">AI agents on this computer, such as Claude Code or Visual Studio Code, can use every feature of AI StoryBuilders through MCP. Nothing outside this computer can reach it.</p>
+    }
+    @if (settings is { } s)
+    {
+        <div class="asb-field">
+            <div class="asb-agent-switch">
+                <RadzenSwitch Value="s.Enabled" ValueChanged="@((bool v) => SaveAsync(s with { Enabled = v }))" Name="agents-on" />
+                <RadzenLabel Text="@($"Let AI agents {Where} use AI StoryBuilders")" Component="agents-on" />
+            </div>
+        </div>
+
+        <div class="asb-field" aria-live="polite">
+            @switch (Status.State)
+            {
+                case McpServerState.Running:
+                    <div class="kgb-callout su" role="status"><span class="mi" aria-hidden="true">hub</span><div>Ready: @Status.ToolCount tools available to agents @Where.@if (Status.Url is { } url) {<text> Address: </text><code>@url</code>}</div></div>
+                    break;
+                case McpServerState.Starting:
+                    <div class="kgb-callout ne" role="status"><span class="mi" aria-hidden="true">hourglass_empty</span><div>Starting…</div></div>
+                    break;
+                case McpServerState.Failed:
+                    <div class="kgb-callout da" role="alert"><span class="mi" aria-hidden="true">error</span><div>@(Browser ? "Couldn't register tools" : "Couldn't start"): @Status.Error</div></div>
+                    break;
+                case McpServerState.Unsupported:
+                    <div class="kgb-callout wa" role="status"><span class="mi" aria-hidden="true">warning</span><div>This browser doesn't support WebMCP yet. <a href="help#14-connect-an-ai-agent">See which browsers do and how to turn it on</a>.</div></div>
+                    break;
+                default:
+                    <div class="kgb-callout ne" role="status"><span class="mi" aria-hidden="true">block</span><div>Off. Agents can't see or use any tools.@(Browser ? " This browser supports WebMCP." : "")</div></div>
+                    break;
+            }
+        </div>
+
+        <div class="asb-field" role="group" aria-label="What agents may do">
+            <label>What agents may do</label>
+            <div class="asb-agent-groups">
+                @foreach (var (group, note) in Groups)
+                {
+                    var name = "agents-" + group.ToString().ToLowerInvariant();
+                    <div class="asb-agent-opt">
+                        <RadzenCheckBox TValue="bool" Value="s.Groups.HasFlag(group)" ValueChanged="@((bool v) => SaveAsync(s with { Groups = v ? s.Groups | group : s.Groups & ~group }))" Name="@name" />
+                        <label for="@name">@AgentGate.Label(group) <span class="asb-note">@note</span></label>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="asb-field" role="group" aria-label="Safety">
+            <label>Safety</label>
+            <div class="asb-agent-opt">
+                <RadzenCheckBox TValue="bool" Value="s.ConfirmPaid" ValueChanged="@((bool v) => SaveAsync(s with { ConfirmPaid = v }))" Name="agents-ask-paid" />
+                <label for="agents-ask-paid">Ask me before anything that costs money</label>
+            </div>
+            <div class="asb-agent-opt">
+                <RadzenCheckBox @key="deleteKey" TValue="bool" Value="s.ConfirmDestructive" ValueChanged="SetConfirmDeleteAsync" Name="agents-ask-delete" />
+                <label for="agents-ask-delete">Ask me before anything that deletes</label>
+            </div>
+        </div>
+
+        @if (Host.SupportsMcpServer)
+        {
+            <div class="asb-field">
+                <label for="agents-port">Port</label>
+                <RadzenNumeric Name="agents-port" TValue="int" Value="s.Port" ValueChanged="@((int v) => SaveAsync(s with { Port = v }))" Min="McpSettings.MinPort" Max="McpSettings.MaxPort" Style="width:140px" />
+            </div>
+        }
+
+        <div class="asb-dialog-actions" style="justify-content:flex-start">
+            <RadzenButton Text="@(Browser ? "Check from this page" : "Check from this app")" Icon="fact_check" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
+                          Disabled="@(Status.State != McpServerState.Running)" IsBusy="checking" BusyText="Checking…" Click="CheckAsync" />
+            @if (Status is { State: McpServerState.Running, Url: not null })
+            {
+                <RadzenButton Text="Copy client settings" Icon="content_copy" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="CopyAsync" />
+            }
+        </div>
+        <p class="asb-note">Agents can read and change your stories and spend on your API keys. Anything that costs money needs an estimate first. Your keys are never shown to them.</p>
+    }
+</div>
+
+@code {
+    static readonly (AgentToolGroups Group, string Note)[] Groups =
+    [
+        (AgentToolGroups.Read, "stories, chapters, graph"),
+        (AgentToolGroups.Edit, "text, characters, places"),
+        (AgentToolGroups.AiWriting, "costs money"),
+        (AgentToolGroups.Media, "costs money"),
+        (AgentToolGroups.Knowledge, "pages and folders"),
+        (AgentToolGroups.Settings, "models and media, never keys"),
+        (AgentToolGroups.Files, "project, Word, media files"),
+        (AgentToolGroups.Delete, "can't be undone"),
+    ];
+
+    McpSettings? settings;
+    bool checking;
+    int deleteKey;
+
+    bool Browser => Host.SupportsWebMcp;
+    string Where => Browser ? "in this browser" : "on this computer";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Status.Changed += Refresh;
+        Settings.Changed += Refresh;
+        settings = await Settings.GetAsync();
+    }
+
+    void Refresh() => _ = InvokeAsync(async () => { settings = await Settings.GetAsync(); StateHasChanged(); });
+
+    async Task SaveAsync(McpSettings changed)
+    {
+        try { await Settings.SaveAsync(changed); }
+        catch (Exception ex) { Notify.Notify(NotificationSeverity.Error, "Error", ex is ArgumentOutOfRangeException ? $"The port must be between {McpSettings.MinPort} and {McpSettings.MaxPort}." : ex.Message, 5000); }
+        settings = await Settings.GetAsync();
+    }
+
+    async Task SetConfirmDeleteAsync(bool ask)
+    {
+        if (settings is null) return;
+        if (!ask && settings.Groups.HasFlag(AgentToolGroups.Delete)
+                 && await Dialogs.Confirm("Agents will be able to delete stories, chapters and media without asking you. Turn this off?", "Delete without asking",
+                     new ConfirmOptions { OkButtonText = "Turn off", CancelButtonText = "Keep asking" }) != true)
+        {
+            deleteKey++;   // draws the box ticked again
+            return;
+        }
+        await SaveAsync(settings with { ConfirmDestructive = ask });
+    }
+
+    async Task CheckAsync()
+    {
+        checking = true;
+        try
+        {
+            if (await Status.CheckAsync() is { } wrong) Notify.Notify(NotificationSeverity.Error, "It didn't work", wrong, 8000);
+            else Notify.Notify(NotificationSeverity.Success, "It works", $"Agents {Where} can use {Status.ToolCount} tools.", 4000);
+        }
+        catch (Exception ex) { Notify.Notify(NotificationSeverity.Error, "It didn't work", ex.Message, 8000); }
+        finally { checking = false; }
+    }
+
+    /// <summary>The usual client configuration, ready to paste into an agent's MCP settings.</summary>
+    async Task CopyAsync()
+    {
+        var json = $$"""{ "mcpServers": { "aistorybuilders": { "type": "http", "url": "{{Status.Url}}" } } }""";
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", json);
+            Notify.Notify(NotificationSeverity.Success, "Copied", "Paste it into your agent's MCP settings.", 3000);
+        }
+        catch (Exception) { Notify.Notify(NotificationSeverity.Info, "Client settings", json, 15000); }
+    }
+
+    public void Dispose()
+    {
+        Status.Changed -= Refresh;
+        Settings.Changed -= Refresh;
+    }
+}

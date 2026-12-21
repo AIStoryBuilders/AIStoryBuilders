@@ -76,9 +76,9 @@ window.asb = (function () {
             });
         },
 
-        scrollIntoView: function (selector, block) {
+        scrollIntoView: function (selector, block, behavior) {
             const el = document.querySelector(selector);
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: block || 'start' });
+            if (el) el.scrollIntoView({ behavior: behavior || 'smooth', block: block || 'start' });
         },
 
         saveAsFile: async function (fileName, streamRef, contentType) {

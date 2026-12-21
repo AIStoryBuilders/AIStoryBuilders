@@ -27,6 +27,8 @@ public sealed class McpServerHost(McpSettingsService settings, McpToolCatalog ca
     public McpServerState State { get; private set; } = McpServerState.Off;
     public string? Url { get; private set; }
     public string? Error { get; private set; }
+    public int ToolCount { get; private set; }
+    (int Port, AgentToolGroups Groups) _running;
     public event Action? Changed;
 
     public void Start()
@@ -41,20 +43,25 @@ public sealed class McpServerHost(McpSettingsService settings, McpToolCatalog ca
         await _gate.WaitAsync();
         try
         {
-            await StopAsync();
             McpSettings s;
             try { s = await settings.GetAsync(); }
             catch (Exception ex)
             {
+                await StopAsync();
                 Set(McpServerState.Failed, null, "The MCP settings couldn't be read: " + ex.Message);
                 return;
             }
+            // The other settings are read at each call, so a restart would only drop connected agents.
+            if (s.Enabled && State == McpServerState.Running && _running == (s.Port, s.Groups)) return;
+            await StopAsync();
             if (!s.Enabled) { Set(McpServerState.Off, null, null); return; }
             Set(McpServerState.Starting, null, null);
             try
             {
-                _app = Build(s.Port);
+                List<McpTool> tools = [.. catalog.ToolsIn(s.Groups)];
+                _app = Build(s.Port, tools);
                 await _app.StartAsync();
+                (_running, ToolCount) = ((s.Port, s.Groups), tools.Count);
                 Set(McpServerState.Running, $"http://127.0.0.1:{s.Port}/mcp", null);
                 log.WriteToLog($"MCP server running on port {s.Port}.");
             }
@@ -76,7 +83,7 @@ public sealed class McpServerHost(McpSettingsService settings, McpToolCatalog ca
         Changed?.Invoke();
     }
 
-    WebApplication Build(int port)
+    WebApplication Build(int port, IEnumerable<McpTool> tools)
     {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory, ApplicationName = "AIStoryBuildersV2" });
         builder.Logging.ClearProviders();
@@ -84,11 +91,31 @@ public sealed class McpServerHost(McpSettingsService settings, McpToolCatalog ca
         builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, port));
         builder.Services.AddMcpServer(o => o.ServerInfo = new Implementation { Name = "AI StoryBuilders", Version = AppRelease.Version })
             .WithHttpTransport()
-            .WithTools(catalog.Tools.Select(Tool));
+            .WithTools(tools.Select(Tool));
         var app = builder.Build();
         app.Use((context, next) => Guard(context, port) is { } refused ? refused : next(context));
         app.MapMcp("/mcp");
         return app;
+    }
+
+    /// <summary>Sends the first message of an MCP client to this server's own address.</summary>
+    public async Task<string?> CheckAsync()
+    {
+        if (Url is not { } url) return "The MCP server isn't running.";
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}""",
+                System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Accept.ParseAdd("application/json, text/event-stream");
+        try
+        {
+            using var response = await http.SendAsync(request);
+            return response.IsSuccessStatusCode && (await response.Content.ReadAsStringAsync()).Contains("AI StoryBuilders", StringComparison.Ordinal)
+                ? null : $"The MCP server answered {(int)response.StatusCode}.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return "The MCP server didn't answer: " + ex.Message; }
     }
 
     /// <summary>Host, Origin and (for POST) Content-Type checks (MC-D2, §9). Null lets the request through.</summary>

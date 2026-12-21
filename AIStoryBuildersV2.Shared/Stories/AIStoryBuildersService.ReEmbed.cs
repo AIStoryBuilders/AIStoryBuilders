@@ -30,7 +30,7 @@ public partial class AIStoryBuildersService
             var entry = _graphCache.Get(story.Title);
             entry.Current = graph;
             entry.CurrentStory = fullStory;
-            entry.IsDirty = false;
+            entry.IsDirty = entry.FileIsStale = false;
 
             progress?.Report("Step 5/5: Reloading story data…");
             StepText(progress, "Reloading story data…", 2);
@@ -126,7 +126,7 @@ public partial class AIStoryBuildersService
             }
 
             var fullStory = await LoadFullStoryAsync(storyMeta);
-            var existing = entry.IsDirty && entry.Current is not null ? null : LoadGraphFromDisk(StoryPath(storyTitle));
+            var existing = entry.FileIsStale || (entry.IsDirty && entry.Current is not null) ? null : LoadGraphFromDisk(StoryPath(storyTitle));
             if (existing is null)
             {
                 existing = _graphBuilder.Build(fullStory);
@@ -137,12 +137,23 @@ public partial class AIStoryBuildersService
 
             entry.Current = existing;
             entry.CurrentStory = fullStory;
-            entry.IsDirty = false;
+            entry.IsDirty = entry.FileIsStale = false;
         }
         finally
         {
             if (wrote) _persistence.MarkDirty(storyTitle);
         }
+    }
+
+    /// <summary>
+    /// <see cref="EnsureGraphExistsAsync"/> for a caller that must see every edit: the saved graph can be older than the story
+    /// (an edit, then a restart), so the first call in a session builds it again. That is local and quick.
+    /// </summary>
+    public Task EnsureFreshGraphAsync(string storyTitle)
+    {
+        var entry = _graphCache.Get(storyTitle);
+        if (entry.Current is null) entry.FileIsStale = true;
+        return EnsureGraphExistsAsync(storyTitle);
     }
 
     /// <summary>Marks the story's cached graph stale; the next chat turn or Generate rebuilds it.</summary>

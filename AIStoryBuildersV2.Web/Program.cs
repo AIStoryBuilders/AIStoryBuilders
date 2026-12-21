@@ -2,6 +2,7 @@ using AIStoryBuildersV2.Shared;
 using AIStoryBuildersV2.Shared.Hosting;
 using AIStoryBuildersV2.Shared.Knowledge.Persistence;
 using AIStoryBuildersV2.Shared.Llm;
+using AIStoryBuildersV2.Shared.Mcp;
 using AIStoryBuildersV2.Shared.Media;
 using AIStoryBuildersV2.Shared.Services;
 using AIStoryBuildersV2.Shared.Settings;
@@ -42,6 +43,10 @@ builder.Services.AddSingleton<IUpdateCheck, OnlineUpdateCheck>();
 // D34: the Blazor DataExchange gateway differs per environment, so it comes from wwwroot/appsettings.json and
 // appsettings.{Environment}.json, which the WebAssembly host loads at startup.
 builder.Services.AddSingleton(DataExchangeOptions.From(key => builder.Configuration[key]));
+// AI agents reach the tools through WebMCP (Docs/Architecture.md, WM §5). Registered before Shared, whose defaults it replaces.
+builder.Services.AddSingleton<IMcpSettingsStore, LocalStorageMcpSettingsStore>();
+builder.Services.AddSingleton<BrowserWebMcpHost>();
+builder.Services.AddSingleton<IMcpServerStatus>(sp => sp.GetRequiredService<BrowserWebMcpHost>());
 builder.Services.AddAIStoryBuildersV2Shared();
 
 var host = builder.Build();
@@ -52,5 +57,9 @@ var settings = host.Services.GetRequiredService<AppSettingsService>();
 bridge.KeyChanged += key => { if (key is null || key == StoryStorageConstants.SettingsKey) _ = settings.ReloadAsync(); };
 var mediaSettings = host.Services.GetRequiredService<IMediaSettingsService>();
 bridge.KeyChanged += key => { if (key is null || key == MediaConstants.BrowserSettingsKey) _ = mediaSettings.ReloadAsync(); };
+var agents = host.Services.GetRequiredService<McpSettingsService>();
+bridge.KeyChanged += key => { if (key is null or LocalStorageMcpSettingsStore.Key) _ = agents.ReloadAsync(); };
 await bridge.StartAsync();
+// Registers the tools only when the user turned this on. Not awaited, so it never delays the first page.
+_ = host.Services.GetRequiredService<BrowserWebMcpHost>().StartAsync();
 await host.RunAsync();

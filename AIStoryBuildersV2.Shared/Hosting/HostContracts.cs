@@ -32,6 +32,12 @@ public interface IHostCapabilities
 
     /// <summary>Whether this host can run the local MCP server. Windows: true. Browser: false (BM-D7).</summary>
     bool SupportsMcpServer => false;
+
+    /// <summary>Whether this host offers the tools to agents in the browser through WebMCP. Browser app: true (WM §5.1).</summary>
+    bool SupportsWebMcp => false;
+
+    /// <summary>Draws the eye to the app when a question waits and another window is in front. Windows: flashes the taskbar button.</summary>
+    void RequestAttention() { }
 }
 
 public interface IFileExportService

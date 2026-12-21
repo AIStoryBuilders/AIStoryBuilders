@@ -258,4 +258,68 @@ public class ZipStoryPersistenceTests : IDisposable
     [InlineData("C:/x.txt", null)]
     public void Entry_names_are_normalized_or_rejected(string name, string? expected) =>
         Assert.Equal(expected, SafeZip.NormalizeEntryName(name));
+
+    async Task SeedOtherAsync()
+    {
+        await _library.UpsertAsync(new StoryIndexEntry("0", "Other", "", "", "", "", null));
+        Directory.CreateDirectory(_memfs.Combine("Other"));
+        File.WriteAllText(_memfs.Combine("Other/a.txt"), "other");
+        _p.MarkDirty("Other");
+        await _p.FlushAsync("Other");
+        Directory.Delete(_memfs.Combine("Other"), recursive: true);
+    }
+
+    [Fact]
+    public async Task An_agent_opens_a_second_story_without_closing_the_one_on_the_page()
+    {
+        await SeedSavedStoryAsync();
+        await SeedOtherAsync();
+        await _p.OpenAsync(Title);
+
+        Assert.True(await _p.OpenForAgentAsync("Other"));
+        Assert.False(await _p.OpenForAgentAsync("Other"));
+        Assert.False(await _p.OpenForAgentAsync(Title));
+
+        Assert.Equal(Title, _p.OpenTitle);
+        Assert.True(Directory.Exists(StoryDir));
+        Assert.Equal("other", File.ReadAllText(_memfs.Combine("Other/a.txt")));
+    }
+
+    [Fact]
+    public async Task A_story_an_agent_is_working_on_stays_unpacked_when_the_page_moves_on()
+    {
+        await SeedSavedStoryAsync();
+        await SeedOtherAsync();
+        await _p.OpenAsync(Title);
+        await _p.OpenForAgentAsync(Title);
+        await _p.OpenAsync("Other");
+
+        // The agent's call finishes now. Saving a folder that had been removed would store a story with one file in it.
+        File.WriteAllText(Path.Combine(StoryDir, "late.txt"), "late");
+        _p.MarkDirty(Title);
+        await _p.FlushAsync(Title);
+
+        using var zip = new ZipArchive(new MemoryStream(Convert.FromBase64String(_kv.Items["asb2:story:" + Title])));
+        Assert.Contains(zip.Entries, e => e.FullName == "late.txt");
+        Assert.Contains(zip.Entries, e => e.FullName == "Chapters/Chapter1/Paragraph1.txt");
+    }
+
+    [Fact]
+    public async Task An_agent_reads_what_another_tab_saved_but_never_replaces_the_story_on_the_page()
+    {
+        await SeedSavedStoryAsync();
+        await SeedOtherAsync();
+        await _p.OpenAsync(Title);
+        await _p.OpenForAgentAsync("Other");
+        async Task SavedElsewhereAsync(string title)
+        {
+            var entry = (await _library.ListAsync()).Single(e => e.Title == title);
+            await _library.UpsertAsync(entry with { SavedAt = _clock.AddMinutes(5) });
+        }
+
+        await SavedElsewhereAsync("Other");
+        Assert.True(await _p.OpenForAgentAsync("Other"));
+        await SavedElsewhereAsync(Title);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _p.OpenForAgentAsync(Title));
+    }
 }

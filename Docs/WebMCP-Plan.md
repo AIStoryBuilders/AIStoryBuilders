@@ -1,6 +1,10 @@
 # WebMCP in the browser app (WM)
 
-Status: plan, not started. Prefix: **WM**. When work starts, copy WM 8, WM 12 and WM 13 into [Implementation-Tasks.md](Implementation-Tasks.md) the same way as the MC sections, and link this file from [AGENTS.md](../AGENTS.md).
+Status: **built**. Prefix: **WM**. What was built differs from the first plan in these ways ([decisions WM-D1 to WM-D10](Decisions.md#webmcp-in-the-browser-app-wm)):
+
+- **One panel and one set of settings for both apps.** The Windows app has the same tool groups, confirmations and check button, so `WebMcpSettings`, `IWebMcpStatus` and `WebMcpSettingsPanel` don't exist. See [Contracts](Contracts.md#webmcp-in-the-browser-app-wm).
+- **The API moved.** `navigator.modelContext` became `document.modelContext` in the Chrome and Edge trials, and `window.toolManager` in the newest draft. The bridge handles all three. Where WM 1 to WM 9 say `navigator.modelContext`, read that.
+
 
 ## WM 1. Goal
 The browser (WebAssembly) app gets the same AI agent access that the Windows app has through its MCP server ([MC](Implementation-Tasks.md#create-all-media-and-the-mcp-server-mc)). It uses **WebMCP**, so no server is needed. The page registers the same tools with the browser through `navigator.modelContext`, and an AI agent running in that browser can call them while the tab is open.
@@ -82,43 +86,7 @@ The Settings page gets an **AI agents in this browser** panel, in the same place
 - The size limit for results. The export and media tools return paths and counts, not file bytes, which is the same as on the Windows app.
 
 ## WM 6. Contracts
-```csharp
-// Shared/Mcp/WebMcpSettings.cs
-public sealed record WebMcpSettings(
-    bool Enabled = false,
-    IReadOnlySet<string>? Groups = null,   // null = all groups
-    bool ConfirmPaid = true,
-    bool ConfirmDestructive = true);
-
-public interface IWebMcpSettingsStore
-{
-    Task<WebMcpSettings> GetAsync(CancellationToken ct = default);
-    Task SaveAsync(WebMcpSettings settings, CancellationToken ct = default);
-}
-
-public enum WebMcpState { Unsupported, Off, Registered, Failed }
-
-public interface IWebMcpStatus
-{
-    WebMcpState State { get; }
-    int ToolCount { get; }
-    string? Error { get; }
-    event Action? Changed;
-}
-
-// Shared/Mcp/AgentToolBridgeService.cs
-public sealed record AgentToolInfo(string Name, string Description, string InputSchemaJson,
-    string Group, bool Paid, bool Destructive);
-
-public interface IAgentToolBridge
-{
-    IReadOnlyList<AgentToolInfo> List(WebMcpSettings settings);
-    Task<string> InvokeAsync(string name, string inputJson, CancellationToken ct = default);
-}
-```
-- `IHostCapabilities` gets `bool SupportsWebMcp { get; }`.
-- Each tool in `McpToolCatalog` gets a group name (it already has the paid and destructive flags).
-- The bridge's JavaScript module exposes `isSupported()`, `register(tools, dotnetRef)` and `unregisterAll()`.
+As built: [Contracts, WM 6](Contracts.md#wm-6-contracts) and [MC §6.4](Contracts.md#mc-64-mcp-settings).
 
 ## WM 7. Security and privacy
 - **Who can call the tools:** any agent running in the same browser profile that the browser gives WebMCP access to. This is wider than the Windows server's loopback-only access. The Settings note and the User Guide say so.
@@ -134,23 +102,19 @@ public interface IAgentToolBridge
 ## WM 8. File-by-file changes
 | File | New/Modified | Change |
 |---|---|---|
-| `S/Mcp/WebMcpSettings.cs` | New | Settings, store interface, no-op store, status interface (WM 6) |
-| `S/Mcp/AgentToolBridgeService.cs` | New | List and invoke catalog tools; groups; confirmation |
-| [S/Mcp/McpToolCatalog.cs](../AIStoryBuildersV2.Shared/Mcp/McpToolCatalog.cs) and partials | Modified | Group name per tool |
-| [S/Hosting/HostContracts.cs](../AIStoryBuildersV2.Shared/Hosting/HostContracts.cs) | Modified | `SupportsWebMcp` |
-| [S/Hosting/ServiceCollectionExtensions.cs](../AIStoryBuildersV2.Shared/Hosting/ServiceCollectionExtensions.cs) | Modified | Register bridge service, settings service, no-op store and status |
-| `S/Components/Settings/WebMcpSettingsPanel.razor` | New | Panel (WM 5.3) |
-| `S/Components/Mcp/AgentConfirmDialog.razor` | New | Confirmation dialog for paid and destructive tools |
-| [S/Pages/Settings.razor](../AIStoryBuildersV2.Shared/Pages/Settings.razor) | Modified | Show the panel when `Host.SupportsWebMcp` |
-| [S/Pages/Help.razor](../AIStoryBuildersV2.Shared/Pages/Help.razor) (in-app help) | Modified | "Connect an AI agent" for both apps |
-| `AIStoryBuildersV2.Web/wwwroot/js/webmcp-bridge.js` | New | Feature detection, register, unregister, execute forwarding |
-| `AIStoryBuildersV2.Web/Services/BrowserWebMcpHost.cs` | New | Status, registration, `[JSInvokable]` entry point |
-| `AIStoryBuildersV2.Web/Services/LocalStorageWebMcpSettingsStore.cs` | New | Settings store |
-| [AIStoryBuildersV2.Web/Services/BrowserHostCapabilities.cs](../AIStoryBuildersV2.Web/Services/BrowserHostCapabilities.cs) | Modified | `SupportsWebMcp => true` |
-| [AIStoryBuildersV2.Web/Program.cs](../AIStoryBuildersV2.Web/Program.cs) | Modified | Register host services; start the host after build |
-| [AIStoryBuildersV2/Services/MauiHostCapabilities.cs](../AIStoryBuildersV2/Services/MauiHostCapabilities.cs) | Modified | `SupportsWebMcp => false` |
-| `AIStoryBuildersV2.Tests/Mcp/WebMcpBridgeTests.cs` | New | WM 9 |
-| Docs and screenshots | Modified | WM 10 |
+| `S/Mcp/McpSettings.cs` | Modified | Tool groups, confirmations, `Unsupported`, `ToolCount`, `CheckAsync` |
+| `S/Mcp/AgentGate.cs`, `S/Mcp/AgentToolBridge.cs` | New | The user's limits; list and call tools |
+| `S/Mcp/McpToolCatalog*.cs` | Modified | A group per tool, the gate around every tool, browser downloads and file picking |
+| `S/Components/Settings/AgentSettingsPanel.razor` | New | Replaces `McpSettingsPanel.razor` |
+| `S/Components/Agents/*` | New | Confirmation and file dialogs |
+| `S/Layout/WorkspaceLayout.razor` | Modified | Agents can reach the window while a story is open |
+| `S/Stories/Storage/ZipStoryPersistence.cs` | Modified | `OpenForAgentAsync` |
+| `S/StoryGraph/StoryGraphCache.cs`, `S/Stories/AIStoryBuildersService.ReEmbed.cs` | Modified | Graph tools never answer from an old graph |
+| `S/Hosting/*`, `S/Pages/Settings.razor`, `S/wwwroot/app.css` | Modified | Capabilities, registration, panel, styles |
+| `AIStoryBuildersV2.Web/Services/BrowserWebMcpHost.cs`, `wwwroot/js/webmcp-bridge.js` | New | Host, settings store and bridge |
+| `AIStoryBuildersV2.Web/Program.cs`, `Services/BrowserHostCapabilities.cs`, `wwwroot/appsettings.json` | Modified | Registration, capability, empty trial tokens |
+| `AIStoryBuildersV2/Services/McpServerHost.cs`, `MauiMcpSettingsStore.cs`, `MauiHostCapabilities.cs` | Modified | Groups, check, taskbar flash |
+| `AIStoryBuildersV2.Tests/Mcp/AgentAccessTests.cs`, `ZipStoryPersistenceTests.cs` | New, modified | WM 9 |
 
 ## WM 9. Tests
 - **Same list:** the bridge lists exactly the catalog's tools, with the same names, schemas and flags.
@@ -200,14 +164,14 @@ All documentation must be updated, including screenshots, for **both** the Windo
 ## WM 12. Implementation tasks
 Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before ticking.
 
-- [ ] **WM-T1 Spike.** Confirm the current WebMCP API and which browsers support it; register a single `app_info` tool from the browser app and call it from an agent. *Done when:* the call works and WM 5.4 choices are written into Decisions.md.
-- [ ] **WM-T2 Shared bridge.** `AgentToolBridgeService`, tool groups in the catalog, settings and status contracts, no-op defaults. *Done when:* the Same list, Same result and Groups tests pass.
-- [ ] **WM-T3 Browser host.** `webmcp-bridge.js`, `BrowserWebMcpHost`, settings store, capability flags. *Done when:* every tool registers in a supporting browser, and the status is `Unsupported` elsewhere.
-- [ ] **WM-T4 Settings panel.** Switch, status, groups, safety options, test button, first-time hint. *Done when:* the switch registers and unregisters tools at once, and the panel shows only in the browser app.
-- [ ] **WM-T5 Confirmation.** `AgentConfirmDialog`, enforced in Shared. *Done when:* the Confirmation and Estimate id tests pass.
-- [ ] **WM-T6 Security.** Keys test over the bridge, logging rules, SecurityReview entry. *Done when:* tests pass and the entry is merged.
-- [ ] **WM-T7 Browser check.** The scripted manual check in WM 9 with simulated providers. *Done when:* it passes in a supporting browser; others noted as unsupported.
-- [ ] **WM-T8 Documentation and screenshots.** Everything in WM 10, for both the Windows app and the browser app. *Done when:* every listed doc is updated, every listed screenshot is retaken or added in both apps, and no doc says the browser version lacks agent access.
+- [ ] **WM-T1 Spike.** Confirm the current WebMCP API and which browsers support it; register a single `app_info` tool from the browser app and call it from an agent. *Done when:* the call works and WM 5.4 choices are written into Decisions.md. **Open:** the API was checked and all tools were called through it in Chrome 159 from a script. Nobody has called them from a real AI agent yet.
+- [x] **WM-T2 Shared bridge.** `AgentToolBridgeService`, tool groups in the catalog, settings and status contracts, no-op defaults. *Done when:* the Same list, Same result and Groups tests pass.
+- [x] **WM-T3 Browser host.** `webmcp-bridge.js`, `BrowserWebMcpHost`, settings store, capability flags. *Done when:* every tool registers in a supporting browser, and the status is `Unsupported` elsewhere.
+- [x] **WM-T4 Settings panel.** Switch, status, groups, safety options, test button, first-time hint. *Done when:* the switch registers and unregisters tools at once, and both apps show the same panel.
+- [x] **WM-T5 Confirmation.** `AgentConfirmDialog`, enforced in Shared. *Done when:* the Confirmation and Estimate id tests pass.
+- [x] **WM-T6 Security.** Keys test over the bridge, logging rules, SecurityReview entry. *Done when:* tests pass and the entry is merged.
+- [ ] **WM-T7 Browser check.** The scripted manual check in WM 9 with simulated providers. *Done when:* it passes in a supporting browser; others noted as unsupported. **Open:** passed in Chrome 159; not run in Edge.
+- [ ] **WM-T8 Documentation and screenshots.** Everything in WM 10, for both the Windows app and the browser app. *Done when:* every listed doc is updated, every listed screenshot is retaken or added in both apps, and no doc says the browser version lacks agent access. **Open:** the docs are done. Screenshots 59 and 64 were retaken and 65 to 69 added. `01` to `04` were checked and kept: the agent panel is below the part they show. 59, 64, 68 and 69 look the same in both apps, so there is one of each, from the browser app. The help video was not re-recorded: its Settings scene shows only the provider list.
 
 ## WM 13. Acceptance criteria
 | # | Criterion |
@@ -220,5 +184,5 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 | WA6 | Tool results match the Windows MCP server for the same story and input. |
 | WA7 | No result or log line contains an API key. |
 | WA8 | Changes made by an agent appear on the open page without reloading. |
-| WA9 | The Windows app's MCP server is unchanged and still passes its tests. |
+| WA9 | The Windows app's MCP server still passes its tests, and its Settings panel matches the browser app's. |
 | WA10 | All documentation and screenshots are updated for both the Windows app and the browser app. |

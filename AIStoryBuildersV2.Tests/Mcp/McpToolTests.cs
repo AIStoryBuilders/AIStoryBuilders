@@ -25,12 +25,15 @@ sealed class NoMedia : IMediaSettingsService
 }
 
 /// <summary>The MCP tools against the fixture story (Docs/Development-And-Testing.md, MC §10).</summary>
-public sealed class McpToolTests : IDisposable
+public sealed partial class McpToolTests : IDisposable
 {
     readonly ServiceFixture _f = new();
     readonly McpToolCatalog _catalog;
     readonly ServiceProvider _sp;
     readonly List<(string Title, StoryChangeKind Kind)> _changes = [];
+    // The other tests aren't about asking first (see AgentAccessTests.cs).
+    readonly MemoryMcpSettings _store = new() { Saved = new(true, ConfirmPaid: false, ConfirmDestructive: false) };
+    readonly FakePrompt _prompt = new();
     static string Title => FixtureFactory.Title;
 
     public McpToolTests()
@@ -48,6 +51,11 @@ public sealed class McpToolTests : IDisposable
         services.AddSingleton<TitleLocks>();
         services.AddSingleton(new EstimateLedger());
         services.AddSingleton<UiScope>();
+        services.AddSingleton<IMcpSettingsStore>(_store);
+        services.AddSingleton<McpSettingsService>();
+        services.AddSingleton<AgentGate>();
+        services.AddSingleton<AgentToolBridge>();
+        services.AddSingleton<IAgentPrompt>(_prompt);
         services.AddSingleton<McpToolCatalog>();
         _sp = services.BuildServiceProvider();
         _catalog = _sp.GetRequiredService<McpToolCatalog>();
@@ -354,17 +362,10 @@ public sealed class TitleLockTests
 
 public sealed class McpSettingsTests
 {
-    sealed class Memory : IMcpSettingsStore
-    {
-        public McpSettings Saved = new();
-        public Task<McpSettings> LoadAsync() => Task.FromResult(Saved);
-        public Task SaveAsync(McpSettings s) { Saved = s; return Task.CompletedTask; }
-    }
-
     [Fact]
     public async Task Off_by_default_and_the_port_is_checked()
     {
-        var service = new McpSettingsService(new Memory());
+        var service = new McpSettingsService(new MemoryMcpSettings());
         var s = await service.GetAsync();
         Assert.False(s.Enabled);
         Assert.Equal(47321, s.Port);

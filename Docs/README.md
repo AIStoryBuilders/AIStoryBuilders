@@ -21,7 +21,7 @@ On 2026-12-20 the twelve Markdown files that used to live here (four implementat
 
 [AGENTS.md](../AGENTS.md) holds the working rules for AI coding agents. Where AGENTS.md and these documents disagree, these documents win.
 
-The HTML files in this folder are visual summaries: [Story-Media-Plan-Infographic.html](Story-Media-Plan-Infographic.html), [Batch-Media-And-MCP-Plan-Infographic.html](Batch-Media-And-MCP-Plan-Infographic.html), [SecurityReview-Infographic.html](SecurityReview-Infographic.html) and [V5-Live-Test-Report.html](V5-Live-Test-Report.html).
+The HTML files in this folder are visual summaries: [Story-Media-Plan-Infographic.html](Story-Media-Plan-Infographic.html), [Batch-Media-And-MCP-Plan-Infographic.html](Batch-Media-And-MCP-Plan-Infographic.html), [WebMCP-Plan-Infographic.html](WebMCP-Plan-Infographic.html), [SecurityReview-Infographic.html](SecurityReview-Infographic.html) and [V5-Live-Test-Report.html](V5-Live-Test-Report.html).
 
 ## Parts and how to cite them
 
@@ -33,6 +33,7 @@ Each topic file is split into parts. A part keeps the section numbers of the doc
 | **LF** | Lexical fingerprint | `Lexical-Fingerprint-Plan.md` | T19a–T19f | LF1–LF16, LF Q25–Q30 |
 | **SM** | Story media (version 5.0) | `Story-Media-Plan.md` | T21a–T21x | SM1–SM25, SM Q1–Q8 |
 | **MC** | Create all media and the MCP server (version 5.1) | `Batch-Media-And-MCP-Plan.md` | B1–B5, M1–M9 | BM-D1–BM-D11, MC-D1–MC-D9, MC Q1–Q10 |
+| **WM** | WebMCP in the browser app, and the AI agents panel in both apps | [WebMCP-Plan.md](WebMCP-Plan.md) | WM-T1–WM-T8 | WM-D1–WM-D10 |
 | **V1F** | V1 file format | `V1-File-Format.md` | | |
 | **DE** | Development environment | `Dev-Environment.md` | | |
 | **TD** | Test data and expected results | `Test-Data.md` | | |
@@ -75,7 +76,7 @@ Links into other repositories assume the sibling checkout layout below. `<repos>
 | 4 | Product and package version | 5.0 | `AppRelease.Version` is 5.1; `.stybldmedia` still carries `05.00.00`; Store manifest is `5.0.0.0` (left open for the owner, V2 Q25) |
 | 5 | Fingerprint question numbers | LF said the parent plan got Q25–Q30 | The parent plan holds them as V2 Q26–Q31 |
 | 6 | Acceptance criterion 12 | WASM calls only the AI provider | Also the DataExchange gateway, media providers and the update check |
-| 7 | "No server" non-goals | No server of any kind | The Windows app's optional local MCP server (MC-D1–MC-D3) is the one exception |
+| 7 | "No server" non-goals | No server of any kind | The Windows app's optional local MCP server (MC-D1–MC-D3) is the one exception. The browser app uses WebMCP, which needs no server |
 | 8 | Fine-tuning leftovers | `Database` file, `DatabaseService`, `Utility.razor`, `.xls`, Excel cap | Removed (D23) |
 | 9 | Routes and menu | No `/help` | `/help` route and Help menu item (V2 Q18) |
 | 10 | Fonts | Inter and Newsreader bundled | Inter from Radzen; prose falls back to Georgia (V2 Q12) |

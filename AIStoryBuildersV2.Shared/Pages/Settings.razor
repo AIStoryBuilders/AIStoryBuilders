@@ -12,9 +12,9 @@
 {
     <MediaSettingsPanel />
 }
-@if (Host.SupportsMcpServer)
+@if (Host.SupportsMcpServer || Host.SupportsWebMcp)
 {
-    <McpSettingsPanel />
+    <AgentSettingsPanel />
 }
 <StorageUsagePanel />
 @if (IsDebug)

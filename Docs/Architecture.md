@@ -9,6 +9,7 @@ Each part keeps the section numbers of the plan it came from, prefixed with the 
 | [Lexical fingerprint](#lexical-fingerprint-lf) | LF |
 | [Story media](#story-media-sm) | SM |
 | [Create all media and the MCP server](#create-all-media-and-the-mcp-server-mc) | MC |
+| [WebMCP in the browser app](#webmcp-in-the-browser-app-wm) | WM |
 
 ---
 
@@ -1430,7 +1431,7 @@ Two features in one plan:
 
 | Non-goal | Why |
 |---|---|
-| MCP in the browser app | A web page can't open a listening socket; stories live inside the browser tab (decision BM-D7). |
+| An MCP server in the browser app | A web page can't open a listening socket. The browser app offers the same tools through WebMCP instead ([WM](#webmcp-in-the-browser-app-wm)). |
 | MCP access from other computers | Loopback only; no auth (MC-D2). |
 | Prices in money | Counts only, as today (SM22). |
 | A persistent job queue that survives closing the app | Re-running resumes through input hashes (SM17). |
@@ -1514,7 +1515,7 @@ flowchart LR
   end
   subgraph Win["Windows app only"]
     Host["McpServerHost: Kestrel + MCP SDK"]
-    Panel["McpSettingsPanel shown"]
+    Panel["AgentSettingsPanel shown"]
   end
   Client["MCP client on this PC"]
   ChapBtn --> Dlg
@@ -1572,7 +1573,7 @@ Nothing in scope to make and Missing only: the Create button reads **Make files 
 | `EstimateLedger` (Shared) | Issues `estimateId`s for paid tools; each is bound to the tool name and a hash of its arguments, used once, valid for 10 minutes. |
 | `UiScope` (Shared) | `UiScopeRegistrar`, rendered once in `MainLayout`, registers its injected `IServiceProvider` and its `ComponentBase.InvokeAsync` (the Blazor renderer's dispatcher, not MAUI `MainThread`). It unregisters in `Dispose`. Media tools run through it. Null when no window is open; if the scope is disposed mid-call (window reload), the tool returns "Window closed; call again". |
 | `McpSettingsService` (Shared) + `IMcpSettingsStore` (host) | `Enabled`, `Port`. Windows store: `Preferences` key `asb.mcp.settings`. |
-| `McpSettingsPanel.razor` (Shared) | Shown when `IHostCapabilities.SupportsMcpServer`. |
+| `AgentSettingsPanel.razor` (Shared) | Shown when `IHostCapabilities.SupportsMcpServer` or `SupportsWebMcp`. |
 
 ### MC 7. Flows
 #### MC 7.1 Create all media from a button
@@ -1704,3 +1705,41 @@ flowchart TD
 | No window open (app minimized to tray?) | The app has one window **(assumed)**; tools needing `UiScope` return a clear error. |
 | Port collides with another program | Port field; clear Failed state. |
 | Store (MSIX) build blocks listening | `runFullTrust` apps can listen on loopback **(assumed)**; verify in M3 with an MSIX build. |
+
+## WebMCP in the browser app (WM)
+
+### WM 5. Design
+
+Both apps serve one tool catalog. Only the last step differs: the Windows app answers HTTP on this computer, and the browser app registers the tools with the browser.
+
+```mermaid
+flowchart LR
+  A1["Agent on this computer"] -- "MCP over HTTP" --> H1["McpServerHost (Windows)"]
+  A2["Agent in this browser"] -- "WebMCP" --> J["webmcp-bridge.js"] --> H2["BrowserWebMcpHost"] --> B["AgentToolBridge"]
+  H1 --> G["AgentGate: on? group? ask the user"]
+  B --> G
+  G --> C["McpToolCatalog tools"] --> S["Story, knowledge base and media services"]
+  P["AgentSettingsPanel"] --> M["McpSettingsService"] --> G
+```
+
+| Piece | Where | Job |
+|---|---|---|
+| `McpToolCatalog` | Shared | The tools, each with a group and flags. Wraps every tool in the gate. |
+| `AgentGate` | Shared | Applies the user's settings and asks before spending or deleting |
+| `AgentToolBridge` | Shared | Lists and calls tools for a host without an MCP server |
+| `AgentSettingsPanel`, `DialogAgentPrompt` | Shared | The one Settings panel, and the questions |
+| `McpServerHost` | Windows | Serves the ticked groups; restarts only when the switch, port or groups change |
+| `BrowserWebMcpHost`, `webmcp-bridge.js` | Web | Registers and unregisters the tools and passes calls to .NET |
+
+A paid call: the first call returns an estimate and an id. The second call redeems the id, counts again, asks the user, and only then runs.
+
+### WM 7. Security and privacy
+
+| Threat | Control |
+|---|---|
+| An agent acts without the user knowing | Off by default. Spending and deleting ask first by default. Groups that are off can't be listed or called. |
+| A browser agent or extension the user didn't expect | The browser decides which agents reach a page. The panel and the User Guide say so. The tools go away with the tab. |
+| API keys leak | No tool returns one (MC-D7), and the same test covers the bridge. |
+| Another site calls the tools | They are registered without `exposedTo`, so only this origin's page offers them. |
+| Script injection | The bridge is a local file, with no `eval` and no remote code. |
+| Logs | Tool name, result and time only |

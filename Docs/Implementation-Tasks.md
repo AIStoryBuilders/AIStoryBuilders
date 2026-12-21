@@ -8,6 +8,7 @@ The task lists (§12), acceptance criteria (§13) and file-by-file change lists 
 | [Lexical fingerprint](#lexical-fingerprint-lf) | LF |
 | [Story media](#story-media-sm) | SM |
 | [Create all media and the MCP server](#create-all-media-and-the-mcp-server-mc) | MC |
+| [WebMCP in the browser app](#webmcp-in-the-browser-app-wm) | WM |
 
 ---
 
@@ -457,8 +458,12 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 | A4 | Only missing makes nothing that is current; Recreate all remakes everything in scope; a failure never removes a file that existed. |
 | A5 | A1–A4 hold in the browser app. |
 | A6 | With the setting on, the Windows app serves MCP on `127.0.0.1:<port>/mcp`; with it off, nothing listens. |
-| A7 | The browser app shows no MCP setting. |
+| A7 | The browser app shows no MCP server setting (no address or port). Since WM it has its own AI agents panel. |
 | A8 | Every feature in [MC §6.5](Contracts.md#mc-65-mcp-tools) works through MCP; paid tools need a fresh estimate id. |
 | A9 | No MCP result or log line contains an API key. |
 | A10 | Requests with a foreign Origin or Host are refused. |
 | A11 | Changes made through MCP appear in the open app without reopening the story. |
+
+## WebMCP in the browser app (WM)
+
+The files, tasks and acceptance criteria are in [WebMCP-Plan.md](WebMCP-Plan.md#wm-8-file-by-file-changes) (WM 8, WM 12 and WM 13), ticked there. Two checks still need a person: Edge, and a real AI agent in a browser.

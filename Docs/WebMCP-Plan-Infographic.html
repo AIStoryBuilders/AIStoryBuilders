@@ -62,9 +62,9 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
 <section><div class="in">
   <div class="head"><h2>Two apps, one tool catalog</h2><p class="m">Both apps run the same tools from Shared. Only how agents reach them is different.</p></div>
   <div class="tw"><table>
-    <thead><tr><th></th><th>Windows app (today)</th><th>Browser app (this plan)</th></tr></thead>
+    <thead><tr><th></th><th>Windows app</th><th>Browser app</th></tr></thead>
     <tbody>
-      <tr><td>How agents connect</td><td>MCP server on <code>127.0.0.1:&lt;port&gt;/mcp</code></td><td>WebMCP: <code>navigator.modelContext</code> in the page</td></tr>
+      <tr><td>How agents connect</td><td>MCP server on <code>127.0.0.1:&lt;port&gt;/mcp</code></td><td>WebMCP: <code>document.modelContext</code> in the page</td></tr>
       <tr><td>Server needed</td><td class="y">Yes, built into the app</td><td class="y">None</td></tr>
       <tr><td>Who can call the tools</td><td>MCP clients on this computer (Claude Code, VS Code, …)</td><td>Agents running in the same browser (built-in assistant or a bridge extension)</td></tr>
       <tr><td>Tools</td><td>109, from <code>McpToolCatalog</code></td><td>The same 109, same names, schemas and results</td></tr>
@@ -143,8 +143,8 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
   <div class="g3">
     <div class="c hl"><h3>Shared</h3><ul>
       <li><code>AgentToolBridgeService</code>, new</li>
-      <li><code>WebMcpSettings</code>, store and status, new</li>
-      <li><code>WebMcpSettingsPanel.razor</code>, new</li>
+      <li><code>McpSettings</code> and status, shared by both apps</li>
+      <li><code>AgentSettingsPanel.razor</code>, one panel for both apps</li>
       <li><code>AgentConfirmDialog.razor</code>, new</li>
       <li>Group name for each tool in <code>McpToolCatalog</code></li>
       <li><code>SupportsWebMcp</code> in host contracts</li>
@@ -153,19 +153,19 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
     <div class="c hl"><h3>Browser app</h3><ul>
       <li><code>wwwroot/js/webmcp-bridge.js</code>, new</li>
       <li><code>BrowserWebMcpHost</code>, new</li>
-      <li><code>LocalStorageWebMcpSettingsStore</code>, new</li>
+      <li><code>LocalStorageMcpSettingsStore</code>, new</li>
       <li><code>SupportsWebMcp =&gt; true</code></li>
       <li>Registered in <code>Program.cs</code></li>
     </ul></div>
     <div class="c w"><h3>Windows app</h3><ul>
       <li><code>SupportsWebMcp =&gt; false</code></li>
-      <li>The MCP server is unchanged and still passes its tests</li>
+      <li>The MCP server still passes its tests, and its panel matches</li>
     </ul></div>
   </div>
 </div></section>
 
 <section><div class="in">
-  <div class="head"><h2>All documentation and screenshots, for both apps</h2><p class="m">Every doc today says the browser version has no agent access. That changes everywhere. Where the two apps look different, the guide shows both screens, labeled <b>Windows app</b> and <b>Browser app</b>.</p></div>
+  <div class="head"><h2>All documentation and screenshots, for both apps</h2><p class="m">Every doc now covers both apps. Where the two apps look different, the guide shows both screens, labeled <b>Windows app</b> and <b>Browser app</b>.</p></div>
   <div class="g2">
     <div class="c w"><h3>Documents to update</h3><ul>
       <li><b>User-Guide.md:</b> "Connect an AI agent" in two parts, MCP server (Windows) and WebMCP (browser)</li>
@@ -229,7 +229,7 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
       <tr><td>WA6</td><td>Results match the Windows MCP server for the same story and input.</td></tr>
       <tr><td>WA7</td><td>No result or log line contains an API key.</td></tr>
       <tr><td>WA8</td><td>Changes made by an agent appear on the open page without a reload.</td></tr>
-      <tr><td>WA9</td><td>The Windows MCP server is unchanged and still passes its tests.</td></tr>
+      <tr><td>WA9</td><td>The Windows MCP server still passes its tests, and its Settings panel matches.</td></tr>
       <tr><td>WA10</td><td>All documentation and screenshots are updated for both apps.</td></tr>
     </tbody>
   </table></div>

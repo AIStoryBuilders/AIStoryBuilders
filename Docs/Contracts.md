@@ -8,6 +8,7 @@ Types, interfaces, settings, prompts, UI strings and provider requests that code
 | [Lexical fingerprint](#lexical-fingerprint-lf) | LF |
 | [Story media](#story-media-sm) | SM |
 | [Create all media and the MCP server](#create-all-media-and-the-mcp-server-mc) | MC |
+| [WebMCP in the browser app](#webmcp-in-the-browser-app-wm) | WM |
 
 ---
 
@@ -984,8 +985,13 @@ public Task CreateAllAsync(string title, MediaScope scope);
 
 #### MC 6.4 MCP settings
 
+Both apps use these. "Mcp" in the names covers WebMCP too (WM-D1).
+
 ```csharp
-public sealed record McpSettings(bool Enabled = false, int Port = 47321);
+[Flags] public enum AgentToolGroups { None, Read = 1, Edit = 2, AiWriting = 4, Media = 8, Knowledge = 16, Settings = 32, Files = 64, Delete = 128, All = 255 }
+
+public sealed record McpSettings(bool Enabled = false, int Port = 47321, AgentToolGroups Groups = AgentToolGroups.All,
+    bool ConfirmPaid = true, bool ConfirmDestructive = true);   // ToJson / FromJson; missing fields get the defaults
 
 public interface IMcpSettingsStore { Task<McpSettings> LoadAsync(); Task SaveAsync(McpSettings s); }
 
@@ -993,24 +999,30 @@ public sealed class McpSettingsService   // singleton in Shared
 {
     Task<McpSettings> GetAsync();
     Task SaveAsync(McpSettings s);       // Port 1024–65535, else ArgumentOutOfRangeException
+    Task ReloadAsync();                  // another tab saved
     event Action? Changed;
 }
 
 public interface IMcpServerStatus        // host implements; Shared panel reads it
 {
-    McpServerState State { get; }        // Off, Starting, Running, Failed
-    string? Url { get; }                 // "http://127.0.0.1:47321/mcp"
+    McpServerState State { get; }        // Off, Starting, Running, Failed, Unsupported (browser only)
+    string? Url { get; }                 // "http://127.0.0.1:47321/mcp"; null in the browser
     string? Error { get; }               // "Port 47321 is in use."
+    int ToolCount { get; }
+    Task<string?> CheckAsync();          // null when an agent would get an answer, otherwise what is wrong
     event Action? Changed;
 }
 
 // IHostCapabilities gains:
-bool SupportsMcpServer { get; }           // Windows: true. Browser: false.
+bool SupportsMcpServer { get; }          // Windows: true. Browser: false.
+bool SupportsWebMcp { get; }             // Windows: false. Browser: true.
+void RequestAttention();                 // Windows: flashes the taskbar button. Browser: nothing.
 ```
 
 | Key | Store | Type | Default |
 |---|---|---|---|
-| `asb.mcp.settings` | Windows `Preferences` | JSON of `McpSettings` | `{ "Enabled": false, "Port": 47321 }` |
+| `asb.mcp.settings` | Windows `Preferences` | JSON of `McpSettings` | off, every group, both confirmations on |
+| `asb2:agents` | Browser `localStorage` | JSON of `McpSettings` (`Port` unused) | the same |
 
 #### MC 6.5 MCP tools
 
@@ -1103,11 +1115,53 @@ public enum StoryChangeKind { Story, Chapters, Sections, Characters, Locations, 
 | Chapter button | Create all media |
 | Story button | Create all media for story |
 | Dialog title | Create all media for Chapter {n} / for the complete story |
-| Settings panel title | MCP server |
-| Switch | Let AI agents on this computer use AI StoryBuilders |
+| Settings panel title | AI agents on this computer / AI agents in this browser |
+| Switch | Let AI agents on this computer / in this browser use AI StoryBuilders |
 | Port label | Port |
-| Running | Running at {url}. Agents can read and change your stories and spend on your API keys. |
+| Running | Ready: {n} tools available to agents on this computer. Address: {url} |
 | Failed | Couldn't start: {error} |
 | Copy button | Copy client settings |
 | Tool error, no window | Open the AI StoryBuilders window first. |
 | Tool error, job running | Something is already being created. Call media_status, or media_cancel. |
+
+## WebMCP in the browser app (WM)
+
+### WM 6. Contracts
+
+Settings and status are shared with the MCP server: [MC §6.4](#mc-64-mcp-settings).
+
+```csharp
+// The user's limits, applied by McpToolCatalog around every tool, so neither host can go around them.
+public sealed class AgentGate            // singleton in Shared
+{
+    Task<string?> CheckAsync(...);       // access on? group on? delete confirmed? null = go ahead
+    Task<string?> ConfirmPaidAsync(...); // after the estimate id is redeemed, before the run
+}
+
+public enum AgentAnswer { No, Yes, TimedOut }
+
+public interface IAgentPrompt            // scoped; DialogAgentPrompt shows the dialogs
+{
+    Task<AgentAnswer> ConfirmAsync(AgentQuestion question);
+    Task<AgentFile?> PickFileAsync(string tool, IReadOnlyList<string> extensions, long maxBytes);
+}
+
+public sealed class AgentToolBridge      // singleton in Shared; used by hosts without an MCP server
+{
+    Task<IReadOnlyList<AgentToolInfo>> ListAsync();       // only the groups that are on
+    Task<string> InvokeAsync(string name, string? json);  // the same JSON the MCP server returns
+}
+
+// IStoryPersistence gains:
+Task<bool> OpenForAgentAsync(string title);   // browser: unpacks a story beside the open one and keeps both
+```
+
+| `js/webmcp-bridge.js` | Does |
+|---|---|
+| `isSupported()` | True when a known WebMCP API is present |
+| `useTrialTokens(tokens)` | Adds origin trial tokens from `WebMcp` in `appsettings.json` (both empty in the repo) |
+| `register(tools, dotnetRef)` | Replaces the registered tools, all or nothing; returns an error or null |
+| `unregisterAll()` | Aborts the registration signal |
+| `check(expected)` | Lists the tools and runs `app_info` as an agent would; returns what is wrong or null |
+
+In the browser app, export tools download the file and return `"{name} (in the browser's downloads)"`. Import tools take no `path`: the user chooses the file.

@@ -22,7 +22,7 @@ public sealed partial class McpToolCatalog
         {
             await Task.CompletedTask;
             var job = _ui.Services?.GetService(typeof(MediaJobService)) as MediaJobService;
-            return new { app = "AI StoryBuilders", version = AppRelease.Version, windowOpen = _ui.IsOpen, creatingMedia = job?.Current is not null, exportsFolder = ExportsFolder };
+            return new { app = "AI StoryBuilders", version = AppRelease.Version, windowOpen = _ui.IsOpen, creatingMedia = job?.Current is not null, exportsFolder = _host.IsBrowser ? null : ExportsFolder };
         }));
 
         Read(list, "settings_summary", "Which AI provider and model are set, whether a key is set, and which media features are on. Never shows keys.", () => Run("settings_summary", async () =>

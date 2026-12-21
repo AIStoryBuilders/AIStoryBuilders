@@ -109,7 +109,8 @@ These are **not** findings and are **not** counted in the totals or the remediat
 | E-6 | Story text, KB pages and reference images are sent to the configured providers | The product's purpose, disclosed in Settings. |
 | E-7 | `AddBlazorWebViewDeveloperTools()`, the `Fake` chat and media providers and the localhost DataExchange URLs | Compiled only in `DEBUG` builds (`MauiProgram.cs:35-38, 62-68, 78-81`). |
 | E-8 | **The MCP server has no authentication.** Any program on the same computer, including another signed-in Windows user, can call it while it is on. | Owner's decision MC-D2. Mitigated by off-by-default (MC-D3), loopback-only binding and the Host/Origin guard. Reconsider if the app is used on shared machines: an optional bearer token is listed under Long-term. |
-| E-9 | **Paid MCP tools need only an estimate id, not a person's approval, and have no spend cap.** `chat_apply` applies Story Chat proposals without a click in the app. | Owner's decision MC-D4: the MCP caller is the user's own agent, and its client's tool-approval prompt is the human gate. The estimate id is single-use, bound to the arguments and refused if counts rose (`EstimateLedger.cs`). |
+| E-9 | **Paid agent tools have no spend cap, and a user can turn off the question that comes before them.** Since the WebMCP work, the app asks before paid and deleting calls by default (WM-D2). `chat_apply` applies Story Chat proposals without a click in the app. | Owner's decision MC-D4: the MCP caller is the user's own agent, and its client's tool-approval prompt is the human gate. The estimate id is single-use, bound to the arguments and refused if counts rose (`EstimateLedger.cs`). |
+| E-10 | **In the browser app, any agent the browser lets use the page can call the tools while they are on** (WebMCP), including one in an extension. | Off by default. The tools exist only while the tab is open. Groups and confirmations are enforced in Shared (`AgentGate.cs`), not in JavaScript. Import tools take no paths there, so SEC-012 doesn't apply. Keys are never returned. Not yet covered by a full review. |
 
 ---
 
@@ -173,10 +174,10 @@ flowchart LR
 | Data store | Holds | Protection |
 |---|---|---|
 | Windows `SecureStorage` (`asb.llm.apiKey`, `asb.media.key.{provider}`) | Chat and media keys | DPAPI, per Windows user |
-| Windows Preferences (`asb.llm.*`, `asb.mcp.settings`) | Provider, model, endpoint, verified models, MCP switch and port | Plaintext, per Windows user; no secrets |
+| Windows Preferences (`asb.llm.*`, `asb.mcp.settings`) | Provider, model, endpoint, verified models, AI agent switch, port, tool groups and confirmations | Plaintext, per Windows user; no secrets |
 | `Documents\AIStoryBuilders` | V1-format stories, the library CSV, the log | NTFS rights of the user; shared with V1 |
 | `Documents\AIStoryBuildersMedia`, `AIStoryBuildersExports` | Media files; MCP exports and delete backups | NTFS rights of the user |
-| Browser `localStorage` (`asb2:settings`, `asb2:media-settings`, `asb2:log`, story zips) | **Keys in plaintext**, stories, log | Same-origin policy only (SEC-003) |
+| Browser `localStorage` (`asb2:settings`, `asb2:media-settings`, `asb2:agents`, `asb2:log`, story zips) | **Keys in plaintext**, stories, log | Same-origin policy only (SEC-003) |
 | Browser OPFS (`media/{Title}`) | Media files | Same-origin policy |
 
 ### Authentication and authorization flow

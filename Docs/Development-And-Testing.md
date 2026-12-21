@@ -155,7 +155,7 @@ $env:ASB_LIVE_PROVIDER = 'Anthropic'; $env:ASB_LIVE_KEY = '<api-key>'; $env:ASB_
 | MAUI settings | Preferences `asb.llm.*` and SecureStorage `asb.llm.apiKey` | Settings → Clear key |
 | WASM | `localStorage` keys `asb2:*` for the dev origin | DevTools → Application → Storage → Clear site data |
 | Media | `Documents\AIStoryBuildersMedia\{Title}` (desktop), OPFS `media/{Title}` (browser) | Delete the story, or clear site data in the browser |
-| MCP settings | Preferences `asb.mcp.settings` | Settings → MCP server |
+| AI agent settings | Windows: Preferences `asb.mcp.settings`. Browser: `localStorage` `asb2:agents`. | Settings → AI agents |
 | MCP and media exports | `Documents\AIStoryBuildersExports` | Delete the files |
 
 ---
@@ -580,3 +580,27 @@ Run all of them with `dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Test
 | Keys | Seed fake keys; call every tool; no result or log line contains them | Integration |
 | Refresh | Edit a section through MCP while the workspace shows it; the editor shows the new text | Manual |
 | Lock | Two concurrent `update_section` calls on one story run one after the other; a call waiting over 30 s gets "Story busy"; `update_section` during `media_create_all` is not blocked | Unit |
+
+### WM 9. Test plan: WebMCP and the shared agent limits
+| Area | Test | Kind |
+|---|---|---|
+| Same list, same result | `AgentToolBridge` lists the catalog's tools with the same schemas and flags, and returns the same JSON as the MCP path | Unit (`AgentAccessTests`) |
+| Groups | A group that is off is not listed, and is refused through the bridge and the MCP path | Unit |
+| Confirmation | No window, declined, timed out and allowed, for a delete; declined and allowed for a paid call; an estimate never asks | Unit |
+| Settings | Settings saved by version 5.1 get the safe defaults | Unit (`McpSettingsJsonTests`) |
+| Side-by-side stories | An agent's story opens beside the open one; a late save keeps every file; a newer copy from another tab never replaces the open story | Unit (`ZipStoryPersistenceTests`) |
+| Browser | Below | Scripted browser |
+
+**Browser check.** Test a published Release build, because trimming can break the tools in ways a Debug build doesn't show. Use a separate Chrome profile started with `--enable-features=WebMCPTesting` (or the flag `chrome://flags/#enable-webmcp-testing`), and the `Fake` provider of a Debug build for the paid call, so nothing is charged. In the page, `document.modelContext.getTools()` lists the tools and `document.modelContext.executeTool(tool, input)` calls one.
+
+| Checked on 21 December 2026 with Chrome 159 | Result |
+|---|---|
+| Release build: 109 tools listed; **Check from this page** works; still on after a reload | Pass |
+| Read, edit, knowledge base and graph tools on a story that isn't open | Pass |
+| An edit to the open story shows without a reload | Pass |
+| Delete declined, then allowed; export, delete with backup, and import of the exported file | Pass |
+| Debug build with the `Fake` provider: a paid call allowed; an unanswered question closes after 120 s | Pass |
+| Unticking Delete leaves 97 tools; switching off leaves 0 | Pass |
+| Chrome without the flag shows the unsupported message | Pass |
+| Windows app: panel, check, groups, paid call declined, live refresh, delete allowed | Pass |
+| Edge, and a real AI agent in a browser | Not done; needs a person with a WebMCP agent |

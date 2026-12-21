@@ -919,5 +919,27 @@ From [Architecture.md (MC)](Architecture.md#create-all-media-and-the-mcp-server-
 
 If the device can't encode video the dialog shows "This device can't encode video…" and Create stays disabled. The progress bar shows "Step n of m: {stage}". The result toast is titled "Media ready".
 
-**Settings → MCP server** (`McpSettingsPanel`, Windows only): a switch "Let AI agents on this computer use AI StoryBuilders", a Port field (1024–65535, default 47321), **Save**, and **Copy client settings** while running. Status lines: "Running at {url}. Agents can read and change your stories and spend on your API keys." / "Starting…" / "Couldn't start: {error}". Changes the agent makes reload the open workspace tab and the Library; a deleted open story returns to the Library with the toast "{title} was deleted by an AI agent."
+**Settings → AI agents** (`AgentSettingsPanel`, both apps): see [§21](#21-ai-agents-both-apps). Changes the agent makes reload the open workspace tab and the Library; a deleted open story returns to the Library with the toast "{title} was deleted by an AI agent."
 
+## 21. AI agents (both apps)
+
+One panel, `AgentSettingsPanel`, last on the Settings page. `{where}` is "on this computer" in the Windows app and "in this browser" in the browser app. There is no Save button: every change is saved and applied at once.
+
+| Part | Windows app (MCP server) | Browser app (WebMCP) |
+|---|---|---|
+| Title | AI agents on this computer | AI agents in this browser |
+| Switch, off by default | Let AI agents on this computer use AI StoryBuilders | Let AI agents in this browser use AI StoryBuilders |
+| Status: ready | "Ready: {n} tools available to agents on this computer. Address: {url}" | "Ready: {n} tools available to agents in this browser." |
+| Status: off | "Off. Agents can't see or use any tools." | The same, plus "This browser supports WebMCP." |
+| Status: failed | "Couldn't start: {error}" | "Couldn't register tools: {error}" |
+| Status: unsupported | — | "This browser doesn't support WebMCP yet. See which browsers do and how to turn it on." (links to Help) |
+| What agents may do | Read stories, Edit stories, AI writing, Media, Knowledge base, Settings, Import and export, Delete. All ticked by default. | The same |
+| Safety | "Ask me before anything that costs money", "Ask me before anything that deletes". Both ticked by default. | The same |
+| Port | 1024–65535, default 47321 | — |
+| Buttons | **Check from this app**; **Copy client settings** while running | **Check from this page** |
+
+Unticking "Ask me before anything that deletes" while **Delete** is ticked asks "Agents will be able to delete stories, chapters and media without asking you. Turn this off?" (**Turn off** / **Keep asking**).
+
+**Confirmation** (`AgentConfirmDialog`): titled "An AI agent wants to spend money" or "An AI agent wants to delete". It shows the tool, the story and other short arguments, and the estimate. Buttons: **Don't allow**, and **Allow** or **Delete**. Closing it means no. After 2 minutes it closes and the agent gets "The user didn't answer in time. Ask them, then call again." A no returns "The user declined." The Windows app flashes its taskbar button when another window is in front.
+
+**Choose a file** (`AgentFileDialog`, browser app only): titled "An AI agent wants to open a file". Import tools use it because a web page has no file paths. It checks the extension and size, and closes after 2 minutes.

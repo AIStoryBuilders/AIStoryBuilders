@@ -141,6 +141,17 @@ if both edit the same story at once, the last save wins. V2 never reads or chang
 `AIStoryBuildersSettings.config` or `ModelCache\`; that file may still hold a V1 API key in plain text.
 V1 ignores V2's `KnowledgeBase\` folder and `LexicalFingerprint.json`, but carries both through its own Export and Import.
 
+### AI agents
+
+Both apps let an AI agent use every feature. It is off until you turn it on in **Settings**, and the app asks before an
+agent spends money or deletes anything.
+
+- **Windows app:** a local MCP server for agents on this computer.
+- **Browser app:** WebMCP, for agents in the same browser. It needs a browser that supports WebMCP and no server. To join
+  a browser's origin trial, set the public trial tokens under `WebMcp` in the published `appsettings.json`.
+
+See [Connect an AI agent](Docs/User-Guide.md#14-connect-an-ai-agent).
+
 ### Browser storage
 
 - Browser storage is small (often about 5 MB per site). When it is full, the workspace shows a banner, your

@@ -64,6 +64,7 @@ dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj
 | Never put API keys, passwords, real hostnames or personal data in code, tests, logs, docs or commits. The one exception: code may hold public, user-clicked links and public AI-provider endpoints (for example `LexicalFingerprintDefaults.ToolUrl`), never docs. | §9, LF15 |
 | Use Radzen.Blazor components (pinned at `[12.1.9]`), Material icon names and the `--asb-*` tokens in `Shared/wwwroot/app.css` | DESIGN.md |
 | MCP tools live in `Shared/Mcp` as `AIFunction`s. Only the Windows project references `ModelContextProtocol.AspNetCore` and ASP.NET Core; Shared and the browser app never do. No MCP tool reads or returns an API key, and paid tools go through `EstimateLedger`. | MC-D5, MC-D7, MC-D4 |
+| The browser app offers the same tools through WebMCP ([plan](Docs/WebMCP-Plan.md)). Agent access is off by default in both apps. Give every new tool a group. Groups and confirmations are enforced in Shared (`AgentGate`), never in a host or in JavaScript. All WebMCP API code stays in `webmcp-bridge.js`. | WM-D1–WM-D4 |
 | Register shared services in `Shared/Hosting/ServiceCollectionExtensions.cs`, and host services in `MauiProgram.cs` or `AIStoryBuildersV2.Web/Program.cs` | §5.3 |
 
 ## Reference code (read-only, outside this repo)

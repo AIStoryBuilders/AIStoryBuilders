@@ -10,6 +10,9 @@ public sealed class StoryGraphEntry
 
     /// <summary>True when <see cref="Current"/> no longer matches the story files and must be rebuilt.</summary>
     public bool IsDirty { get; set; } = true;
+
+    /// <summary>True when the story changed since Graph/graph.json was written, so that file must not be loaded.</summary>
+    public bool FileIsStale { get; set; }
 }
 
 /// <summary>
@@ -24,7 +27,11 @@ public sealed class StoryGraphCache
 
     public bool TryGet(string title, out StoryGraphEntry entry) => _entries.TryGetValue(title, out entry!);
 
-    public void MarkDirty(string title) => Get(title).IsDirty = true;
+    public void MarkDirty(string title)
+    {
+        var entry = Get(title);
+        entry.IsDirty = entry.FileIsStale = true;
+    }
 
     public void Remove(string title) => _entries.TryRemove(title, out _);
 

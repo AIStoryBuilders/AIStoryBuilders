@@ -28,7 +28,7 @@ public sealed partial class McpToolCatalog
     Task<JsonElement> Graph(string tool, string title, Func<IGraphQueryService, object> query) => Run(tool, async () =>
     {
         var story = await FindAsync(title);
-        await _svc.EnsureGraphExistsAsync(story.Title);
+        await _svc.EnsureFreshGraphAsync(story.Title);
         using var _ = StoryGraphContext.Use(story.Title);
         return query(Get<IGraphQueryService>());
     });
@@ -58,7 +58,7 @@ public sealed partial class McpToolCatalog
             KbFolder("kb_delete_folder", title, KbFolderEditKind.Delete, path, null), destructive: true);
     }
 
-    async Task<KnowledgeBaseTools> KbOf(Story story) => new(await Get<IStoryKnowledgeBaseProvider>().OpenAsync(story.Title));
+    async Task<KnowledgeBaseTools> KbOf(Story story) => new(await OpenKbAsync(story.Title));
 
     Task<JsonElement> Kb(string tool, string title, Func<KnowledgeBaseTools, CancellationToken, Task<string>> read) => Run(tool, async () =>
     {

@@ -27,6 +27,10 @@ public sealed class ZipStoryPersistence : IStoryPersistence
     readonly Dictionary<string, StoryState> _states = new(StringComparer.OrdinalIgnoreCase);
     string? _openTitle;
 
+    /// <summary>Stories agents use. Their MEMFS copies are kept (browser storage holds about 5 MB, so they stay small).</summary>
+    readonly HashSet<string> _agentTitles = new(StringComparer.OrdinalIgnoreCase);
+    readonly SemaphoreSlim _agentLock = new(1, 1);
+
     sealed class StoryState
     {
         public bool Dirty;
@@ -79,18 +83,44 @@ public sealed class ZipStoryPersistence : IStoryPersistence
         if (_openTitle is { } previous && !StoryTitle.SameTitle(previous, title))
         {
             await FlushAsync(previous, ct);
-            if (Directory.Exists(Folder(previous))) Directory.Delete(Folder(previous), recursive: true);
+            if (!_agentTitles.Contains(previous) && Directory.Exists(Folder(previous))) Directory.Delete(Folder(previous), recursive: true);
             _openTitle = null;
         }
 
         var state = State(title);
-        if (!(IsDirty(title) && Directory.Exists(Folder(title))))
+        if (!(Directory.Exists(Folder(title)) && (IsDirty(title) || (_agentTitles.Contains(title) && await IsCurrentAsync(title)))))
         {
             await ExtractAsync(title);
         }
 
         state.LoadedSavedAt = (await _library.ListAsync(ct)).FirstOrDefault(e => StoryTitle.SameTitle(e.Title, title))?.SavedAt;
         _openTitle = title;
+    }
+
+    /// <summary>Whether the MEMFS copy matches what is stored: no other tab saved the story since.</summary>
+    async Task<bool> IsCurrentAsync(string title)
+    {
+        var savedAt = (await _library.ListAsync()).FirstOrDefault(e => StoryTitle.SameTitle(e.Title, title))?.SavedAt;
+        var state = State(title);
+        return savedAt is not null && (savedAt == state.LoadedSavedAt || savedAt == state.LastOwnSavedAt);
+    }
+
+    public async Task<bool> OpenForAgentAsync(string title, CancellationToken ct = default)
+    {
+        await _agentLock.WaitAsync(ct);
+        try
+        {
+            _agentTitles.Add(title);
+            var exists = Directory.Exists(Folder(title));
+            if (exists && (IsDirty(title) || await IsCurrentAsync(title))) return false;
+            // The page shows this copy and its own banner asks which one to keep; an agent mustn't decide that.
+            if (exists && _openTitle is not null && StoryTitle.SameTitle(_openTitle, title))
+                throw new InvalidOperationException($"\"{title}\" was changed in another browser tab. Ask the user to open it again first.");
+            await ExtractAsync(title);
+            State(title).LoadedSavedAt = (await _library.ListAsync(ct)).FirstOrDefault(e => StoryTitle.SameTitle(e.Title, title))?.SavedAt;
+            return true;
+        }
+        finally { _agentLock.Release(); }
     }
 
     async Task ExtractAsync(string title)
@@ -234,6 +264,7 @@ public sealed class ZipStoryPersistence : IStoryPersistence
             if (_states.Remove(title, out var state)) state.Debounce?.Cancel();
         }
         await _store.RemoveAsync(StoryStorageConstants.ZipKey(title));
+        _agentTitles.Remove(title);
         if (_openTitle is not null && StoryTitle.SameTitle(_openTitle, title)) _openTitle = null;
     }
 

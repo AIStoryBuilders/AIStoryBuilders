@@ -550,3 +550,13 @@ h3.asb-ws-sec { font-size: 18px; font-weight: 700; margin: 0 0 16px; color: var(
 body:has(.asb-mp) .rz-notification { top: 176px !important; }
 @media (max-width: 900px) { body:has(.asb-mp) .rz-notification { top: 216px !important; } }
 .asb-app .rz-notification-item .rz-notification-message, .asb-app .rz-notification-item .rz-notification-title, .asb-app .rz-notification-item p { color: var(--asb-ink); font-size: 13.5px; line-height: 1.45; }
+
+/* AI agents: the Settings panel and the questions agents raise */
+.asb-agent-switch, .asb-agent-opt { display: flex; align-items: center; gap: 8px; }
+.asb-agent-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px 16px; }
+.asb-agent-opt label { font-size: 13px; color: var(--asb-ink); }
+.asb-agent-opt .asb-note { margin-left: 4px; }
+.asb-agent-tool { margin: 0 0 12px; }
+.asb-agent-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 14px; font-size: 13px; max-height: 240px; overflow-y: auto; }
+.asb-agent-facts dt { color: var(--asb-muted); }
+.asb-agent-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
