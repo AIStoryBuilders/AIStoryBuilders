@@ -17,7 +17,7 @@ public sealed record MediaScope(IReadOnlyList<(int Chapter, int Sequence)>? Sect
 /// sheets, images, speech and clips.</param>
 /// <param name="Style">null: the story's active style. A job never changes the active style.</param>
 public sealed record MediaJobRequest(string Title, MediaJobKind Kind, MediaScope Scope, VideoMode Mode = VideoMode.NarratedStills,
-                                     bool Recreate = false, IReadOnlyList<SheetKey>? Sheets = null, ImageStyle? Style = null);
+                                     bool Recreate = false, IReadOnlyList<SheetKey>? Sheets = null, ImageStyle? Style = null, bool Motion = true);
 
 /// <summary>What a job would make. Images and characters are exact; clip seconds are an upper bound (SM22).</summary>
 public sealed record MediaEstimate(int Sections, int SheetsToGuess, int VoicesToGuess, int SheetImages, int ParagraphImages, int SpeechCharacters,

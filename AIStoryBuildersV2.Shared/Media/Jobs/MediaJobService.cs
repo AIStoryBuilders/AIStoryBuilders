@@ -25,7 +25,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         int sheetGuesses = 0, voiceGuesses = 0, sheetImages = 0, images = 0, characters = 0, clips = 0, current = 0;
         var all = request.Kind == MediaJobKind.Everything;
         var speech = request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video or MediaJobKind.Everything ? await clients.GetSpeechAsync() : null;
-        var motion = all ? await clients.GetMotionAsync() : null;
+        var motion = all && request.Motion ? await clients.GetMotionAsync() : null;
         var imageMade = new HashSet<(int, int)>();
 
         if (request.Kind != MediaJobKind.Audiobook && await clients.GetImageAsync() is { } image)
@@ -273,7 +273,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 if (request.Kind != MediaJobKind.Sheets && sections.Count == 0) return Result("There is no text to work from.");
 
                 var speech = request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video or MediaJobKind.Everything ? await owner.Clients.GetSpeechAsync() : null;
-                var motion = request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips } || all ? await owner.Clients.GetMotionAsync() : null;
+                var motion = request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips } || (all && request.Motion) ? await owner.Clients.GetMotionAsync() : null;
                 _motion = all ? motion is not null : request.Mode == VideoMode.MotionClips && motion is not null;
                 if (all) _phases = 1 + (speech is null ? 0 : 1) + (motion is null ? 0 : 1) + 1;
 

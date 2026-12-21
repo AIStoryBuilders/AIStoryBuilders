@@ -139,6 +139,17 @@ public sealed class CreateAllMediaTests : IDisposable
     }
 
     [Fact]
+    public async Task Motion_turned_off_makes_no_clips_even_with_a_motion_key()
+    {
+        var request = All() with { Motion = false };
+        Assert.Equal(0, (await _jobs.EstimateAsync(request)).MotionClips);
+        var result = await _jobs.RunAsync(request);
+        Assert.True(result.Completed, result.StoppedReason);
+        Assert.Empty(_media.MotionCalls);
+        Assert.DoesNotContain((await Index()).Outputs, o => o.FileName.Contains("motion"));
+    }
+
+    [Fact]
     public async Task No_video_encoder_refuses_before_anything_is_paid()
     {
         _renderer.Support = new(false, false, false, false);

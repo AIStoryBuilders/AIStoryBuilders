@@ -20,6 +20,15 @@
     </RadzenRadioButtonList>
 </div>
 
+@if (can.Motion)
+{
+    <div class="asb-field">
+        <RadzenSwitch Value="motion" ValueChanged="@((bool v) => ChangeAsync(() => motion = v))" Name="mcMotion" />
+        <RadzenLabel Text="Make motion clips" Component="mcMotion" Style="margin-left:8px" />
+        <p class="asb-note">Off: the video uses still images, which costs much less.</p>
+    </div>
+}
+
 @if (cannotEncode is not null)
 {
     <div class="kgb-callout da" role="alert"><span class="mi" aria-hidden="true">error</span><div>@cannotEncode</div></div>
@@ -64,12 +73,13 @@ else
 
     ImageStyle style;
     bool recreate;
+    bool motion = true;
     MediaEstimate? estimate;
     MediaCapabilities can = new(false, false, false);
     string? cannotEncode;
     int counting;
 
-    MediaJobRequest Request => new(Title, MediaJobKind.Everything, Scope, Recreate: recreate, Style: style);
+    MediaJobRequest Request => new(Title, MediaJobKind.Everything, Scope, Recreate: recreate, Style: style, Motion: motion);
 
     protected override async Task OnInitializedAsync()
     {

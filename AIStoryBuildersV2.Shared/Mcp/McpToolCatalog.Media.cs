@@ -122,12 +122,12 @@ public sealed partial class McpToolCatalog
 
         Paid(list, "media_create_all", "Creates all media for a chapter or the whole story in one style: reference sheets, images, narration, motion clips (with a motion key), an audiobook per chapter and a video. Returns at once; call media_status until it ends.",
             ([Description(TitleHelp)] string title, [Description(StyleHelp)] string style, [Description("Leave out for the whole story")] int? chapter = null,
-             [Description("false: only what is missing. true: make everything again")] bool recreate = false, [Description(EstimateHelp)] string? estimateId = null) =>
+             [Description("false: only what is missing. true: make everything again")] bool recreate = false, [Description("false: the video uses still images, no motion clips")] bool motion = true, [Description(EstimateHelp)] string? estimateId = null) =>
             Run("media_create_all", async () =>
             {
                 if (string.IsNullOrWhiteSpace(style)) throw new McpToolException("Give a style: " + StyleHelp + ".");
-                var request = await MediaRequestAsync(title, MediaJobKind.Everything, chapter, style, recreate, null);
-                return await StartMediaAsync("media_create_all", request, new { title = request.Title, chapter, style = ParseStyle(style).ToString(), recreate }, estimateId);
+                var request = await MediaRequestAsync(title, MediaJobKind.Everything, chapter, style, recreate, null) with { Motion = motion };
+                return await StartMediaAsync("media_create_all", request, new { title = request.Title, chapter, style = ParseStyle(style).ToString(), recreate, motion }, estimateId);
             }));
 
         Write(list, "media_cancel", "Stops the media job that is running. Everything finished so far is kept.", () => Run("media_cancel", async () =>
@@ -176,7 +176,8 @@ public sealed partial class McpToolCatalog
             "motion" or "motionclips" => VideoMode.MotionClips,
             _ => throw new McpToolException("mode is stills or motion."),
         };
-        return new(story.Title, kind, scope, videoMode, recreate, null, string.IsNullOrWhiteSpace(style) ? null : ParseStyle(style));
+        return new(story.Title, kind, scope, videoMode, recreate, null, string.IsNullOrWhiteSpace(style) ? null : ParseStyle(style),
+            Motion: kind != MediaJobKind.Everything || !string.Equals(mode, "stills", StringComparison.OrdinalIgnoreCase));
     }
 
     static MediaJobKind ParseKind(string kind) => (kind ?? "").Trim().ToLowerInvariant() switch
