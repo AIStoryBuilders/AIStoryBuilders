@@ -49,7 +49,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                     var make = work.NeedsPrompt(s) || work.SheetsFor(s).Any(missingSheet.Contains)
                                || MediaWork.ShouldMake(work.Entry(s)?.Images.GetValueOrDefault(work.Style), work.ImageHash(s, prompt, image), RecreatesImages(request));
                     if (make) { images++; imageMade.Add((s.ChapterNumber, s.Sequence)); } else current++;
-                    if (request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips } && (make || work.Entry(s)?.Clips.GetValueOrDefault(work.Style)?.AssetId is null)) clips++;
+                    if (request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips }) clips += ClipsToMake(work, s, make);
                 }
             }
         }
@@ -75,11 +75,19 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         if (all && sections.Count > 0)
         {
             if (motion is not null)
-                clips = sections.Count(s => Recreates(request) || imageMade.Contains((s.ChapterNumber, s.Sequence)) || work.Entry(s)?.Clips.GetValueOrDefault(work.Style)?.AssetId is null);
+                clips = sections.Sum(s => ClipsToMake(work, s, Recreates(request) || imageMade.Contains((s.ChapterNumber, s.Sequence))));
             audiobooks = speech is null ? 0 : sections.Select(s => s.ChapterNumber).Distinct().Count();
             videos = 1;
         }
         return new(sections.Count, sheetGuesses, voiceGuesses, sheetImages, images, characters, clips, clips * MediaConstants.MaxClipSeconds, current, audiobooks, videos);
+    }
+
+    /// <summary>How many of a section's clip parts would be made: all of them when its picture or speech changes, else the missing ones.</summary>
+    static int ClipsToMake(MediaWork work, MediaWork.Section s, bool all)
+    {
+        var entry = work.Entry(s);
+        var parts = RenderPlanBuilder.ClipParts(s.Text, entry?.Speech?.Seconds).Count;
+        return all ? parts : Enumerable.Range(0, parts).Count(p => entry?.ClipPart(work.Style, p)?.AssetId is null);
     }
 
     // Running
@@ -432,19 +440,22 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         {
             await RefreshAsync();
             var (work, style) = (_work, _work.Style);
-            var todo = new List<(ParagraphMedia Entry, MediaFile Image, int Seconds, string Hash)>();
+            var todo = new List<(ParagraphMedia Entry, MediaFile Image, int Part, int Parts, int Seconds, string Hash)>();
             foreach (var s in sections)
             {
                 if (work.Entry(s) is not { } entry || entry.Images.GetValueOrDefault(style)?.File is not { } image) continue;
-                var seconds = RenderPlanBuilder.ClipSeconds(s.Text, entry.Speech?.Seconds);
-                var hash = MediaWork.ClipHash(client, image.Id, seconds, entry.Prompt?.Text ?? "");
-                if (MediaWork.ShouldMake(entry.Clips.GetValueOrDefault(style), hash, Recreates(request))) todo.Add((entry, image, seconds, hash));
+                var lengths = RenderPlanBuilder.ClipParts(s.Text, entry.Speech?.Seconds);
+                for (var part = 0; part < lengths.Count; part++)
+                {
+                    var hash = MediaWork.ClipHash(client, image.Id, lengths[part], entry.Prompt?.Text ?? "", part, lengths.Count);
+                    if (MediaWork.ShouldMake(entry.ClipPart(style, part), hash, Recreates(request))) todo.Add((entry, image, part, lengths.Count, lengths[part], hash));
+                }
             }
             await EachAsync("Animating", todo, 1, async c =>
             {
-                var outcome = await client.AnimateAsync(new(await ReadAsync(c.Image), MediaWork.MotionPrompt(c.Entry.Prompt?.Text ?? "", style), c.Seconds), ct);
-                return await KeepAsync(outcome, MediaIndex.Owners.Clip(c.Entry.Key, style), c.Hash, c.Seconds,
-                    i => i.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key) is { } e ? SlotOf(e.Clips, style) : new());
+                var outcome = await client.AnimateAsync(new(await ReadAsync(c.Image), MediaWork.MotionPrompt(c.Entry.Prompt?.Text ?? "", style, c.Part, c.Parts), c.Seconds), ct);
+                return await KeepAsync(outcome, MediaIndex.Owners.Clip(c.Entry.Key, style, c.Part), c.Hash, c.Seconds,
+                    i => i.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key) is { } e ? e.ClipSlot(style, c.Part) : new());
             });
             if (_refused + _failed > 0) _notes.Add("Sections without a clip use their still image.");
         }
@@ -530,6 +541,15 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 urls.Add(url);
                 return url;
             }
+            // Only the parts the section's current length asks for, in order; a part that wasn't made is skipped.
+            async Task<List<string>?> ClipUrls(ParagraphMedia? e, MediaWork.Section s)
+            {
+                if (e is null) return null;
+                var list = new List<string>();
+                for (var part = 0; part < RenderPlanBuilder.ClipParts(s.Text, e.Speech?.Seconds).Count; part++)
+                    if (await Url(e.ClipPart(_work.Style, part)) is { } url) list.Add(url);
+                return list.Count > 0 ? list : null;
+            }
             var output = MediaFile.New(MediaFolder.Outputs, container);
             try
             {
@@ -539,7 +559,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                     var e = _work.Entry(s);
                     var video = kind == MediaOutputKind.Video;
                     rows.Add(new(s.ChapterNumber, $"Chapter {s.ChapterNumber}", s.Text, video ? await Url(e?.Images.GetValueOrDefault(_work.Style)) : null,
-                        video && _motion ? await Url(e?.Clips.GetValueOrDefault(_work.Style)) : null, await Url(e?.Speech), e?.Speech?.Seconds));
+                        video && _motion ? await ClipUrls(e, s) : null, await Url(e?.Speech), e?.Speech?.Seconds));
                 }
                 var plan = kind == MediaOutputKind.Video ? RenderPlanBuilder.Video(rows, container) : RenderPlanBuilder.Audiobook(rows, container);
                 var stage = kind == MediaOutputKind.Video ? "Putting the video together" : "Putting the audiobook together";

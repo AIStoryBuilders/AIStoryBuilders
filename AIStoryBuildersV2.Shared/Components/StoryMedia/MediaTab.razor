@@ -54,7 +54,7 @@
                 {
                     <div class="asb-mt-modes" role="group" aria-label="Video type">
                         <button type="button" class="@(mode == VideoMode.NarratedStills ? "on" : "")" aria-pressed="@(mode == VideoMode.NarratedStills ? "true" : "false")" @onclick="@(() => mode = VideoMode.NarratedStills)"><b>Narrated stills</b>Each image moves slowly while its narration plays.</button>
-                        <button type="button" class="@(mode == VideoMode.MotionClips ? "on" : "")" aria-pressed="@(mode == VideoMode.MotionClips ? "true" : "false")" @onclick="@(() => mode = VideoMode.MotionClips)"><b>AI motion clips</b>A short animated clip for each section. Costs much more.</button>
+                        <button type="button" class="@(mode == VideoMode.MotionClips ? "on" : "")" aria-pressed="@(mode == VideoMode.MotionClips ? "true" : "false")" @onclick="@(() => mode = VideoMode.MotionClips)"><b>AI motion clips</b>Animated clips for each section, enough to cover its narration. Costs much more.</button>
                     </div>
                 }
                 @if (cannotEncode is not null)

@@ -30,4 +30,7 @@ public static class MediaConstants
     public const int MaxRetryAfterSeconds = 60;
     public const int MinClipSeconds = 3;
     public const int MaxClipSeconds = 10;
+
+    /// <summary>A long section gets several clips one after another, up to this many, instead of holding one clip's last frame.</summary>
+    public const int MaxClipParts = 6;
 }

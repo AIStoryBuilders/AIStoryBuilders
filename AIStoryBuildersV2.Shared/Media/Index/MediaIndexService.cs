@@ -106,6 +106,9 @@ public sealed class MediaIndexService : IDisposable
         {
             Swap(lost.Images, to.Images, style);
             Swap(lost.Clips, to.Clips, style);
+            var (a, b) = (lost.MoreClips.GetValueOrDefault(style), to.MoreClips.GetValueOrDefault(style));
+            if (b is { Count: > 0 }) lost.MoreClips[style] = b; else lost.MoreClips.Remove(style);
+            if (a is { Count: > 0 }) to.MoreClips[style] = a; else to.MoreClips.Remove(style);
         }
         if (lost.Prompt is not null) (to.Prompt, lost.Prompt) = (lost.Prompt, to.Prompt);
         if (to.Speech?.AssetId is null && lost.Speech is not null) (to.Speech, lost.Speech) = (lost.Speech, null);
@@ -267,6 +270,8 @@ public sealed class MediaIndexService : IDisposable
             ["speech", _] => entry.Speech = new(),
             ["image", _, var s] when Enum.TryParse<ImageStyle>(s, out var style) => entry.Images[style] = new(),
             ["clip", _, var s] when Enum.TryParse<ImageStyle>(s, out var style) => entry.Clips[style] = new(),
+            ["clip", _, var s, var n] when Enum.TryParse<ImageStyle>(s, out var style) && int.TryParse(n, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var part) && part is > 0 and <= MediaConstants.MaxClipParts
+                => entry.ClipSlot(style, part),
             _ => null,
         };
     }

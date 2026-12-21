@@ -71,6 +71,8 @@ public sealed class MediaIndex
         {
             foreach (var (style, slot) in p.Images) yield return (Owners.Image(p.Key, style), slot);
             foreach (var (style, slot) in p.Clips) yield return (Owners.Clip(p.Key, style), slot);
+            foreach (var (style, slots) in p.MoreClips)
+                for (var i = 0; i < slots.Count; i++) yield return (Owners.Clip(p.Key, style, i + 1), slots[i]);
             if (p.Speech is { } speech) yield return (Owners.Speech(p.Key), speech);
         }
     }
@@ -81,7 +83,9 @@ public sealed class MediaIndex
         static string Join(params string?[] parts) => JsonSerializer.Serialize(parts, MediaJson.Compact);
         public static string Sheet(SheetKey k, ImageStyle style) => Join("sheet", k.Kind.ToString(), k.Name, k.Timeline ?? "", style.ToString());
         public static string Image(string key, ImageStyle style) => Join("image", key, style.ToString());
-        public static string Clip(string key, ImageStyle style) => Join("clip", key, style.ToString());
+        /// <param name="part">0 is the first clip; later parts of a long section are 1, 2, …</param>
+        public static string Clip(string key, ImageStyle style, int part = 0) =>
+            part == 0 ? Join("clip", key, style.ToString()) : Join("clip", key, style.ToString(), part.ToString(System.Globalization.CultureInfo.InvariantCulture));
         public static string Speech(string key) => Join("speech", key);
     }
 }
@@ -157,7 +161,23 @@ public sealed class ParagraphMedia
     public MediaSlot? Speech { get; set; }
     public Dictionary<ImageStyle, MediaSlot> Clips { get; set; } = [];
 
-    [JsonIgnore] public bool HasMedia => Images.Values.Concat(Clips.Values).Any(s => s.AssetId is not null) || Speech?.AssetId is not null;
+    /// <summary>The second and later clips of a section longer than one clip can be. The first stays in <see cref="Clips"/>.</summary>
+    public Dictionary<ImageStyle, List<MediaSlot>> MoreClips { get; set; } = [];
+
+    /// <summary>The slot for one part of a style's clips; null when it was never made.</summary>
+    public MediaSlot? ClipPart(ImageStyle style, int part) => part == 0 ? Clips.GetValueOrDefault(style)
+        : MoreClips.GetValueOrDefault(style) is { } more && part - 1 < more.Count ? more[part - 1] : null;
+
+    /// <summary>The slot for one part, made when missing.</summary>
+    public MediaSlot ClipSlot(ImageStyle style, int part)
+    {
+        if (part == 0) return Clips.TryGetValue(style, out var first) ? first : Clips[style] = new();
+        if (!MoreClips.TryGetValue(style, out var more)) MoreClips[style] = more = [];
+        while (more.Count < part) more.Add(new());
+        return more[part - 1];
+    }
+
+    [JsonIgnore] public bool HasMedia => Images.Values.Concat(Clips.Values).Concat(MoreClips.Values.SelectMany(m => m)).Any(s => s.AssetId is not null) || Speech?.AssetId is not null;
     [JsonIgnore] public bool HasAnything => HasMedia || Prompt is { Origin: MediaOrigin.User } || Script is { Edited: true };
     [JsonIgnore] public bool TextChanged => Prompt is { } p && p.TextHash != TextHash;
 }

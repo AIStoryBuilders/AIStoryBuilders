@@ -96,11 +96,14 @@ public sealed class MediaWork
     /// Without these limits a real model cut to a second shot, and coloured in a black and white sketch halfway. The wording isn't
     /// part of <see cref="ClipHash"/>, so changing it doesn't make anyone pay for their clips again.
     /// </summary>
-    public static string MotionPrompt(string prompt, ImageStyle style) =>
+    public static string MotionPrompt(string prompt, ImageStyle style, int part = 0, int parts = 1) =>
         "Animate this exact picture as one continuous shot: no cuts, no new camera angle. The camera stays almost still. Gentle, natural movement of what is already in the picture. "
         + "Every frame keeps the picture's drawing style, colours, people, faces and clothes."
         + (style == ImageStyle.Sketch ? " It is a black and white pencil drawing from the first frame to the last, in shades of grey only, with no colour at any time." : "")
-        + (prompt.Trim() is { Length: > 0 } p ? " The scene: " + p : "") + " No dialogue, no music, no text.";
+        + (prompt.Trim() is { Length: > 0 } p ? " The scene: " + p : "")
+        + (parts > 1 ? $" This is part {part + 1} of {parts} of the same scene, played one after another: "
+            + (part == 0 ? "show its beginning." : part == parts - 1 ? "show how it ends." : "carry the action on from the part before, with different movement.") : "")
+        + " No dialogue, no music, no text.";
 
     public static string SheetHash(IImageClient client, MediaSheet sheet, ImageStyle style) =>
         MediaHash.Of("sheet", client.Signature, style.ToString(), sheet.Kind.ToString(), sheet.Name, sheet.Description);
@@ -166,8 +169,11 @@ public sealed class MediaWork
     public static string SpeechHash(ISpeechClient client, List<(VoiceChoice Voice, string Text)> parts) =>
         MediaHash.Of(["speech", client.Signature, .. parts.SelectMany(p => new[] { p.Voice.VoiceId, MediaHash.Normalize(p.Text) })]);
 
-    public static string ClipHash(IMotionClient client, string imageId, int seconds, string prompt) =>
-        MediaHash.Of("clip", client.Signature, imageId, seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), prompt);
+    /// <param name="part">Part 0 keeps the original hash, so a short section's clip isn't made again.</param>
+    public static string ClipHash(IMotionClient client, string imageId, int seconds, string prompt, int part = 0, int parts = 1) => part == 0 && parts == 1
+        ? MediaHash.Of("clip", client.Signature, imageId, seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), prompt)
+        : MediaHash.Of("clip", client.Signature, imageId, seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), prompt,
+            $"{part.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{parts.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
 
     /// <summary>false for something declined with the same inputs: asking again would only be declined, and maybe charged, again.</summary>
     public static bool ShouldMake(MediaSlot? slot, string hash, bool recreate) =>

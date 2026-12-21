@@ -56,7 +56,7 @@ export async function render(plan, net, id) {
             const end = time + item.seconds;
             if (video) {
                 const picture = item.imageUrl ? await bitmap(item.imageUrl) : null;
-                const clip = item.clipUrl ? await openClip(item.clipUrl) : null;
+                const clip = item.clipUrls?.length ? await openClips(item.clipUrls) : null;
                 try {
                     for (; frame / plan.fps < end - 1e-6; frame++) {
                         const at = frame / plan.fps - time;
@@ -117,6 +117,31 @@ async function sound(url, seconds) {
     return context.startRendering();
 }
 
+// Plays a section's clips one after another, fading from each clip's last frame into the next. After the last one it keeps showing it.
+async function openClips(urls) {
+    const opened = [];
+    for (const url of urls) { const c = await openClip(url); if (c) opened.push(c); }
+    if (opened.length === 0) return null;
+    let index = 0, start = 0, fadeFrom = null, fadeStart = 0;
+    return {
+        async at(t) {
+            let f = await opened[index].at(t - start);
+            while (f.ended && index < opened.length - 1 && t - start >= f.endTime + 1e-6) {
+                fadeFrom?.close();
+                fadeFrom = f.canvas ? await createImageBitmap(f.canvas) : null;
+                fadeStart = t;
+                start = t;
+                index++;
+                f = await opened[index].at(0);
+            }
+            const fade = fadeFrom && t - fadeStart < FADE ? { image: fadeFrom, alpha: 1 - (t - fadeStart) / FADE } : null;
+            const last = index === opened.length - 1;
+            return { canvas: f.canvas, ended: f.ended && last, endTime: start + f.endTime, fade };
+        },
+        async close() { fadeFrom?.close(); for (const c of opened) await c.close(); }
+    };
+}
+
 // Steps through a clip's frames in order. After the last one it keeps showing it.
 async function openClip(url) {
     const input = new MB.Input({ source: new MB.BlobSource(await get(url)), formats: MB.ALL_FORMATS });
@@ -141,7 +166,13 @@ async function draw(ctx, plan, item, picture, clip, at) {
         if (f.canvas) {
             // Longer narration holds the last frame, with the same slow zoom as a still.
             const rest = f.ended ? Math.max(0, at - f.endTime) / Math.max(1, item.seconds) : 0;
-            return cover(ctx, f.canvas, w, h, 1 + ZOOM * rest);
+            cover(ctx, f.canvas, w, h, 1 + ZOOM * rest);
+            if (f.fade) {
+                ctx.globalAlpha = f.fade.alpha;
+                cover(ctx, f.fade.image, w, h, 1);
+                ctx.globalAlpha = 1;
+            }
+            return;
         }
     }
     if (picture) return cover(ctx, picture, w, h, 1 + ZOOM * (item.zoomIn ? part : 1 - part));

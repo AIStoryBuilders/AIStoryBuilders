@@ -834,7 +834,7 @@ Moved to [File-Formats.md](File-Formats.md) (SM [SM §6.7](File-Formats.md#sm-67
 
 ```csharp
 public sealed record RenderPlan(int Width, int Height, int Fps, string Container, bool AudioOnly, IReadOnlyList<RenderItem> Items);
-public sealed record RenderItem(string? ImageUrl, string? ClipUrl, double ClipSeconds, string? AudioUrl, double Seconds, bool ZoomIn, string? Card);
+public sealed record RenderItem(string? ImageUrl, IReadOnlyList<string>? ClipUrls, string? AudioUrl, double Seconds, bool ZoomIn, string? Card);
 public sealed record RenderSupport(bool H264, bool Aac, bool Vp9, bool Opus);
 public sealed record RenderResult(double Seconds);
 
@@ -963,7 +963,7 @@ For `Everything`, `Mode` is ignored: MotionClips when `GetMotionAsync()` is not 
 
 `Run.ExecuteAsync` asks the renderer for both `VideoContainer` and `AudioContainer` (BM-D10). `FilesAsync` and `FileAsync` take an explicit `MediaOutputKind` instead of branching on `request.Kind`. `MediaOutput` gains `string? Group` (for example `everything:c2:Cartoon`), used by BM-D11 to find earlier outputs.
 
-**Clips depend on speech.** The clip hash includes the clip's seconds, which come from the speech length (`RenderPlanBuilder.ClipSeconds(text, speech.Seconds)`, [MediaJobService.cs:404-405](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L404)). So clips are made after speech, and new speech makes clips stale. The estimate counts a clip for every section whose speech will be made, plus sections whose clip is not current, and uses `MaxClipSeconds` as the upper bound.
+**Clips depend on speech.** The clip hash includes each clip's seconds, which come from the speech length (`RenderPlanBuilder.ClipParts(text, speech.Seconds)`). A section longer than `MaxClipSeconds` is split into up to `MaxClipParts` equal clips, each animated from the section's image with a "part n of N" prompt, played back to back with a short crossfade; only the last clip's final frame is held. So clips are made after speech, and new speech makes clips stale. The estimate counts every clip part for each section whose speech will be made, plus parts that are not current, and uses `MaxClipSeconds` per part as the upper bound.
 
 `MediaUi.CreateAllAsync` doesn't use the `IsFree` early return: with nothing to make it still offers **Make files only**.
 

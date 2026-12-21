@@ -956,7 +956,8 @@ One per story, UTF-8 without BOM, camelCase, indented. Unknown properties are ke
       "images": { "sketch": { "assetId": "77aa…", "ext": "jpg", "inputHash": "c0de…" } },
       "script": { "textHash": "9d2e…", "edited": false, "speakers": { "1": "Freya" } },
       "speech": { "assetId": "51ab…", "ext": "wav", "inputHash": "77f0…", "seconds": 11.4 },
-      "clips": {}
+      "clips": {},
+      "moreClips": {}
     }
   ],
   "outputs": [
@@ -970,6 +971,7 @@ One per story, UTF-8 without BOM, camelCase, indented. Unknown properties are ke
 |---|---|
 | `activeStyle`, `images` keys | `sketch` (shown as "Storyboard"), `cartoon`, `realistic` |
 | `origin` | `user`, `guessed` |
+| `clips`, `moreClips` | Motion clips by style. A section longer than `MaxClipSeconds` gets up to `MaxClipParts` equal clips played in order: the first in `clips`, the rest as a list in `moreClips` (owner name `["clip", key, style, part]`). Missing `moreClips` reads as empty. |
 | `lastError` (optional, next to any asset) | `{ "state": "refused" or "failed", "inputHash", "error" }`, with a short `DescribeError` text. A failed attempt **never** replaces `assetId`; success removes `lastError`. |
 | `kind` (sheet) | `character`, `location`, `timeline` |
 | `revision` | +1 on each save. A save that finds a different stored revision reloads the index, applies the same change again and saves (two browser tabs). In the browser this runs under a Web Lock, as `BrowserStoryIndexLock` does. |

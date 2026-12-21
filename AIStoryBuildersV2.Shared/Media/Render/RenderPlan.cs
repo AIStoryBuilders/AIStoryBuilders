@@ -7,7 +7,8 @@ public sealed record RenderPlan(int Width, int Height, int Fps, string Container
 }
 
 /// <param name="Card">Text shown on a plain background when there is no picture.</param>
-public sealed record RenderItem(string? ImageUrl, string? ClipUrl, string? AudioUrl, double Seconds, bool ZoomIn, string? Card);
+/// <param name="ClipUrls">Motion clips played one after another; the last one's final frame holds if they end early.</param>
+public sealed record RenderItem(string? ImageUrl, IReadOnlyList<string>? ClipUrls, string? AudioUrl, double Seconds, bool ZoomIn, string? Card);
 
 public sealed record RenderSupport(bool H264, bool Aac, bool Vp9, bool Opus)
 {
@@ -24,7 +25,7 @@ public interface IMediaRenderer
 }
 
 /// <summary>One section on its way into a file.</summary>
-public sealed record RenderSection(int Chapter, string ChapterTitle, string Text, string? ImageUrl, string? ClipUrl, string? AudioUrl, double? AudioSeconds);
+public sealed record RenderSection(int Chapter, string ChapterTitle, string Text, string? ImageUrl, IReadOnlyList<string>? ClipUrls, string? AudioUrl, double? AudioSeconds);
 
 /// <summary>Turns sections into a timeline (Docs/Architecture.md, SM §5.7).</summary>
 public static class RenderPlanBuilder
@@ -36,9 +37,17 @@ public static class RenderPlanBuilder
         ? s + PauseAfterSpeech
         : Math.Clamp(text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length / WordsPerSecond, MinSilent, MaxSilent);
 
-    /// <summary>A motion clip is as long as its section, inside the provider's limits.</summary>
-    public static int ClipSeconds(string text, double? speech) =>
-        (int)Math.Clamp(Math.Ceiling(SecondsFor(text, speech)), MediaConstants.MinClipSeconds, MediaConstants.MaxClipSeconds);
+    /// <summary>
+    /// The lengths of a section's motion clips, played one after another. A section longer than one clip can be gets
+    /// several shorter, equal clips, so the picture keeps moving instead of freezing on the last frame.
+    /// </summary>
+    public static IReadOnlyList<int> ClipParts(string text, double? speech)
+    {
+        var total = SecondsFor(text, speech);
+        var count = (int)Math.Clamp(Math.Ceiling(total / MediaConstants.MaxClipSeconds), 1, MediaConstants.MaxClipParts);
+        var each = (int)Math.Clamp(Math.Ceiling(total / count), MediaConstants.MinClipSeconds, MediaConstants.MaxClipSeconds);
+        return [.. Enumerable.Repeat(each, count)];
+    }
 
     public static RenderPlan Video(IReadOnlyList<RenderSection> sections, string container)
     {
@@ -57,7 +66,7 @@ public static class RenderPlanBuilder
             chapter = s.Chapter;
             // A section without a picture keeps the one before it, within its chapter.
             picture = s.ImageUrl ?? picture;
-            items.Add(new(picture, s.ClipUrl, s.AudioUrl, SecondsFor(s.Text, s.AudioSeconds), zoomIn, picture is null ? s.ChapterTitle : null));
+            items.Add(new(picture, s.ClipUrls is { Count: > 0 } clips ? clips : null, s.AudioUrl, SecondsFor(s.Text, s.AudioSeconds), zoomIn, picture is null ? s.ChapterTitle : null));
             zoomIn = !zoomIn;
         }
         return new(1920, 1080, 30, container, false, items);

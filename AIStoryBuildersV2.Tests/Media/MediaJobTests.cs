@@ -365,7 +365,7 @@ public sealed class MediaJobTests : IDisposable
         Assert.Equal((3, 30), (estimate.MotionClips, estimate.MotionSecondsMax));
         var result = await _jobs.RunAsync(Video(VideoMode.MotionClips, 1));
         Assert.True(result.Completed, result.StoppedReason);
-        Assert.Equal(1, _renderer.Plans[0].Items.Count(i => i.ClipUrl is null));
+        Assert.Equal(1, _renderer.Plans[0].Items.Count(i => i.ClipUrls is null));
         Assert.All(_renderer.Plans[0].Items, i => Assert.NotNull(i.ImageUrl));
         Assert.All(_media.MotionCalls, c => Assert.InRange(c.Seconds, 3, 10));
         await _jobs.RunAsync(Video(VideoMode.MotionClips, 1));
