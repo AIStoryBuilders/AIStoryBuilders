@@ -171,6 +171,8 @@ public sealed class MediaOutput
     public double Seconds { get; set; }
     public long Bytes { get; set; }
     public DateTimeOffset CreatedUtc { get; set; }
+    /// <summary>Set by Create all media, for example "everything:c2:Cartoon:audio". A newer file in the same group replaces an older one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Group { get; set; }
     [JsonIgnore] public MediaFile File => new(MediaFolder.Outputs, Id, Ext);
 }
 

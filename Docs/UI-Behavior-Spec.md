@@ -892,3 +892,27 @@ Name dialog inline errors **(KGB)**: "Names can't contain '/' or '\\'.", "The na
 | 23 | V1's Import Story toast is always Info | Success or Error, depending on whether a story was added **(new)** |
 | 24 | The Story Workspace artboard puts Chat before Knowledgebase | The owner's order: Knowledgebase, then Chat as the last tab (§9.4, Plan Q19) |
 | 25 | The Story Workspace artboard's Details tab has no Writing voice section | Added below the button row (plan D33, [Lexical-Fingerprint-Plan.md](Lexical-Fingerprint-Plan.md) LF2): heading, muted explainer, subcard, buttons, all from existing classes. The artboard is not changed. **(new)** |
+
+## 20. Create all media and the MCP server (version 5.1)
+
+From [Batch-Media-And-MCP-Plan.md](Batch-Media-And-MCP-Plan.md).
+
+| Control | Where | Shown when | Does |
+|---|---|---|---|
+| **Create all media** (`auto_awesome_motion`, Secondary, small) | Chapter header tools, after **Save** | An images key is set and the chapter has sections | Opens `CreateAllMediaDialog` for that chapter. Disabled while any job runs. |
+| **Create all media for story** | Media tab, top of the **Create** panel | An images key is set | Opens `CreateAllMediaDialog` for the whole story. Disabled while any job runs or the story has no chapters. |
+
+`CreateAllMediaDialog` (560px): title "Create all media for Chapter {n}" or "Create all media for the complete story".
+
+| Field | Control | Default |
+|---|---|---|
+| Style | Storyboard / Cartoon / Realistic segmented choice | The story's active style |
+| What to make | Radios: **Only missing media**, **Recreate all media** | Only missing |
+| Counts | Sheets, images, speech characters, motion clips (with max seconds), up to date; "Also: one audiobook per chapter and one video." Counted again after each change. | — |
+| Warnings | Recreate all: "This makes every item again and you may be charged for all of it." Motion clips: "AI motion clips cost much more." No speech: "The video will be silent; no audiobook." | — |
+| Buttons | Cancel; **Create** (Primary), which reads **Make files only** when nothing is paid for | — |
+
+If the device can't encode video the dialog shows "This device can't encode video…" and Create stays disabled. The progress bar shows "Step n of m: {stage}". The result toast is titled "Media ready".
+
+**Settings → MCP server** (`McpSettingsPanel`, Windows only): a switch "Let AI agents on this computer use AI StoryBuilders", a Port field (1024–65535, default 47321), **Save**, and **Copy client settings** while running. Status lines: "Running at {url}. Agents can read and change your stories and spend on your API keys." / "Starting…" / "Couldn't start: {error}". Changes the agent makes reload the open workspace tab and the Library; a deleted open story returns to the Library with the toast "{title} was deleted by an AI agent."
+

@@ -1,0 +1,115 @@
+@* Create all media (Batch-Media-And-MCP-Plan §5.4). Closes with the request to run, or null. *@
+@inject DialogService Dialogs
+@inject MediaJobService Jobs
+@inject MediaIndexService MediaIndex
+@inject IMediaSettingsService Settings
+@inject IMediaRenderer Renderer
+@inject MediaUi Ui
+
+<div class="asb-field">
+    <label>Style</label>
+    <StylePicker Value="style" ValueChanged="@(s => ChangeAsync(() => style = s))" />
+</div>
+<div class="asb-field" role="radiogroup" aria-label="What to make">
+    <label>What to make</label>
+    <RadzenRadioButtonList TValue="bool" Value="recreate" ValueChanged="@(v => ChangeAsync(() => recreate = v))" Orientation="Orientation.Vertical">
+        <Items>
+            <RadzenRadioButtonListItem Text="Only missing media" Value="false" />
+            <RadzenRadioButtonListItem Text="Recreate all media" Value="true" />
+        </Items>
+    </RadzenRadioButtonList>
+</div>
+
+@if (cannotEncode is not null)
+{
+    <div class="kgb-callout da" role="alert"><span class="mi" aria-hidden="true">error</span><div>@cannotEncode</div></div>
+}
+else if (estimate is null)
+{
+    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" aria-label="Counting" />
+}
+else
+{
+    <div class="asb-mc-rows" aria-live="polite">
+        @Row(estimate.SheetImages, "reference sheet", "reference sheets", "")
+        @Row(estimate.ParagraphImages, "image", "images", "")
+        @Row(estimate.SpeechCharacters, "character of speech", "characters of speech", "")
+        @Row(estimate.MotionClips, "motion clip", "motion clips", $"Up to {estimate.MotionSecondsMax} seconds of video")
+        @Row(estimate.UpToDate, "item already up to date", "items already up to date", "You won't pay for these again")
+    </div>
+    <p class="asb-note">Also: @(estimate.AudiobookFiles > 0 ? $"{(estimate.AudiobookFiles == 1 ? "one audiobook" : $"{estimate.AudiobookFiles} audiobooks, one per chapter,")} and " : "")one video.</p>
+    @if (recreate)
+    {
+        <div class="kgb-callout wa"><span class="mi" aria-hidden="true">warning</span><div>This makes every item again and you may be charged for all of it.</div></div>
+    }
+    @if (estimate.MotionClips > 0)
+    {
+        <div class="kgb-callout wa"><span class="mi" aria-hidden="true">warning</span><div>AI motion clips cost much more.</div></div>
+    }
+    @if (!can.Speech)
+    {
+        <div class="kgb-callout in"><span class="mi" aria-hidden="true">volume_off</span><div>The video will be silent; no audiobook.</div></div>
+    }
+    <p class="asb-note">Your providers charge you directly. Your story is saved before anything is made.</p>
+}
+<div class="asb-dialog-actions">
+    <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close(null))" />
+    <RadzenButton Text="@(estimate?.IsFree == true ? "Make files only" : "Create")" Icon="auto_awesome_motion" ButtonStyle="ButtonStyle.Primary"
+                  Disabled="@(estimate is null || cannotEncode is not null || Jobs.Current is not null)" Click="@(() => Dialogs.Close(Request))" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public MediaScope Scope { get; set; } = MediaScope.Story;
+
+    ImageStyle style;
+    bool recreate;
+    MediaEstimate? estimate;
+    MediaCapabilities can = new(false, false, false);
+    string? cannotEncode;
+    int counting;
+
+    MediaJobRequest Request => new(Title, MediaJobKind.Everything, Scope, Recreate: recreate, Style: style);
+
+    protected override async Task OnInitializedAsync()
+    {
+        can = await Settings.GetCapabilitiesAsync();
+        style = (await MediaIndex.ReconcileAsync(new Story { Title = Title })).ActiveStyle;
+        if ((await Renderer.GetSupportAsync()).VideoContainer is null)
+        {
+            cannotEncode = "This device can't encode video. Try a current version of Chrome or Edge, or the Windows app.";
+            return;
+        }
+        await CountAsync();
+    }
+
+    async Task ChangeAsync(Action change)
+    {
+        change();
+        if (cannotEncode is null) await CountAsync();
+    }
+
+    /// <summary>Counts again after each change; only the latest count is shown.</summary>
+    async Task CountAsync()
+    {
+        var mine = ++counting;
+        estimate = null;
+        StateHasChanged();
+        try
+        {
+            var result = await Jobs.EstimateAsync(Request);
+            if (mine == counting) estimate = result;
+        }
+        catch (Exception ex)
+        {
+            Ui.Fail(ex);
+            Dialogs.Close(null);
+        }
+    }
+
+    RenderFragment Row(int count, string one, string many, string note) => __builder =>
+    {
+        if (count == 0) return;
+        <div class="asb-mc-row"><b>@count.ToString("N0")</b><span>@(count == 1 ? one : many)<small>@note</small></span></div>
+    };
+}

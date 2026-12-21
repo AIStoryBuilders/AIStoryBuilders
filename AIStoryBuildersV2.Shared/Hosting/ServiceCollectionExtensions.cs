@@ -79,6 +79,16 @@ public static class ServiceCollectionExtensions
         // "Search knowledgebase" (D14-D16).
         services.AddSingleton<KnowledgeAssist.KnowledgeSearchChoice>();
         services.AddSingleton<KnowledgeAssist.IKnowledgeContextRetriever, KnowledgeAssist.KnowledgeContextRetriever>();
+
+        // The local MCP server's tools (Batch-Media-And-MCP-Plan §5.5). Only the Windows host serves them; it registers the
+        // settings store and the server status.
+        services.TryAddSingleton<Mcp.IMcpSettingsStore, Mcp.NoMcpSettingsStore>();
+        services.TryAddSingleton<Mcp.IMcpServerStatus, Mcp.NoMcpServerStatus>();
+        services.AddSingleton<Mcp.McpSettingsService>();
+        services.AddSingleton<Mcp.TitleLocks>();
+        services.AddSingleton<Mcp.EstimateLedger>(_ => new());
+        services.AddSingleton<Mcp.UiScope>();
+        services.AddSingleton<Mcp.McpToolCatalog>();
         return services;
     }
 }

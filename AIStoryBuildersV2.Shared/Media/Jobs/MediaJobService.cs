@@ -20,10 +20,13 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
 
     public async Task<MediaEstimate> EstimateAsync(MediaJobRequest request, CancellationToken ct = default)
     {
-        var work = await PrepareAsync(request.Title, ct);
+        var work = await PrepareAsync(request.Title, ct, request.Style);
         var sections = InScope(work, request);
         int sheetGuesses = 0, voiceGuesses = 0, sheetImages = 0, images = 0, characters = 0, clips = 0, current = 0;
-        var speech = request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video ? await clients.GetSpeechAsync() : null;
+        var all = request.Kind == MediaJobKind.Everything;
+        var speech = request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video or MediaJobKind.Everything ? await clients.GetSpeechAsync() : null;
+        var motion = all ? await clients.GetMotionAsync() : null;
+        var imageMade = new HashSet<(int, int)>();
 
         if (request.Kind != MediaJobKind.Audiobook && await clients.GetImageAsync() is { } image)
         {
@@ -32,7 +35,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             {
                 var sheet = work.Index.Sheet(key);
                 if (sheet is not { Description.Length: > 0 }) sheetGuesses++;
-                if (sheet is null || MediaWork.ShouldMake(sheet.Images.GetValueOrDefault(work.Style), MediaWork.SheetHash(image, sheet, work.Style), request is { Kind: MediaJobKind.Sheets, Recreate: true }))
+                if (sheet is null || MediaWork.ShouldMake(sheet.Images.GetValueOrDefault(work.Style), MediaWork.SheetHash(image, sheet, work.Style), RecreatesSheets(request)))
                 {
                     sheetImages++;
                     missingSheet.Add(key);
@@ -44,8 +47,8 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 {
                     var prompt = work.Entry(s)?.Prompt?.Text ?? "";
                     var make = work.NeedsPrompt(s) || work.SheetsFor(s).Any(missingSheet.Contains)
-                               || MediaWork.ShouldMake(work.Entry(s)?.Images.GetValueOrDefault(work.Style), work.ImageHash(s, prompt, image), request is { Kind: MediaJobKind.Images, Recreate: true });
-                    if (make) images++; else current++;
+                               || MediaWork.ShouldMake(work.Entry(s)?.Images.GetValueOrDefault(work.Style), work.ImageHash(s, prompt, image), RecreatesImages(request));
+                    if (make) { images++; imageMade.Add((s.ChapterNumber, s.Sequence)); } else current++;
                     if (request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips } && (make || work.Entry(s)?.Clips.GetValueOrDefault(work.Style)?.AssetId is null)) clips++;
                 }
             }
@@ -59,11 +62,24 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             {
                 var parts = work.SpokenParts(s, speech.Provider);
                 var mayChange = guesses && (work.NeedsSpeakers(s) || MissingVoices(work, [s], speech.Provider).Count > 0);
-                if (mayChange || parts.Count == 0 || work.Entry(s)?.Speech?.IsCurrent(MediaWork.SpeechHash(speech, parts)) != true) characters += s.Text.Length;
+                if (Recreates(request) || mayChange || parts.Count == 0 || work.Entry(s)?.Speech?.IsCurrent(MediaWork.SpeechHash(speech, parts)) != true)
+                {
+                    characters += s.Text.Length;
+                    // A new recording changes how long its clip is, so the clip is made again too.
+                    if (motion is not null) imageMade.Add((s.ChapterNumber, s.Sequence));
+                }
                 else if (request.Kind == MediaJobKind.Audiobook) current++;
             }
         }
-        return new(sections.Count, sheetGuesses, voiceGuesses, sheetImages, images, characters, clips, clips * MediaConstants.MaxClipSeconds, current);
+        int audiobooks = 0, videos = 0;
+        if (all && sections.Count > 0)
+        {
+            if (motion is not null)
+                clips = sections.Count(s => Recreates(request) || imageMade.Contains((s.ChapterNumber, s.Sequence)) || work.Entry(s)?.Clips.GetValueOrDefault(work.Style)?.AssetId is null);
+            audiobooks = speech is null ? 0 : sections.Select(s => s.ChapterNumber).Distinct().Count();
+            videos = 1;
+        }
+        return new(sections.Count, sheetGuesses, voiceGuesses, sheetImages, images, characters, clips, clips * MediaConstants.MaxClipSeconds, current, audiobooks, videos);
     }
 
     // Running
@@ -103,12 +119,16 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
     }
 
     /// <summary>Saves the story, then reads it back, so nothing is made from text that isn't stored (SM20).</summary>
-    async Task<MediaWork> PrepareAsync(string title, CancellationToken ct)
+    async Task<MediaWork> PrepareAsync(string title, CancellationToken ct, ImageStyle? style = null)
     {
         await persistence.FlushAsync(title, ct);
         var matched = await index.ReconcileStrictAsync(new Story { Title = title }, ct);
-        return MediaWork.Load(await stories.LoadFullStoryAsync(new Story { Title = title }), matched, stories);
+        return MediaWork.Load(await stories.LoadFullStoryAsync(new Story { Title = title }), matched, stories, style);
     }
+
+    static bool Recreates(MediaJobRequest r) => r is { Kind: MediaJobKind.Everything, Recreate: true };
+    static bool RecreatesSheets(MediaJobRequest r) => r.Recreate && r.Kind is MediaJobKind.Sheets or MediaJobKind.Everything;
+    static bool RecreatesImages(MediaJobRequest r) => r.Recreate && r.Kind is MediaJobKind.Images or MediaJobKind.Everything;
 
     static List<MediaWork.Section> InScope(MediaWork work, MediaJobRequest request) =>
         request.Kind == MediaJobKind.Sheets ? [] : [.. work.Sections.Where(s => request.Scope.Contains(s.ChapterNumber, s.Sequence))];
@@ -222,7 +242,8 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
     /// <summary>One job from start to finish.</summary>
     sealed class Run(MediaJobService owner, MediaJobRequest request, CancellationToken ct)
     {
-        int _made, _skipped, _refused, _failed, _inARow;
+        int _made, _skipped, _refused, _failed, _inARow, _phase, _phases;
+        bool _motion;
         string? _lastFailure;
         string? _stopped;
         readonly List<string> _outputs = [], _notes = [];
@@ -236,28 +257,40 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 var can = await owner.Settings.GetCapabilitiesAsync();
                 var allowed = request.Kind == MediaJobKind.Audiobook ? can.Speech : can.Images;
                 if (!allowed) return Result("This feature is off. Turn it on in Settings.");
-                string? container = null;
-                if (request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video)
+                string? container = null, audio = null;
+                var all = request.Kind == MediaJobKind.Everything;
+                if (request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video or MediaJobKind.Everything)
                 {
                     // Checked before anything is paid for.
                     var support = await owner.Renderer.GetSupportAsync();
-                    container = request.Kind == MediaJobKind.Video ? support.VideoContainer : support.AudioContainer;
-                    if (container is null) return Result(request.Kind == MediaJobKind.Video ? "This device can't encode video." : "This device can't encode audio.");
+                    container = request.Kind == MediaJobKind.Audiobook ? support.AudioContainer : support.VideoContainer;
+                    if (container is null) return Result(request.Kind == MediaJobKind.Audiobook ? "This device can't encode audio." : "This device can't encode video.");
+                    audio = support.AudioContainer;
                 }
 
-                _work = await owner.PrepareAsync(request.Title, ct);
+                _work = await owner.PrepareAsync(request.Title, ct, request.Style);
                 var sections = InScope(_work, request);
                 if (request.Kind != MediaJobKind.Sheets && sections.Count == 0) return Result("There is no text to work from.");
 
-                if (request.Kind != MediaJobKind.Audiobook) await ImagesAsync(sections);
-                if (_stopped is null && request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video && await owner.Clients.GetSpeechAsync() is { } speech)
-                    await SpeechAsync(sections, speech);
-                if (_stopped is null && request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips })
+                var speech = request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video or MediaJobKind.Everything ? await owner.Clients.GetSpeechAsync() : null;
+                var motion = request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips } || all ? await owner.Clients.GetMotionAsync() : null;
+                _motion = all ? motion is not null : request.Mode == VideoMode.MotionClips && motion is not null;
+                if (all) _phases = 1 + (speech is null ? 0 : 1) + (motion is null ? 0 : 1) + 1;
+
+                if (request.Kind != MediaJobKind.Audiobook) { Phase(); await ImagesAsync(sections); }
+                if (_stopped is null && speech is not null) { Phase(); await SpeechAsync(sections, speech); }
+                if (all && speech is null) _notes.Add("Speech is off, so the video is silent and there is no audiobook.");
+                if (_stopped is null && (all || request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips }))
                 {
-                    if (await owner.Clients.GetMotionAsync() is { } motion) await ClipsAsync(sections, motion);
-                    else _notes.Add("Motion clips are off, so still images were used.");
+                    if (motion is not null) { Phase(); await ClipsAsync(sections, motion); }
+                    else if (!all) _notes.Add("Motion clips are off, so still images were used.");
                 }
-                if (_stopped is null && container is not null) await FilesAsync(sections, container);
+                if (_stopped is null && container is not null)
+                {
+                    Phase();
+                    if (all) await EverythingFilesAsync(sections, container, audio, speech is not null);
+                    else await FilesAsync(sections, container);
+                }
                 return Result(_stopped);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return Result("Stopped. Everything finished so far is kept."); }
@@ -284,9 +317,11 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             return new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes);
         }
 
-        void Step(string stage, int done, int total) => owner.Report(new(request, stage, done, total, _refused, _failed));
+        void Step(string stage, int done, int total) => owner.Report(new(request, stage, done, total, _refused, _failed, _phases == 0 ? 0 : _phase, _phases));
 
-        async Task RefreshAsync() => _work = MediaWork.Load(_work.Story, await _index.ReconcileAsync(new Story { Title = _work.Title }, ct), owner.Stories);
+        void Phase() { if (_phases > 0) _phase = Math.Min(_phase + 1, _phases); }
+
+        async Task RefreshAsync() => _work = MediaWork.Load(_work.Story, await _index.ReconcileAsync(new Story { Title = _work.Title }, ct), owner.Stories, _work.Style);
 
         // Images
 
@@ -305,7 +340,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
 
             var style = _work.Style;
             var sheets = keys.Select(_work.Index.Sheet).OfType<MediaSheet>().DistinctBy(s => s.Key)
-                .Where(s => MediaWork.ShouldMake(s.Images.GetValueOrDefault(style), MediaWork.SheetHash(client, s, style), request is { Kind: MediaJobKind.Sheets, Recreate: true })).ToList();
+                .Where(s => MediaWork.ShouldMake(s.Images.GetValueOrDefault(style), MediaWork.SheetHash(client, s, style), RecreatesSheets(request))).ToList();
             if (request.Kind == MediaJobKind.Sheets) _skipped += keys.Count - sheets.Count;
             await ForgetErrorsAsync(i => keys.Select(i.Sheet).OfType<MediaSheet>().Select(s => (s.Images.GetValueOrDefault(style), MediaWork.SheetHash(client, s, style))));
             await EachAsync("Drawing reference sheets", sheets, MediaConstants.ImageConcurrency, async sheet =>
@@ -322,7 +357,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 Note(await owner.SuggestAsync(_work, s, ct), "Some image prompts were taken straight from the text, because the AI didn't answer."));
             if (prompts.Count > 0) await RefreshAsync();
 
-            var recreate = request is { Kind: MediaJobKind.Images, Recreate: true };
+            var recreate = RecreatesImages(request);
             var work = _work;
             var todo = sections.Where(s => MediaWork.ShouldMake(work.Entry(s)?.Images.GetValueOrDefault(style), work.ImageHash(s, work.Entry(s)?.Prompt?.Text ?? "", client), recreate)).ToList();
             _skipped += sections.Count - todo.Count;
@@ -367,7 +402,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
 
             var work = _work;
             var todo = sections.Select(s => (Section: s, Parts: work.SpokenParts(s, client.Provider))).Where(x => x.Parts.Count > 0)
-                .Where(x => MediaWork.ShouldMake(work.Entry(x.Section)?.Speech, MediaWork.SpeechHash(client, x.Parts), false)).ToList();
+                .Where(x => MediaWork.ShouldMake(work.Entry(x.Section)?.Speech, MediaWork.SpeechHash(client, x.Parts), Recreates(request))).ToList();
             if (request.Kind == MediaJobKind.Audiobook) _skipped += sections.Count - todo.Count;
             // Every entry exists before the parallel part, so nothing adds to the list while another item reads it.
             await _index.UpdateAsync(work.Title, i => { foreach (var x in todo) EntryFor(i, x.Section.ChapterNumber, x.Section.Sequence, x.Section.Text); }, ct);
@@ -403,7 +438,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 if (work.Entry(s) is not { } entry || entry.Images.GetValueOrDefault(style)?.File is not { } image) continue;
                 var seconds = RenderPlanBuilder.ClipSeconds(s.Text, entry.Speech?.Seconds);
                 var hash = MediaWork.ClipHash(client, image.Id, seconds, entry.Prompt?.Text ?? "");
-                if (MediaWork.ShouldMake(entry.Clips.GetValueOrDefault(style), hash, false)) todo.Add((entry, image, seconds, hash));
+                if (MediaWork.ShouldMake(entry.Clips.GetValueOrDefault(style), hash, Recreates(request))) todo.Add((entry, image, seconds, hash));
             }
             await EachAsync("Animating", todo, 1, async c =>
             {
@@ -429,9 +464,39 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 }
                 var wholeChapters = request.Scope.Sections is null;
                 foreach (var group in sections.GroupBy(s => wholeChapters ? s.ChapterNumber : 0))
-                    await FileAsync([.. group], container, wholeChapters ? $"Chapter {group.Key}" : Selection(sections));
+                    await FileAsync([.. group], container, wholeChapters ? $"Chapter {group.Key}" : Selection(sections), MediaOutputKind.Audiobook);
                 return;
             }
+            await VideoAsync(sections, container, silent, null);
+        }
+
+        /// <summary>Create all media: one audiobook per chapter when every section has speech, then one video (BM-D8, BM-D10).</summary>
+        async Task EverythingFilesAsync(List<MediaWork.Section> sections, string container, string? audio, bool speaking)
+        {
+            await RefreshAsync();
+            var silent = sections.Where(s => _work.Entry(s)?.Speech?.AssetId is null).ToList();
+            var group = $"everything:{Scope()}:{_work.Style}";
+            if (!speaking) { }
+            else if (silent.Count > 0) _notes.Add("The audiobook wasn't made, because some sections have no speech: " + Names(silent) + ". Run it again to try those.");
+            else if (audio is null) _notes.Add("This device can't encode audio, so there is no audiobook.");
+            else
+                foreach (var chapter in sections.GroupBy(s => s.ChapterNumber))
+                {
+                    await FileAsync([.. chapter], audio, $"Chapter {chapter.Key}", MediaOutputKind.Audiobook, $"{group}:audio:{chapter.Key}");
+                    if (_stopped is not null) return;
+                }
+            await VideoAsync(sections, container, speaking ? silent : [], group + ":video");
+        }
+
+        string Scope() => request.Scope switch
+        {
+            { Sections: not null } => "s" + string.Join(".", request.Scope.Sections.Select(x => $"{x.Chapter}-{x.Sequence}")),
+            { Chapters: not null } => "c" + string.Join(".", request.Scope.Chapters),
+            _ => "story",
+        };
+
+        async Task VideoAsync(List<MediaWork.Section> sections, string container, List<MediaWork.Section> silent, string? group)
+        {
             if (silent.Count > 0 && silent.Count < sections.Count) _notes.Add("These sections are silent: " + Names(silent) + ".");
             var bare = sections.Where(s => _work.Entry(s)?.Images.GetValueOrDefault(_work.Style)?.AssetId is null).ToList();
             if (bare.Count > 0) _notes.Add("These sections have no image of their own: " + Names(bare) + ".");
@@ -442,7 +507,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 { Chapters: not null } => "Selected chapters",
                 _ => "Complete story",
             };
-            await FileAsync(sections, container, $"{what} ({StyleName(_work.Style)}{(request.Mode == VideoMode.MotionClips ? ", motion" : "")})");
+            await FileAsync(sections, container, $"{what} ({StyleName(_work.Style)}{(_motion ? ", motion" : "")})", MediaOutputKind.Video, group);
         }
 
         /// <summary>Names a file by what is in it, so files from several selections can be told apart.</summary>
@@ -455,7 +520,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         static string Names(List<MediaWork.Section> sections) =>
             string.Join(", ", sections.Take(5).Select(s => $"chapter {s.ChapterNumber} section {s.Sequence}")) + (sections.Count > 5 ? $" and {sections.Count - 5} more" : "");
 
-        async Task FileAsync(List<MediaWork.Section> sections, string container, string what)
+        async Task FileAsync(List<MediaWork.Section> sections, string container, string what, MediaOutputKind kind, string? group = null)
         {
             var urls = new List<string>();
             async Task<string?> Url(MediaSlot? slot)
@@ -472,22 +537,30 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 foreach (var s in sections)
                 {
                     var e = _work.Entry(s);
-                    var video = request.Kind == MediaJobKind.Video;
+                    var video = kind == MediaOutputKind.Video;
                     rows.Add(new(s.ChapterNumber, $"Chapter {s.ChapterNumber}", s.Text, video ? await Url(e?.Images.GetValueOrDefault(_work.Style)) : null,
-                        video && request.Mode == VideoMode.MotionClips ? await Url(e?.Clips.GetValueOrDefault(_work.Style)) : null, await Url(e?.Speech), e?.Speech?.Seconds));
+                        video && _motion ? await Url(e?.Clips.GetValueOrDefault(_work.Style)) : null, await Url(e?.Speech), e?.Speech?.Seconds));
                 }
-                var plan = request.Kind == MediaJobKind.Video ? RenderPlanBuilder.Video(rows, container) : RenderPlanBuilder.Audiobook(rows, container);
-                var stage = request.Kind == MediaJobKind.Video ? "Putting the video together" : "Putting the audiobook together";
+                var plan = kind == MediaOutputKind.Video ? RenderPlanBuilder.Video(rows, container) : RenderPlanBuilder.Audiobook(rows, container);
+                var stage = kind == MediaOutputKind.Video ? "Putting the video together" : "Putting the audiobook together";
                 Step(stage, 0, 100);
                 await using var sink = await owner.Store.CreateSinkAsync(_work.Title, output, ct);
                 var seconds = await owner.Renderer.RenderAsync(plan, sink, new Direct(f => Step(stage, (int)(f * 100), 100)), ct);
                 var bytes = await sink.CommitAsync();
-                var kind = request.Kind == MediaJobKind.Video ? MediaOutputKind.Video : MediaOutputKind.Audiobook;
-                await _index.UpdateAsync(_work.Title, i => i.Outputs.Insert(0, new()
+                var replaced = new List<MediaOutput>();
+                await _index.UpdateAsync(_work.Title, i =>
                 {
-                    Id = output.Id, Ext = container, Kind = kind, Seconds = seconds, Bytes = bytes, CreatedUtc = DateTimeOffset.UtcNow,
-                    FileName = $"{_work.Title} - {what}.{container}",
-                }), CancellationToken.None);
+                    // The new file is saved first, so an older one is only removed once it has a replacement (BM-D11).
+                    if (group is not null) { replaced.AddRange(i.Outputs.Where(o => o.Group == group)); i.Outputs.RemoveAll(o => o.Group == group); }
+                    i.Outputs.Insert(0, new()
+                    {
+                        Id = output.Id, Ext = container, Kind = kind, Seconds = seconds, Bytes = bytes, CreatedUtc = DateTimeOffset.UtcNow,
+                        FileName = $"{_work.Title} - {what}.{container}", Group = group,
+                    });
+                }, CancellationToken.None);
+                foreach (var old in replaced)
+                    try { await owner.Store.DeleteAsync(_work.Title, old.File, CancellationToken.None); }
+                    catch (Exception ex) { owner.Log.WriteToLog($"Media: couldn't delete a replaced file ({ex.GetType().Name})."); }
                 _outputs.Add(output.Id);
             }
             finally { urls.ForEach(owner.Store.ReleaseUrl); }

@@ -5,6 +5,7 @@
 @using AIStoryBuildersV2.Shared.Settings
 @using AIStoryBuildersV2.Shared.Stories.Storage
 @inject AIStoryBuildersService Svc
+@implements IDisposable
 @inject IStoryLibraryStore Index
 @inject IStoryPersistence Persist
 @inject IAppSettingsService Settings
@@ -137,8 +138,18 @@ else
             return;
         }
         Session.FirstRunRedirectDone = true;
+        Svc.StoryChanged += OnStoryChanged;
         await LoadAsync();
     }
+
+    /// <summary>A story an MCP client created, changed or deleted shows here at once (Batch-Media-And-MCP-Plan §6.8).</summary>
+    void OnStoryChanged(string title, StoryChangeKind kind) => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Svc.StoryChanged -= OnStoryChanged;
 
     async Task LoadAsync()
     {

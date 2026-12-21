@@ -6,5 +6,5 @@ namespace AIStoryBuildersV2.Shared.Hosting;
 /// </summary>
 public static class AppRelease
 {
-    public const string Version = "5.0";
+    public const string Version = "5.1";
 }

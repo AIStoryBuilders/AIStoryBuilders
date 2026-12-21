@@ -29,6 +29,9 @@ public interface IHostCapabilities
 
     /// <summary>Whether images, voices and video can be made and stored in this host (Story-Media-Plan §6.2).</summary>
     bool SupportsMedia { get; }
+
+    /// <summary>Whether this host can run the local MCP server. Windows: true. Browser: false (Batch-Media-And-MCP-Plan BM-D7).</summary>
+    bool SupportsMcpServer => false;
 }
 
 public interface IFileExportService

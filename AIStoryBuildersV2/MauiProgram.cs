@@ -67,6 +67,12 @@ public static class MauiProgram
         const string DataExchangeExchangeUrl = "";
 #endif
         builder.Services.AddSingleton(DataExchangeOptions.From(key => builder.Configuration[key], DataExchangeBaseUrl, DataExchangeExchangeUrl));
+#if WINDOWS
+        // The local MCP server (Batch-Media-And-MCP-Plan §5.5). Registered before Shared, whose defaults it replaces.
+        builder.Services.AddSingleton<AIStoryBuildersV2.Shared.Mcp.IMcpSettingsStore, MauiMcpSettingsStore>();
+        builder.Services.AddSingleton<McpServerHost>();
+        builder.Services.AddSingleton<AIStoryBuildersV2.Shared.Mcp.IMcpServerStatus>(sp => sp.GetRequiredService<McpServerHost>());
+#endif
         builder.Services.AddAIStoryBuildersV2Shared();
 
 #if DEBUG
@@ -78,6 +84,10 @@ public static class MauiProgram
 
         // Load the log before the first page writes to it. The host may block here; Shared code never does (D25).
         Task.Run(() => app.Services.GetRequiredService<LogService>().InitializeAsync()).GetAwaiter().GetResult();
+#if WINDOWS
+        // Listens only when the setting is on (MC-D3).
+        app.Services.GetRequiredService<McpServerHost>().Start();
+#endif
 
         return app;
     }

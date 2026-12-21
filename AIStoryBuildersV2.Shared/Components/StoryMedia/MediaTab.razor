@@ -34,6 +34,13 @@
         {
             <section class="asb-mpanel" aria-labelledby="mt-create">
                 <h4 id="mt-create">Create</h4>
+                @if (can.Images)
+                {
+                    <div class="asb-mt-go">
+                        <p class="asb-note grow">Sheets, images, narration@(can.Motion ? ", motion clips" : ""), an audiobook per chapter and a video, in one go.</p>
+                        <RadzenButton Text="Create all media for story" Icon="auto_awesome_motion" ButtonStyle="ButtonStyle.Secondary" Disabled="@(Jobs.Current is not null || chapters.Count == 0)" Click="@(() => Ui.CreateAllAsync(Story.Title, MediaScope.Story))" />
+                    </div>
+                }
                 <div class="asb-seg" role="group" aria-label="What to create">
                     @if (can.Images) { @Choice("Images", "image", kind == MediaJobKind.Images, () => kind = MediaJobKind.Images) }
                     @if (can.Speech) { @Choice("Audiobook", "mic", kind == MediaJobKind.Audiobook, () => kind = MediaJobKind.Audiobook) }

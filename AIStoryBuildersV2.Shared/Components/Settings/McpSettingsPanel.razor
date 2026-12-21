@@ -1,0 +1,82 @@
+@* The local MCP server (Batch-Media-And-MCP-Plan §5.5, §6.9). Shown only where the host can run it. *@
+@implements IDisposable
+@inject McpSettingsService Settings
+@inject IMcpServerStatus Status
+@inject NotificationService Notify
+@inject IJSRuntime Js
+
+<div class="asb-panel">
+    <h4 class="asb-panel-h">MCP server <span class="bdg b-ne">Optional</span></h4>
+    <p class="asb-note">AI agents on this computer, such as Claude Code or Visual Studio Code, can use every feature of AI StoryBuilders through MCP. Nothing outside this computer can reach it. Agents can read and change your stories, and spend on your API keys; anything that costs money needs an estimate first. Keys are never shown to them.</p>
+    @if (settings is not null)
+    {
+        <div class="asb-field">
+            <RadzenSwitch @bind-Value="enabled" Name="mcp-on" />
+            <RadzenLabel Text="Let AI agents on this computer use AI StoryBuilders" Component="mcp-on" Style="margin-left:8px" />
+        </div>
+        <div class="asb-field">
+            <label for="mcp-port">Port</label>
+            <RadzenNumeric id="mcp-port" TValue="int" @bind-Value="port" Min="McpSettings.MinPort" Max="McpSettings.MaxPort" Style="width:140px" />
+        </div>
+        <div class="asb-dialog-actions" style="justify-content:flex-start">
+            <RadzenButton Text="Save" Icon="save" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small" Disabled="@(enabled == settings.Enabled && port == settings.Port)" Click="SaveAsync" />
+            @if (Status.State == McpServerState.Running)
+            {
+                <RadzenButton Text="Copy client settings" Icon="content_copy" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="CopyAsync" />
+            }
+        </div>
+        @switch (Status.State)
+        {
+            case McpServerState.Running:
+                <div class="kgb-callout in" role="status"><span class="mi" aria-hidden="true">hub</span><div>Running at <code>@Status.Url</code>. Agents can read and change your stories and spend on your API keys. Before an agent deletes anything, ask it to check with you; a story it deletes is exported first.</div></div>
+                break;
+            case McpServerState.Starting:
+                <p class="asb-note" role="status">Starting…</p>
+                break;
+            case McpServerState.Failed:
+                <div class="kgb-callout da" role="alert"><span class="mi" aria-hidden="true">error</span><div>Couldn't start: @Status.Error</div></div>
+                break;
+        }
+    }
+</div>
+
+@code {
+    McpSettings? settings;
+    bool enabled;
+    int port;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Status.Changed += OnStatus;
+        settings = await Settings.GetAsync();
+        (enabled, port) = (settings.Enabled, settings.Port);
+    }
+
+    void OnStatus() => _ = InvokeAsync(StateHasChanged);
+
+    async Task SaveAsync()
+    {
+        try
+        {
+            await Settings.SaveAsync(new McpSettings(enabled, port));
+            settings = await Settings.GetAsync();
+            Notify.Notify(NotificationSeverity.Success, "Saved", enabled ? "The MCP server is starting." : "The MCP server is off.", 3000);
+        }
+        catch (ArgumentOutOfRangeException) { Notify.Notify(NotificationSeverity.Error, "Error", $"The port must be between {McpSettings.MinPort} and {McpSettings.MaxPort}.", 5000); }
+        catch (Exception ex) { Notify.Notify(NotificationSeverity.Error, "Error", ex.Message, 5000); }
+    }
+
+    /// <summary>The usual client configuration, ready to paste into an agent's MCP settings.</summary>
+    async Task CopyAsync()
+    {
+        var json = $$"""{ "mcpServers": { "aistorybuilders": { "type": "http", "url": "{{Status.Url}}" } } }""";
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", json);
+            Notify.Notify(NotificationSeverity.Success, "Copied", "Paste it into your agent's MCP settings.", 3000);
+        }
+        catch (Exception) { Notify.Notify(NotificationSeverity.Info, "Client settings", json, 15000); }
+    }
+
+    public void Dispose() => Status.Changed -= OnStatus;
+}

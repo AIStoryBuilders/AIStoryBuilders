@@ -12,6 +12,7 @@ Blazor WebAssembly app that share one Razor class library. **Read these before w
 | [Docs/Test-Data.md](Docs/Test-Data.md) | Fixture story, probe fixture, KB test page and expected results |
 | [Docs/Lexical-Fingerprint-Plan.md](Docs/Lexical-Fingerprint-Plan.md) | The story's lexical fingerprint (tasks T19a–T19f): file, Details UI and prompt steering |
 | [Docs/Story-Media-Plan.md](Docs/Story-Media-Plan.md) | Version 5.0's images, voices, audiobooks and video (tasks T21a–T21x), and the `.stybldmedia` format |
+| [Docs/Batch-Media-And-MCP-Plan.md](Docs/Batch-Media-And-MCP-Plan.md) | Create all media and the local MCP server (tasks B1–B5, M1–M9) |
 | [Docs/Dev-Environment.md](Docs/Dev-Environment.md) | SDK, workloads, environment variables and how to run each app |
 
 ## How to work
@@ -61,6 +62,7 @@ dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj
 | No CDN or third-party scripts and no external fonts. Vendor everything into `wwwroot`. | D18, §9 |
 | Never put API keys, passwords, real hostnames or personal data in code, tests, logs, docs or commits. The one exception: code may hold public, user-clicked links and public AI-provider endpoints (for example `LexicalFingerprintDefaults.ToolUrl`), never docs. | §9, LF15 |
 | Use Radzen.Blazor components (pinned at `[12.1.9]`), Material icon names and the `--asb-*` tokens in `Shared/wwwroot/app.css` | DESIGN.md |
+| MCP tools live in `Shared/Mcp` as `AIFunction`s. Only the Windows project references `ModelContextProtocol.AspNetCore` and ASP.NET Core; Shared and the browser app never do. No MCP tool reads or returns an API key, and paid tools go through `EstimateLedger`. | MC-D5, MC-D7, MC-D4 |
 | Register shared services in `Shared/Hosting/ServiceCollectionExtensions.cs`, and host services in `MauiProgram.cs` or `AIStoryBuildersV2.Web/Program.cs` | §5.3 |
 
 ## Reference code (read-only, outside this repo)

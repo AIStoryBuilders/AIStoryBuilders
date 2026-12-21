@@ -12,6 +12,10 @@
 {
     <MediaSettingsPanel />
 }
+@if (Host.SupportsMcpServer)
+{
+    <McpSettingsPanel />
+}
 <StorageUsagePanel />
 @if (IsDebug)
 {

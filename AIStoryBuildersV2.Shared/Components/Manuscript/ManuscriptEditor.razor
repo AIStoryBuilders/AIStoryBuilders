@@ -8,6 +8,7 @@
 @inject IMediaSettingsService MediaSettings
 @inject MediaJobService MediaJobs
 @inject IHostCapabilities Host
+@inject AIStoryBuildersV2.Shared.Components.StoryMedia.MediaUi MediaUi
 @implements IDisposable
 
 <div class="asb-work">
@@ -67,6 +68,11 @@
                     <div class="asb-chap-tools">
                         <RadzenButton Text="New Chapter" Icon="add" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small" Disabled="busy" Click="NewChapterAsync" />
                         <RadzenButton Text="Save" Icon="save" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small" Disabled="busy" Click="SaveChapterAsync" />
+                        @if (can.Images && paragraphs.Count > 0)
+                        {
+                            <RadzenButton Text="Create all media" Icon="auto_awesome_motion" ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Small" Disabled="@(busy || MediaJobs.Current is not null)"
+                                          Click="@(() => MediaUi.CreateAllAsync(Story.Title, new MediaScope(Chapters: [selected.Sequence])))" />
+                        }
                         <RadzenButton Icon="note_add" ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small" Disabled="busy" Click="InsertChapterAsync"
                                       title="Insert chapter before" aria-label="Insert chapter before" />
                         @if (chapters.Count > 1)

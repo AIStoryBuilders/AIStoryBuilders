@@ -1,0 +1,15 @@
+@* Lets the MCP server reach this window's services and dispatcher (Batch-Media-And-MCP-Plan MC-D6). Renders nothing. *@
+@implements IDisposable
+@inject AIStoryBuildersV2.Shared.Mcp.UiScope Scope
+@inject IServiceProvider Services
+
+@code {
+    object? token;
+
+    protected override void OnInitialized() => token = Scope.Register(Services, work => InvokeAsync(work));
+
+    public void Dispose()
+    {
+        if (token is not null) Scope.Unregister(token);
+    }
+}

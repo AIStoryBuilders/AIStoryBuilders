@@ -5,7 +5,7 @@
 @if (Jobs.Current is { } job)
 {
     <div class="asb-mp" role="status">
-        <span class="asb-mp-text"><b>@job.Stage</b>@(job.Total > 1 ? job.Total == 100 && job.Stage.StartsWith("Putting") ? $" {job.Done}%" : $" {job.Done} of {job.Total}" : "")@(job.Refused + job.Failed > 0 ? $" · {job.Refused + job.Failed} not made" : "")</span>
+        <span class="asb-mp-text">@(job.Phases > 1 ? $"Step {job.Phase} of {job.Phases}: " : "")<b>@job.Stage</b>@(job.Total > 1 ? job.Total == 100 && job.Stage.StartsWith("Putting") ? $" {job.Done}%" : $" {job.Done} of {job.Total}" : "")@(job.Refused + job.Failed > 0 ? $" · {job.Refused + job.Failed} not made" : "")</span>
         <RadzenProgressBar Value="@(job.Total == 0 ? 100 : 100.0 * job.Done / job.Total)" ShowValue="false" Mode="@(job.Total == 0 ? ProgressBarMode.Indeterminate : ProgressBarMode.Determinate)" Style="flex:1;min-width:80px" aria-label="@job.Stage" />
         <RadzenButton Text="@(stopping ? "Stopping…" : "Stop")" Icon="stop" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Disabled="stopping" Click="StopAsync" />
     </div>

@@ -85,7 +85,7 @@ else
         }
     </nav>
     <MediaProgressBar />
-    <div class="asb-ws-body @(tab is "chapters" or "kb" ? "asb-ws-full" : "")">
+    <div class="asb-ws-body @(tab is "chapters" or "kb" ? "asb-ws-full" : "")" @key="reloads">
         @switch (tab)
         {
             case "details":
@@ -194,6 +194,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         Persist.Changed += OnPersistenceChanged;
+        Svc.StoryChanged += OnStoryChanged;
         navigationLock = Nav.RegisterLocationChangingHandler(OnLocationChangingAsync);
         try
         {
@@ -229,6 +230,27 @@ else
             missingMessage = ex.Message;
             Log.WriteToLog(ex.Message);
         }
+    }
+
+    /// <summary>Changes made outside this view, by an MCP client (Batch-Media-And-MCP-Plan §6.8), show without reopening the story.</summary>
+    int reloads;
+
+    void OnStoryChanged(string title, StoryChangeKind kind)
+    {
+        if (story is null || !StoryTitle.SameTitle(title, story.Title)) return;
+        _ = InvokeAsync(async () =>
+        {
+            if (kind == StoryChangeKind.Deleted)
+            {
+                Notify.Notify(NotificationSeverity.Warning, "Story deleted", $"{story.Title} was deleted by an AI agent.", 8000);
+                Nav.NavigateTo("");
+                return;
+            }
+            if ((await Svc.GetStorysAsync()).FirstOrDefault(s => StoryTitle.SameTitle(s.Title, title)) is { } fresh) story = fresh;
+            // The knowledge base tab may hold a page being edited; it reloads its tree by itself.
+            if (tab != "kb") reloads++;
+            StateHasChanged();
+        });
     }
 
     /// <summary>Shows "Unsaved" while a save is pending (WASM). MAUI always shows "Saved".</summary>
@@ -385,6 +407,7 @@ else
     public async ValueTask DisposeAsync()
     {
         Persist.Changed -= OnPersistenceChanged;
+        Svc.StoryChanged -= OnStoryChanged;
         MediaSettings.Changed -= OnMediaSettingsChanged;
         navigationLock?.Dispose();
         await CloseKbAsync();

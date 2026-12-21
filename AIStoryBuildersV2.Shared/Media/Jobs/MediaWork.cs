@@ -9,7 +9,8 @@ public sealed class MediaWork
     public required MediaIndex Index { get; init; }
     public required IReadOnlyList<Section> Sections { get; init; }
     public string Title => Story.Title;
-    public ImageStyle Style => Index.ActiveStyle;
+    /// <summary>The style images and clips are made in. The job's own, or the story's active style.</summary>
+    public ImageStyle Style { get; init; }
 
     public sealed record Section(Chapter Chapter, Paragraph Paragraph, string Text, string Previous)
     {
@@ -21,7 +22,7 @@ public sealed class MediaWork
         static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
     }
 
-    public static MediaWork Load(Story story, MediaIndex index, AIStoryBuildersService stories)
+    public static MediaWork Load(Story story, MediaIndex index, AIStoryBuildersService stories, ImageStyle? style = null)
     {
         var sections = new List<Section>();
         var previous = "";
@@ -33,7 +34,7 @@ public sealed class MediaWork
                 sections.Add(new(chapter, p, text, previous));
                 previous = text;
             }
-        return new() { Story = story, Index = index, Sections = sections };
+        return new() { Story = story, Index = index, Sections = sections, Style = style ?? index.ActiveStyle };
     }
 
     public ParagraphMedia? Entry(Section s) => Index.At(s.ChapterNumber, s.Sequence);

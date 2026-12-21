@@ -506,11 +506,38 @@ Each chapter becomes one file under **Finished files**. Each voice provider keep
 
 The video is put together on your own computer, so keep the window open until it finishes. If voices are off, the video is silent. You can click **Stop** at any time: everything finished so far is kept, and starting again makes only what is missing.
 
+### Create all media at once
+
+**Create all media** makes everything in one go: reference sheets, section images, narration, motion clips (when you have a motion key), one audiobook per chapter and a video.
+
+1. Click **Create all media** in a chapter's header on the **Chapters** tab, or **Create all media for story** on the **Media** tab.
+2. Choose a style: **Storyboard**, **Cartoon** or **Realistic**. This doesn't change the style the Media tab shows, and images in other styles are kept.
+3. Choose **Only missing media** to make just what is missing or out of date, or **Recreate all media** to make everything again. Recreate all can charge you for everything again.
+4. Check the numbers and click **Create**. When nothing needs paying for, the button says **Make files only**.
+
+If any section has no narration, there is no audiobook, but the video is still made. Running it again replaces the audiobook and video it made before for the same chapter and style.
+
 ### If you delete or rewrite a section
 
 Its image and recording move to **Unplaced media** on the **Media** tab. Attach them to another section, or delete them. If the section you choose already has an image, the two change places.
 
 > **Where media is kept:** The Windows version uses the folder `AIStoryBuildersMedia` in your Documents. The browser version keeps it in the browser, so use **Export with media** to back it up.
+
+## 13a. Connect an AI agent (Windows)
+
+The Windows version can let an AI agent on your computer, such as Claude Code or Visual Studio Code, use AI StoryBuilders through MCP. The agent can read and change your stories, write with AI and create media.
+
+1. Open **Settings**, find **MCP server**, turn on **Let AI agents on this computer use AI StoryBuilders**, and click **Save**.
+2. When it says **Running at http://127.0.0.1:<port>/mcp**, click **Copy client settings** and paste them into your agent's MCP settings.
+3. Keep the AI StoryBuilders window open while the agent works.
+
+Good to know:
+
+- Only programs on this computer can reach it, and there is no password. Turn it off when you don't use it.
+- Anything that costs money asks for an estimate first. The agent has to call again with the estimate's number to go ahead.
+- Agents never see your API keys.
+- A story an agent deletes is exported to the `AIStoryBuildersExports` folder in your Documents first. Ask your agent to check with you before it deletes anything.
+- The browser version has no MCP server.
 
 ## 14. Build a knowledge base
 

@@ -18,6 +18,9 @@ public sealed class MauiHostCapabilities(string rootPath) : IHostCapabilities
     public bool SupportsSpeechToText => false;
     public bool SupportsMedia => true;
 
+    /// <summary>The local MCP server (Batch-Media-And-MCP-Plan §5.5).</summary>
+    public bool SupportsMcpServer => true;
+
     public void OpenRootFolder()
     {
         if (!OperatingSystem.IsWindows()) return;

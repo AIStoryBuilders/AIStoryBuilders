@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Planned, not started |
+| Status | Built 2026-12-20; B4 (scripted browser run) and the MSIX check in M3 not yet done |
 | Product version | 5.1 (next minor after [AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs) 5.0) |
 | Tasks | B1–B5 (create all media), M1–M9 (MCP server) |
 | Builds on | [Story-Media-Plan.md](Story-Media-Plan.md) (SM decisions, `.stybldmedia`), [AIStoryBuildersV2-Plan.md](AIStoryBuildersV2-Plan.md) (D decisions), [SecurityReview.md](SecurityReview.md) (SEC-001) |
@@ -610,27 +610,27 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 
 **Create all media**
 
-- [ ] **B1 Style per run.** Add `Style` to `MediaJobRequest`; make `MediaWork.Style` an init property set from it. *Done when:* the Style test (§10) passes and existing media tests pass.
-- [ ] **B2a Everything estimate.** Add `Everything`; estimate every phase, including clips after speech and file counts. *Done when:* the Estimate test passes against fake clients.
-- [ ] **B2b Everything run.** Phases in order, recreate for every phase, both encoders, audiobook rule, motion selection, output replacement, `Phase`/`Phases`. *Done when:* the Missing only, Recreate all, Failure keeps old, Scope, Audiobook rule, No speech key, No motion key, Encoders and Outputs replaced tests pass.
-- [ ] **B3 Dialog and buttons.** `CreateAllMediaDialog`, `MediaUi.CreateAllAsync`, chapter and story buttons, progress "Step n of m". *Done when:* both buttons run a simulated-provider job in the Windows app and the browser app.
+- [x] **B1 Style per run.** Add `Style` to `MediaJobRequest`; make `MediaWork.Style` an init property set from it. *Done when:* the Style test (§10) passes and existing media tests pass.
+- [x] **B2a Everything estimate.** Add `Everything`; estimate every phase, including clips after speech and file counts. *Done when:* the Estimate test passes against fake clients.
+- [x] **B2b Everything run.** Phases in order, recreate for every phase, both encoders, audiobook rule, motion selection, output replacement, `Phase`/`Phases`. *Done when:* the Missing only, Recreate all, Failure keeps old, Scope, Audiobook rule, No speech key, No motion key, Encoders and Outputs replaced tests pass.
+- [x] **B3 Dialog and buttons.** `CreateAllMediaDialog`, `MediaUi.CreateAllAsync`, chapter and story buttons, progress "Step n of m". *Done when:* both buttons run a simulated-provider job in the Windows app and the browser app.
 - [ ] **B4 Browser check.** Run the scripted browser flow in Edge and Chrome. *Done when:* both pass; Safari noted as unverified if not available.
-- [ ] **B5 Docs.** UI-Behavior-Spec, User-Guide. *Done when:* both describe the buttons and dialog.
+- [x] **B5 Docs.** UI-Behavior-Spec, User-Guide. *Done when:* both describe the buttons and dialog.
 
 **MCP server**
 
-- [ ] **M1 Spike: Kestrel + MCP SDK in the Windows app.** Add the references for the Windows TFM only; serve one `ping` tool on `127.0.0.1:<port>`. Pin the package version. *Done when:* an MCP client lists and calls `ping`, and the Web project's publish output has no MCP or Kestrel assembly.
-- [ ] **M2 Settings.** `McpSettings`, stores, `SupportsMcpServer`, `McpSettingsPanel`, `IMcpServerStatus`. *Done when:* the panel shows only in the Windows app and toggling starts and stops the listener.
+- [x] **M1 Spike: Kestrel + MCP SDK in the Windows app.** Add the references for the Windows TFM only; serve one `ping` tool on `127.0.0.1:<port>`. Pin the package version. *Done when:* an MCP client lists and calls `ping`, and the Web project's publish output has no MCP or Kestrel assembly.
+- [x] **M2 Settings.** `McpSettings`, stores, `SupportsMcpServer`, `McpSettingsPanel`, `IMcpServerStatus`. *Done when:* the panel shows only in the Windows app and toggling starts and stops the listener.
 - [ ] **M3 Guards.** Host, Origin and Content-Type checks; loopback-only bind; logging. *Done when:* the MCP guard tests pass, including an MSIX build.
-- [ ] **M4a Catalog, locks, UiScope.** `McpToolCatalog`, `TitleLocks`, `UiScope` and registrar, `app_info`, `settings_summary`. *Done when:* both tools answer through the server and the Lock test passes.
-- [ ] **M4b Read tools.** Stories, chapters, sections, entities, graph, KB reads. *Done when:* each returns the fixture story's data.
-- [ ] **M5a `StoryChanged` and reloads.** The event, Workspace and Library reloads, and `update_section` as the first edit tool. *Done when:* the Refresh test passes.
-- [ ] **M5b Story, chapter and section edit tools.** *Done when:* their Tools tests pass.
-- [ ] **M5c Character, location, timeline and KB edit tools.** *Done when:* their Tools tests pass.
-- [ ] **M6 Ledger and paid AI tools.** `EstimateLedger`, AI writing, `chat_send`/`chat_apply`, `import_manuscript`. *Done when:* the Ledger tests pass and a paid tool refuses without an id.
-- [ ] **M7 Media tools.** `media_*` including `media_create_all`. *Done when:* a chapter run via MCP with simulated providers makes the same files as the button.
-- [ ] **M8 Import and export tools.** Fixed exports folder, import checks. *Done when:* round-trip export then import of the fixture story through MCP works.
-- [ ] **M9 Security review and docs.** Keys test; SecurityReview entry; User-Guide "Connect an AI agent"; AGENTS.md rules. *Done when:* the Keys test passes and docs are merged.
+- [x] **M4a Catalog, locks, UiScope.** `McpToolCatalog`, `TitleLocks`, `UiScope` and registrar, `app_info`, `settings_summary`. *Done when:* both tools answer through the server and the Lock test passes.
+- [x] **M4b Read tools.** Stories, chapters, sections, entities, graph, KB reads. *Done when:* each returns the fixture story's data.
+- [x] **M5a `StoryChanged` and reloads.** The event, Workspace and Library reloads, and `update_section` as the first edit tool. *Done when:* the Refresh test passes.
+- [x] **M5b Story, chapter and section edit tools.** *Done when:* their Tools tests pass.
+- [x] **M5c Character, location, timeline and KB edit tools.** *Done when:* their Tools tests pass.
+- [x] **M6 Ledger and paid AI tools.** `EstimateLedger`, AI writing, `chat_send`/`chat_apply`, `import_manuscript`. *Done when:* the Ledger tests pass and a paid tool refuses without an id.
+- [x] **M7 Media tools.** `media_*` including `media_create_all`. *Done when:* a chapter run via MCP with simulated providers makes the same files as the button.
+- [x] **M8 Import and export tools.** Fixed exports folder, import checks. *Done when:* round-trip export then import of the fixture story through MCP works.
+- [x] **M9 Security review and docs.** Keys test; SecurityReview entry; User-Guide "Connect an AI agent"; AGENTS.md rules. *Done when:* the Keys test passes and docs are merged.
 
 ## 13. Acceptance criteria
 
@@ -657,3 +657,9 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 | Q3 | Should a second Windows app instance also try to start the server? | No: the second instance shows "Port in use". |
 | Q4 | Should the default port be configurable per story library (for the `ASB_DOCUMENTS` test folder)? | No. |
 | Q5 | Should Recreate all also re-guess sheet descriptions and voices? | **Decided:** no. Only media files are remade; descriptions and voices stay. |
+| Q6 | Video needs an audio codec (`RenderSupport.VideoContainer` requires AAC or Opus), so "video yes, audio no" can't happen. | Decided by implementer: the audio-only skip in BM-D10 stays in the code but can't be reached; no test for it. |
+| Q7 | How do MCP chat sessions stay apart from the app's? | Decided by implementer: one `StoryChatService` instance just for MCP, so one MCP conversation per story instead of a `sessionId`. Added `chat_proposals` and `chat_clear`. |
+| Q8 | `create_story` without AI, or the app's AI New Story? | Decided by implementer: both. `create_story` makes an empty story for free; `ai_create_story` is paid and does what New Story does. |
+| Q9 | Should `media_create` also return at once? | Decided by implementer: yes, like `media_create_all`; both are followed with `media_status`. |
+| Q10 | M3 (MSIX listens on loopback) and B4 (scripted Edge/Chrome run) | Not done yet. Host, Origin, Content-Type, OPTIONS and LAN checks were run by hand against the unpackaged Windows app. |
+

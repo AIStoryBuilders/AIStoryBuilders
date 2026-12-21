@@ -1235,3 +1235,19 @@ No CDN, third-party script or external font is referenced by either `index.html`
 | SEC-004 | Still open. A policy must also allow `img-src blob:`, `media-src 'self' blob: data:`, and `connect-src` for the ElevenLabs API. |
 | SEC-005 | `.stybldmedia` imports have their own `ZipLimits`. Files are checked by their first bytes, IDs must be 32 hex digits, and an import that fails leaves nothing behind (`MediaPackageTests`). |
 | New | The Windows app serves media to its own web view from `Documents\AIStoryBuildersMedia`. Every part of an address is checked, and anything else is a 404 (`DiskMediaStoreTests`). |
+
+## Addendum 2026-12-20: local MCP server (version 5.1)
+
+From [Batch-Media-And-MCP-Plan.md](Batch-Media-And-MCP-Plan.md) §9.
+
+| Item | Control |
+|---|---|
+| Reach | Windows app only, off by default. Kestrel listens on `127.0.0.1:<port>` only; a LAN address gets no answer. |
+| No authentication | Accepted by the owner: any program on the same computer can call it while it is on. The Settings panel says what agents can do. |
+| Web pages in the user's browser (CSRF, DNS rebinding) | Wrong `Host` → 403; any `Origin` other than the server's own → 403; POST without `application/json` → 415; `OPTIONS` → 403. Checked by hand against the running app. |
+| Spending | Paid tools (AI writing, Story Chat, manuscript import, media) need a single-use estimate id bound to the tool and its arguments, valid 10 minutes, and refused if the counts rose (`EstimateLedgerTests`). One media job at a time. |
+| Keys | No tool returns keys, `StoredSettings` or the endpoint; `settings_summary` returns `apiKeyConfigured` only (`McpToolTests`). Logs record `MCP|tool|ok/error|ms` without arguments. |
+| SEC-001 | Kept: MCP Story Chat runs its own `StoryChatService` instance; the chat model still only proposes, and the MCP caller applies a proposal with `chat_apply`. The caller is the user's own agent (owner's decision MC-D4). |
+| Deletes | `delete_story` writes a `.stybld` export to `<documents>\AIStoryBuildersExports` first. Delete tools carry `destructiveHint`. |
+| Paths | Exports go only to the fixed exports folder. Imports need a full path, an allowed extension and the UI's size limits, then use the existing Zip Slip-safe importer. |
+

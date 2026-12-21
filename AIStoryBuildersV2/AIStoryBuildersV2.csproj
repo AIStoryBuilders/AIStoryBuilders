@@ -38,7 +38,7 @@
         <ApplicationId>com.companyname.aistorybuildersv2</ApplicationId>
 
         <!-- Versions -->
-        <ApplicationDisplayVersion>5.0</ApplicationDisplayVersion>
+        <ApplicationDisplayVersion>5.1</ApplicationDisplayVersion>
         <ApplicationVersion>5</ApplicationVersion>
 
         <!-- Day-to-day builds are unpackaged. The Microsoft Store build passes -p:WindowsPackageType=MSIX
@@ -74,6 +74,13 @@
          content (not MauiImage), so the scale-NNN names reach the package unchanged. -->
     <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
         <Content Include="Resources\Store\*.png" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <!-- The local MCP server (Batch-Media-And-MCP-Plan MC-D1, MC-D5). Windows only; the Shared project and the browser app never
+         reference these. -->
+    <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="ModelContextProtocol.AspNetCore" Version="[2.5.0]" />
     </ItemGroup>
 
     <!-- Microsoft Store package settings (only used when WindowsPackageType is MSIX). The Store signs the package. -->

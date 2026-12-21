@@ -42,6 +42,25 @@ public sealed class MediaUi(MediaJobService jobs, MediaIndexService index, IMedi
         catch (Exception ex) { Fail(ex); }
     }
 
+    /// <summary>Create all media: the dialog asks for the style and what to make, then it runs (Batch-Media-And-MCP-Plan §6.2).</summary>
+    public async Task CreateAllAsync(string title, MediaScope scope)
+    {
+        if (jobs.Current is not null)
+        {
+            notify.Notify(NotificationSeverity.Warning, "Already creating", "Wait for it to finish, or stop it first.", 4000);
+            return;
+        }
+        try
+        {
+            var heading = scope.Chapters is [var one] ? $"Create all media for Chapter {one}" : "Create all media for the complete story";
+            var request = await dialogs.OpenAsync<CreateAllMediaDialog>(heading, new Dictionary<string, object?> { ["Title"] = title, ["Scope"] = scope },
+                new DialogOptions { Width = "560px", CloseDialogOnEsc = true, ShowClose = true }) as MediaJobRequest;
+            if (request is null) return;
+            Tell(request, await jobs.RunAsync(request));
+        }
+        catch (Exception ex) { Fail(ex); }
+    }
+
     void Tell(MediaJobRequest request, MediaJobResult result)
     {
         var parts = new List<string>();
@@ -55,7 +74,7 @@ public sealed class MediaUi(MediaJobService jobs, MediaIndexService index, IMedi
         notify.Notify(new NotificationMessage
         {
             Severity = clean ? NotificationSeverity.Success : result.Completed ? NotificationSeverity.Warning : NotificationSeverity.Error,
-            Summary = result.Completed && nothing ? "Nothing was made" : result.Completed ? request.Kind switch { MediaJobKind.Audiobook => "Audiobook ready", MediaJobKind.Video => "Video ready", _ => "Images ready" } : "Not finished",
+            Summary = result.Completed && nothing ? "Nothing was made" : result.Completed ? request.Kind switch { MediaJobKind.Audiobook => "Audiobook ready", MediaJobKind.Video => "Video ready", MediaJobKind.Everything => "Media ready", _ => "Images ready" } : "Not finished",
             Detail = detail,
             Duration = clean ? 5000 : 20000,
         });
