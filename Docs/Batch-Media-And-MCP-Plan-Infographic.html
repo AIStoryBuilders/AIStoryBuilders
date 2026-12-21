@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create all media and the MCP server: infographic</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#edebf2,#15141c);--panel:light-dark(#fffdf9,#1f1d29);--ink:light-dark(#1c1a27,#f0eef6);
+  --muted:light-dark(#5d5868,#aca6ba);--line:light-dark(#d9d5e4,#373346);--accent:light-dark(#5B4FD6,#a79ff5);
+  --soft:light-dark(#e4dffa,#2d2850);--ok:light-dark(#1F7A46,#6fd09a);--bad:light-dark(#BE123C,#ff8fa6);--warm:light-dark(#B45309,#f2b063)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:0;max-width:68ch}.m{color:var(--muted)}small{font-size:14px;color:var(--muted)}
+code{font:.9em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.in{max-width:1180px;margin:auto;padding:0 max(4vw,18px)}
+header{padding:56px 0 40px}header p{font-size:19px;margin-top:14px}
+section{padding:38px 0;border-top:1px solid var(--line)}section>.in{display:grid;gap:22px}
+.head{display:grid;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.c.hl{border-top:4px solid var(--accent)}.c.w{border-top:4px solid var(--warm)}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:620px}th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--muted)}.y{color:var(--ok);font-weight:650}.n{color:var(--muted)}.x{color:var(--bad);font-weight:650}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;counter-reset:s}
+ol.flow li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:14px;font-size:15px}
+ol.flow li::before{content:counter(s);font:700 22px Georgia,serif;color:var(--accent);display:block}
+ol.flow b{display:block}
+.pill{display:inline-block;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:650}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:14px;max-width:520px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg span{flex:1;text-align:center;padding:8px;font-size:15px}
+.seg .on{background:var(--accent);color:var(--panel);font-weight:650}
+.radio{display:grid;gap:6px;font-size:15px}.radio span::before{content:"○ ";color:var(--muted)}.radio .on::before{content:"● ";color:var(--accent)}
+.btns{display:flex;gap:10px;justify-content:flex-end}.btns span{padding:7px 16px;border-radius:6px;border:1px solid var(--line);font-size:15px}.btns .p{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.tasks ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tasks li{font-size:15px}.tasks li b{color:var(--accent);margin-right:6px;font-family:ui-monospace,Consolas,monospace}
+footer{padding:26px 0 50px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header><div class="in">
+  <span class="pill">Plan · version 5.1 · Docs/Batch-Media-And-MCP-Plan.md</span>
+  <h1 style="margin-top:14px">Create all media in one click, and let AI agents drive the app</h1>
+  <p>Two features in one plan. A <b>Create all media</b> button for each chapter and for the whole story, in both apps. And a local <b>MCP server</b> in the Windows app, so an AI agent on the same computer can use every feature.</p>
+</div></header>
+
+<section><div class="in">
+  <div class="head"><h2>Feature 1: Create all media</h2><p class="m">One job makes every kind of media for the scope, in the style you pick, without changing the style the Media tab shows.</p></div>
+  <div class="g2">
+    <div class="dlg" role="img" aria-label="Sketch of the Create all media dialog">
+      <h3>Create all media for Chapter 2</h3>
+      <div><small>Style</small><div class="seg"><span class="on">Storyboard</span><span>Cartoon</span><span>Realistic</span></div></div>
+      <div class="radio"><span class="on">Only missing media</span><span>Recreate all media</span></div>
+      <small>2 sheets · 6 images · 4,120 characters of speech · 6 motion clips (up to 60 s) · 1 audiobook · 1 video</small>
+      <small style="color:var(--warm)">AI motion clips cost much more.</small>
+      <div class="btns"><span>Cancel</span><span class="p">Create</span></div>
+    </div>
+    <div class="c hl"><h3>Where the buttons are</h3>
+      <p><b>Chapter header</b>, next to Save: <i>Create all media</i>, for that chapter.</p>
+      <p><b>Media tab</b>, top of the Create panel: <i>Create all media for story</i>.</p>
+      <p class="m">Shown when an images key is set. Disabled while a job runs. Defaults: the active style and Only missing, so nothing is paid for twice unless you ask.</p>
+    </div>
+  </div>
+  <ol class="flow" aria-label="What one run makes, in order">
+    <li><b>Reference sheets</b>Characters, locations, timelines used in scope</li>
+    <li><b>Section images</b>In the chosen style</li>
+    <li><b>Narration</b>Narrator and character voices</li>
+    <li><b>Motion clips</b>When a motion key is set</li>
+    <li><b>Audiobook</b>One per chapter, if every section has speech</li>
+    <li><b>Video</b>One for the scope; replaces the last run's</li>
+  </ol>
+  <div class="tw"><table>
+    <thead><tr><th>Choice</th><th>Images, sheets, speech, clips</th><th>Files</th><th>Old files</th></tr></thead>
+    <tbody>
+      <tr><td><b>Only missing</b></td><td>Makes what is absent, stale or failed; skips what is current</td><td>Audiobook and video made again from what exists</td><td>Kept until a new one is saved</td></tr>
+      <tr><td><b>Recreate all</b></td><td>Makes everything in scope again</td><td>Same</td><td>Kept until a new one is saved; a failure never removes a file</td></tr>
+    </tbody>
+  </table></div>
+  <div class="g3">
+    <div class="c"><h3>No speech key</h3><p class="m">A silent video, no audiobook, and a note saying why.</p></div>
+    <div class="c"><h3>Device can't encode</h3><p class="m">No video encoder: refused before anything is paid for. No audio encoder: the video is made and the audiobook skipped.</p></div>
+    <div class="c"><h3>Provider trouble</h3><p class="m">Rate limits wait up to 3 times; a rejected key or 3 failures in a row stops the job. Running it again resumes.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Feature 2: MCP server (Windows app)</h2><p class="m">An AI agent on your computer connects to <code>http://127.0.0.1:&lt;port&gt;/mcp</code>. No password, because only this computer can reach it. Off until you switch it on in Settings.</p></div>
+  <div class="g3">
+    <div class="c hl"><h3>Every feature, as tools</h3><p>Stories, chapters, sections, characters, locations, timelines, knowledge base, AI writing, story chat, import and export, and media, including <i>create all media</i>.</p></div>
+    <div class="c w"><h3>Paid work needs two calls</h3><p>The first call returns an estimate and an id. The agent repeats the call with the id to run it. Ids are single-use, expire in 10 minutes, and are refused if costs went up.</p></div>
+    <div class="c"><h3>The app stays in sync</h3><p>A new <code>StoryChanged</code> event makes the open story reload after an agent edits it.</p></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Protection</th><th>What it stops</th></tr></thead>
+    <tbody>
+      <tr><td>Listens on <code>127.0.0.1</code> only</td><td>Other computers</td></tr>
+      <tr><td>Checks the Host and Origin headers; POST must be JSON</td><td>Web pages in your browser calling the server</td></tr>
+      <tr><td>No tool reads or writes API keys</td><td>Key leaks; tools only say whether a key is set</td></tr>
+      <tr><td>One edit at a time per story; one media job at a time</td><td>Conflicting changes and runaway spending</td></tr>
+      <tr><td>Deleting a story first saves an export</td><td>Losing a story to a mistaken agent call</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>Windows app</th><th>Browser app</th></tr></thead>
+    <tbody>
+      <tr><td>Create all media</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+      <tr><td>MCP server</td><td class="y">Yes, off by default</td><td class="n">No: a web page can't listen on a port. The setting is hidden.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Build order</h2><p class="m">Each task is one pull request with its own "done when" check.</p></div>
+  <div class="tasks">
+    <div class="c"><h3>Create all media</h3><ul>
+      <li><b>B1</b>Style chosen per run</li>
+      <li><b>B2a</b>Estimate for everything</li>
+      <li><b>B2b</b>Run everything, recreate, both files</li>
+      <li><b>B3</b>Dialog and buttons</li>
+      <li><b>B4</b>Edge and Chrome check</li>
+      <li><b>B5</b>Docs</li>
+    </ul></div>
+    <div class="c"><h3>MCP server</h3><ul>
+      <li><b>M1</b>Spike: web server inside the Windows app</li>
+      <li><b>M2</b>Settings panel and on/off</li>
+      <li><b>M3</b>Header guards, MSIX check</li>
+      <li><b>M4a</b>Tool catalog, locks, window bridge</li>
+      <li><b>M4b</b>Read tools</li>
+      <li><b>M5a–c</b>Change event, then edit tools</li>
+      <li><b>M6</b>Estimates and paid AI tools</li>
+      <li><b>M7</b>Media tools</li>
+      <li><b>M8</b>Import and export</li>
+      <li><b>M9</b>Key leak test, security review, docs</li>
+    </ul></div>
+    <div class="c w"><h3>Still open</h3><ul>
+      <li>Should <i>create all media</i> through MCP return at once and let the agent poll? Default: wait until done.</li>
+      <li>Should Recreate all also re-guess sheet descriptions and voices? Default: no.</li>
+      <li>Kestrel in the Windows app is proven in M1 before anything else.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<footer><div class="in"><small>Source: Docs/Batch-Media-And-MCP-Plan.md. Counts in the dialog sketch are an example.</small></div></footer>
+</body>
+</html>
