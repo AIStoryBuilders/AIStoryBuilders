@@ -1,7 +1,7 @@
 namespace AIStoryBuildersV2.Shared.Stories.Storage;
 
 /// <summary>
-/// MAUI story index: V1's AIStoryBuildersStories.csv, "Id|Title|Style|Theme|Synopsis|WorldFacts" (V1-File-Format §3.1).
+/// MAUI story index: V1's AIStoryBuildersStories.csv, "Id|Title|Style|Theme|Synopsis|WorldFacts" (Docs/File-Formats.md, V1F §3.1).
 /// Writes follow V1: an updated row moves to the end with Id = (other rows) + 1, and free text loses '|' and line breaks (D32).
 /// </summary>
 public sealed class CsvStoryLibraryStore(string rootPath) : IStoryLibraryStore

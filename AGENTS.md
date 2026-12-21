@@ -5,29 +5,30 @@ Blazor WebAssembly app that share one Razor class library. **Read these before w
 
 | Read | For |
 |---|---|
-| [Docs/AIStoryBuildersV2-Plan.md](Docs/AIStoryBuildersV2-Plan.md) | **The plan.** Decisions (§3), design (§5), contracts (§6), the task list (§12) and acceptance criteria (§13). If this file and the plan disagree, the plan wins. |
-| [Docs/V1-File-Format.md](Docs/V1-File-Format.md) | The exact story file formats. V2 must stay byte-compatible with them. |
+| [Docs/README.md](Docs/README.md) | **Start here.** What each document holds, the part codes (V2, LF, SM, MC, V1F, DE, TD) and how to cite a section. If this file and the docs disagree, the docs win. |
+| [Docs/Architecture.md](Docs/Architecture.md) | Summary, goals, design, flows, security design and risks of the core app and each feature |
+| [Docs/Decisions.md](Docs/Decisions.md) | Every decision (D1–D35, LF, SM, BM-D, MC-D) and open question |
+| [Docs/Contracts.md](Docs/Contracts.md) | Types, interfaces, settings, prompts and UI strings code must match |
+| [Docs/File-Formats.md](Docs/File-Formats.md) | The exact story file formats. V2 must stay byte-compatible with them. Also `LexicalFingerprint.json`, `media.json` and `.stybldmedia` |
+| [Docs/Implementation-Tasks.md](Docs/Implementation-Tasks.md) | The task lists (T0–T21, T19a–T19f, T21a–T21x, B1–B5, M1–M9), their *done when* checks and acceptance criteria |
 | [Docs/UI-Behavior-Spec.md](Docs/UI-Behavior-Spec.md) | What every button, dialog and message does |
 | [Docs/Design/DESIGN.md](Docs/Design/DESIGN.md) and `Docs/Design/*.dc.html` | Layout, tokens and styling |
-| [Docs/Test-Data.md](Docs/Test-Data.md) | Fixture story, probe fixture, KB test page and expected results |
-| [Docs/Lexical-Fingerprint-Plan.md](Docs/Lexical-Fingerprint-Plan.md) | The story's lexical fingerprint (tasks T19a–T19f): file, Details UI and prompt steering |
-| [Docs/Story-Media-Plan.md](Docs/Story-Media-Plan.md) | Version 5.0's images, voices, audiobooks and video (tasks T21a–T21x), and the `.stybldmedia` format |
-| [Docs/Batch-Media-And-MCP-Plan.md](Docs/Batch-Media-And-MCP-Plan.md) | Create all media and the local MCP server (tasks B1–B5, M1–M9) |
-| [Docs/Dev-Environment.md](Docs/Dev-Environment.md) | SDK, workloads, environment variables and how to run each app |
+| [Docs/Development-And-Testing.md](Docs/Development-And-Testing.md) | SDK, workloads, environment variables, how to run each app, steps that need a person, fixtures and expected results |
+| [Docs/SecurityReview.md](Docs/SecurityReview.md) | Threat model and open security findings |
 
 ## How to work
 
-1. **One task at a time, in the plan's §12 order.** Each task (T0, T1, T2a, …) is one commit or PR. Don't start a task until the previous one's *done when* check passes.
-2. Before you start a task, re-read its plan sections and the decisions it cites (D1–D32).
+1. **One task at a time, in [V2 §12](Docs/Implementation-Tasks.md#v2-12-implementation-tasks) order.** Each task (T0, T1, T2a, …) is one commit or PR. Don't start a task until the previous one's *done when* check passes.
+2. Before you start a task, re-read its sections in the docs and the decisions it cites (D1–D35 and the feature IDs).
 3. When a task is done:
    - run the three commands below
-   - tick its checkbox in plan §12
-   - list in the commit message anything you could not verify, such as checks that need a person (Dev-Environment §5)
+   - tick its checkbox in [V2 §12](Docs/Implementation-Tasks.md#v2-12-implementation-tasks)
+   - list in the commit message anything you could not verify, such as checks that need a person ([DE §5](Docs/Development-And-Testing.md#de-5-steps-that-need-a-person))
 4. **When the docs don't answer a question:**
-   - use the default in plan §14 if there is one
-   - otherwise pick the option closest to V1's behavior, and record it as a new row in plan §14 marked "decided by implementer"
+   - use the default in [V2 §14](Docs/Decisions.md#v2-14-open-questions) if there is one
+   - otherwise pick the option closest to V1's behavior, and record it as a new row in [V2 §14](Docs/Decisions.md#v2-14-open-questions) marked "decided by implementer"
    - don't stop and wait
-5. Some steps need a person (Dev-Environment §5). Don't fake them: leave the step unchecked and say why.
+5. Some steps need a person ([DE §5](Docs/Development-And-Testing.md#de-5-steps-that-need-a-person)). Don't fake them: leave the step unchecked and say why.
 
 ```bash
 dotnet build AIStoryBuildersV2/AIStoryBuildersV2.csproj -f net11.0-windows10.0.19041.0
@@ -43,7 +44,7 @@ dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj
 
 ## Hard rules
 
-| Rule | Why (plan ref) |
+| Rule | Why (doc ref) |
 |---|---|
 | All pages, components and app logic go in `AIStoryBuildersV2.Shared`. The MAUI and Web projects contain host services only, with no `.razor` files. | G3 |
 | **Never change V1's file formats.** The only new things allowed inside a story folder are `{Title}/KnowledgeBase/` and `{Title}/LexicalFingerprint.json`. Never read or write `AIStoryBuildersSettings.config` or `ModelCache/`. | D4, D7, D33 |
@@ -52,7 +53,7 @@ dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj
 | Write vectors with `CultureInfo.InvariantCulture`, and timeline dates in V1's current-culture short form | D30 |
 | Before writing story files, delete `\|` from free text and remove line breaks from every field except paragraph content. Readers skip a bad record; they never drop the whole list. | D32 |
 | Never check whether a story exists with `Directory.Exists`. Ask `IStoryLibraryStore`, because in WASM, MEMFS holds only the open story. | D5, D25 |
-| Every method in the plan's §6.2 MarkDirty list calls `IStoryPersistence.MarkDirty(title)` after its last write. Add any new writing method to that list and to its test. | §6.2 |
+| Every method in [V2 §6.2](Docs/Contracts.md#v2-62-stories-sharedstories) MarkDirty list calls `IStoryPersistence.MarkDirty(title)` after its last write. Add any new writing method to that list and to its test. | §6.2 |
 | Never call `ZipFile.ExtractToDirectory`. Extract entry by entry, with the Zip Slip guard. | D22 |
 | Validate story titles with `StoryTitle.Validate` when a story is created, renamed or imported. Existing V1 folders are grandfathered (D29). | D29 |
 | No sync-over-async (`.Result`, `.Wait()`, `GetAwaiter().GetResult()`) in Shared code | D25 |
@@ -67,7 +68,7 @@ dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj
 
 ## Reference code (read-only, outside this repo)
 
-The plan links to these as sibling checkouts. If you can't reach them, stop and ask. Don't rebuild V1 from memory.
+The docs link to these as sibling checkouts ([Docs/README.md](Docs/README.md#reference-repositories)). If you can't reach them, stop and ask. Don't rebuild V1 from memory.
 
 | Name | Path relative to this repo | Use it for |
 |---|---|---|
@@ -80,7 +81,7 @@ Don't modify the reference repositories.
 ## Build notes
 
 - After T0, the iOS, Android and Mac Catalyst targets build only when `-p:IncludeMobileTargets=true` is passed, and iOS and Mac Catalyst need macOS. Build the Windows TFM and the Web project on Windows.
-- .NET 11 is a release candidate here. Package versions are in plan §6.6. Don't move to newer prereleases unless a build needs it, and if you do, say why in the commit.
+- .NET 11 GA (SDK 11.0.100, D1) is in use. Package versions are in [V2 §6.6](Docs/Contracts.md#v2-66-apphost-and-build-configuration). Don't move to prereleases unless a build needs it, and if you do, say why in the commit.
 
 ## .NET MAUI CLI
 
@@ -110,5 +111,5 @@ Rules:
 
 - Build and test with the `dotnet` commands in "How to work". The MAUI CLI does not replace them.
 - Run the MAUI app with `dotnet run --project AIStoryBuildersV2 -f net11.0-windows10.0.19041.0`, not `dotnet build -t:Run`.
-- If the MAUI build fails on the environment (for example `NETSDK1147`), run `maui doctor` first, then follow Dev-Environment §2. Don't let `maui doctor` install the Tizen or mobile workloads; only `maui-windows` is needed.
-- `maui devflow` needs the `Microsoft.Maui.DevFlow.Agent` package in the app. It isn't referenced today. Don't add it without recording the decision in plan §14, and never ship it in a Release build.
+- If the MAUI build fails on the environment (for example `NETSDK1147`), run `maui doctor` first, then follow [DE §2](Docs/Development-And-Testing.md#de-2-workloads-t0). Don't let `maui doctor` install the Tizen or mobile workloads; only `maui-windows` is needed.
+- `maui devflow` needs the `Microsoft.Maui.DevFlow.Agent` package in the app. It isn't referenced today. Don't add it without recording the decision in [V2 §14](Docs/Decisions.md#v2-14-open-questions), and never ship it in a Release build.

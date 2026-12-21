@@ -8,7 +8,7 @@ namespace AIStoryBuildersV2.Shared.Llm;
 
 public static class ProbeConstants
 {
-    /// <summary>Bumping this invalidates every verified model (plan §5.9).</summary>
+    /// <summary>Bumping this invalidates every verified model (Docs/Architecture.md, V2 §5.9).</summary>
     public const int Version = 1;
     public static readonly TimeSpan StageTimeout = TimeSpan.FromSeconds(30);
 
@@ -16,7 +16,7 @@ public static class ProbeConstants
     public const int MaxOutputTokens = 2048;
 }
 
-/// <summary>The exact probe texts (Test-Data §5). The probe sends only this synthetic text, never story content (§9).</summary>
+/// <summary>The exact probe texts (Docs/Development-And-Testing.md, TD §5). The probe sends only this synthetic text, never story content (§9).</summary>
 public static class ProbeFixtures
 {
     public const string SystemPrompt = "You are being tested for tool use. Follow the instructions exactly.";
@@ -29,7 +29,7 @@ public static class ProbeFixtures
 
     public const string ToolCallMessage = "Call the kb_read_page tool with path \"Characters/Freya\". Do not answer in text.";
 
-    /// <summary>Sent once if the provider rejects a required tool choice (plan §5.9, R7).</summary>
+    /// <summary>Sent once if the provider rejects a required tool choice (Docs/Architecture.md, V2 §5.9, R7).</summary>
     public const string ToolCallMessageAuto =
         "You must call the kb_read_page tool now, with path \"Characters/Freya\". Respond only with the tool call. Do not answer in text.";
 
@@ -59,7 +59,7 @@ public static class ProbeFixtures
 }
 
 /// <summary>
-/// The live capability probe (D9, plan §5.9): connect, then a forced tool call (A), then reading a small knowledge-graph tool
+/// The live capability probe (D9, Docs/Architecture.md, V2 §5.9): connect, then a forced tool call (A), then reading a small knowledge-graph tool
 /// result (B). It builds its own client from the options it is given and never reads the saved settings.
 /// </summary>
 public sealed class ModelCapabilityProbe : IModelCapabilityProbe

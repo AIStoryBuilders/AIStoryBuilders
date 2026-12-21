@@ -14,7 +14,7 @@ namespace AIStoryBuildersV2.Shared.Hosting;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the shared services used by both the MAUI (Windows) app and the Web (WASM) app (plan §5.3).
+    /// Registers the shared services used by both the MAUI (Windows) app and the Web (WASM) app (Docs/Architecture.md, V2 §5.3).
     /// The host registers its own services first: <see cref="IHostCapabilities"/>, <see cref="IFileExportService"/>,
     /// <see cref="IStoryPersistence"/>, <see cref="IStoryLibraryStore"/>, <see cref="IAppDataStore"/>,
     /// the embedding generator and an <see cref="HttpClient"/>.
@@ -61,7 +61,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Knowledge.IStoryKnowledgeBaseProvider, Knowledge.StoryKnowledgeBaseProvider>();
         services.AddScoped<Knowledge.ICurrentStoryKnowledgeBase, Knowledge.CurrentStoryKnowledgeBase>();
 
-        // Story media (Story-Media-Plan §5.1). The host registers IMediaStore and IMediaSettingsStore. Anything that touches
+        // Story media (Docs/Architecture.md, SM §5.1). The host registers IMediaStore and IMediaSettingsStore. Anything that touches
         // IJSRuntime is scoped; there is one scope per web view, so a job survives tab switches (SM18).
         services.TryAddSingleton(_ => MediaHttp.Create());
         services.AddSingleton<MediaSettingsService>();
@@ -80,7 +80,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<KnowledgeAssist.KnowledgeSearchChoice>();
         services.AddSingleton<KnowledgeAssist.IKnowledgeContextRetriever, KnowledgeAssist.KnowledgeContextRetriever>();
 
-        // The local MCP server's tools (Batch-Media-And-MCP-Plan §5.5). Only the Windows host serves them; it registers the
+        // The local MCP server's tools (Docs/Architecture.md, MC §5.5). Only the Windows host serves them; it registers the
         // settings store and the server status.
         services.TryAddSingleton<Mcp.IMcpSettingsStore, Mcp.NoMcpSettingsStore>();
         services.TryAddSingleton<Mcp.IMcpServerStatus, Mcp.NoMcpServerStatus>();

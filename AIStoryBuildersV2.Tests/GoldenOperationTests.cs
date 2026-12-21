@@ -3,7 +3,7 @@ using AIStoryBuildersV2.Shared.Models;
 namespace AIStoryBuildersV2.Tests;
 
 /// <summary>
-/// Test-Data §3: V2 runs each operation on a fresh copy of <c>before/</c> and must match V1's golden output
+/// Docs/Development-And-Testing.md, TD §3: V2 runs each operation on a fresh copy of <c>before/</c> and must match V1's golden output
 /// <c>after-&lt;operation&gt;/</c>. The golden folders are made by a person in V1 (T2b); until then these tests skip.
 /// </summary>
 public class GoldenOperationTests : IDisposable

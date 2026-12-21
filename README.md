@@ -4,7 +4,7 @@
 
 Write your next novel faster and easier.
 
-![The V2 story workspace: the paragraph editor showing a section the AI rewrote](Docs/images/user-guide/26-ai-result.png)
+![The V2 story workspace: the paragraph editor showing a section the AI rewrote](Docs/images/user-guide/27-ai-result.png)
 
 * [Website](https://aistorybuilders.com/)
 * [User guide](Docs/User-Guide.md) (also shown in the app on the **Help** page)
@@ -42,7 +42,7 @@ server-less **Blazor WebAssembly** app that share one Razor class library. The s
 [KnowledgeGraphBuilder](https://github.com/ADefWebserver/KnowledgeGraphBuilder). Aspire is used
 only at development time to launch both apps.
 
-The implementation plan is [Docs/AIStoryBuildersV2-Plan.md](Docs/AIStoryBuildersV2-Plan.md), and
+The implementation plan is [Architecture.md (V2)](Docs/Architecture.md#core-app-v2), and
 the rules for contributors and agents are in [AGENTS.md](AGENTS.md).
 
 ## Projects
@@ -62,7 +62,7 @@ The Android, iOS and Mac Catalyst targets are opt-in: pass `-p:IncludeMobileTarg
 ## Build and test
 
 Requires the .NET SDK `11.0.100` (pinned in `global.json`) and the `maui-windows` workload.
-See [Docs/Dev-Environment.md](Docs/Dev-Environment.md).
+See [Development-And-Testing.md](Docs/Development-And-Testing.md#development-environment-de).
 
 ```bash
 dotnet build AIStoryBuildersV2/AIStoryBuildersV2.csproj -f net11.0-windows10.0.19041.0
@@ -81,7 +81,7 @@ Run the web app with `dotnet run --project AIStoryBuildersV2.Web`, or run both a
 
 ## Data structure
 
-V2 uses the same story data as V1 ([Docs/V1-File-Format.md](Docs/V1-File-Format.md)), plus an optional Knowledge
+V2 uses the same story data as V1 ([File-Formats.md](Docs/File-Formats.md#v1-file-format-v1f)), plus an optional Knowledge
 Base per story.
 
 ![Diagram of the story data structure](https://github.com/ADefWebserver/AIStoryBuilders/assets/1857799/1c07f3ef-7bd7-4ed5-bd60-eac802fd84ac)
@@ -121,7 +121,7 @@ Base per story.
   - *Pages* (Markdown files in `{Title}/KnowledgeBase/`)
 
 - **Writing voice** (V2 only, optional)
-  - *Lexical fingerprint* (`{Title}/LexicalFingerprint.json`, a JSON style profile made with an external tool; see [Docs/Lexical-Fingerprint-Plan.md](Docs/Lexical-Fingerprint-Plan.md))
+  - *Lexical fingerprint* (`{Title}/LexicalFingerprint.json`, a JSON style profile made with an external tool; see [Architecture.md (LF)](Docs/Architecture.md#lexical-fingerprint-lf))
 
 ## Where your stories live
 

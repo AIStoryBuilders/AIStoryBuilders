@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace AIStoryBuildersV2.Shared.Media;
 
-/// <summary>OpenAI's Image API: generations without references, edits with them (Story-Media-Plan §6.10).</summary>
+/// <summary>OpenAI's Image API: generations without references, edits with them (Docs/Contracts.md, SM §6.10).</summary>
 public sealed class OpenAIImageClient(MediaHttp http, string model, string key, bool isBrowser) : IImageClient
 {
     const string Size = "1536x1024";

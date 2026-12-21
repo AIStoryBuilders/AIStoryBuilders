@@ -4,7 +4,7 @@ using Character = AIStoryBuildersV2.Shared.Models.Character;
 
 namespace AIStoryBuildersV2.Shared.Stories;
 
-// Story, chapter and paragraph writers and the renumbering of V1-File-Format §4.4. Each method in the §6.2 MarkDirty
+// Story, chapter and paragraph writers and the renumbering of Docs/File-Formats.md, V1F §4.4. Each method in the V2 §6.2 MarkDirty
 // list marks the story dirty once, after its last write.
 public partial class AIStoryBuildersService
 {
@@ -99,7 +99,7 @@ public partial class AIStoryBuildersService
                 RaiseText($"Create Chapter {chapterNumber}", 5);
 
                 // V1 skips the synopsis file when the model gave none; V2 always writes one, because a chapter
-                // folder without its file hides every chapter from V1 (V1-File-Format §7.5).
+                // folder without its file hides every chapter from V1 (Docs/File-Formats.md, V1F §7.5).
                 var synopsis = StoryFormat.CleanField(chapter?.chapter_synopsis ?? " ");
                 StoryFormat.WriteAllText(Path.Combine(chapterPath, $"Chapter{chapterNumber}.txt"), await OrchestratorMethods.GetVectorEmbedding(synopsis, true));
 
@@ -271,7 +271,7 @@ public partial class AIStoryBuildersService
         }
     }
 
-    /// <summary>"{synopsis}|{vector}" with no trailing newline (V1-File-Format §3.9).</summary>
+    /// <summary>"{synopsis}|{vector}" with no trailing newline (Docs/File-Formats.md, V1F §3.9).</summary>
     private async Task WriteChapterFileAsync(string title, string folderName, string synopsis)
     {
         var folder = Path.Combine(StoryPath(title), "Chapters", folderName);
@@ -281,7 +281,7 @@ public partial class AIStoryBuildersService
     }
 
     /// <summary>
-    /// Renumbers chapter folders (V1-File-Format §4.4). Add: Chapter{N} → Chapter{N+1} for every N ≥ the chapter's
+    /// Renumbers chapter folders (Docs/File-Formats.md, V1F §4.4). Add: Chapter{N} → Chapter{N+1} for every N ≥ the chapter's
     /// sequence, highest first, to make room. Delete: every N above the deleted chapter moves down by one.
     /// Each folder's ChapterN.txt is renamed before the folder, as in V1.
     /// </summary>
@@ -383,7 +383,7 @@ public partial class AIStoryBuildersService
         }
     }
 
-    /// <summary>V1's public renumbering entry point (V1-File-Format §4.4).</summary>
+    /// <summary>V1's public renumbering entry point (Docs/File-Formats.md, V1F §4.4).</summary>
     public void RestructureParagraphs(Chapter objChapter, int ParagraphNumber, RestructureType RestructureType)
     {
         try

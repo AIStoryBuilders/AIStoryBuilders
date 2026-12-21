@@ -5,7 +5,7 @@ namespace AIStoryBuildersV2.Tests.Fingerprint;
 
 /// <summary>
 /// Opt-in check of a real fingerprint downloaded from the tool. It skips unless ASB_FINGERPRINT_SAMPLE names a .json file.
-/// Real fingerprints quote the author's prose, so they are never committed (Lexical-Fingerprint-Plan §9).
+/// Real fingerprints quote the author's prose, so they are never committed (Docs/Architecture.md, LF §9).
 /// </summary>
 public class RealFingerprintSampleTests(ITestOutputHelper output)
 {

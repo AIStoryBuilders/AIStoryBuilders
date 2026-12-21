@@ -4,7 +4,7 @@ using System.Text;
 namespace AIStoryBuildersV2.Shared.Stories;
 
 /// <summary>
-/// Reading and writing V1's story file conventions (Docs/V1-File-Format.md). V2 writes only records V1 can read (D32)
+/// Reading and writing V1's story file conventions (Docs/File-Formats.md). V2 writes only records V1 can read (D32)
 /// and reads V1's quirks one record at a time. Vectors are invariant; timeline dates use V1's current-culture short form (D30).
 /// </summary>
 public static class StoryFormat
@@ -148,7 +148,7 @@ public static class StoryFormat
 
     /// <summary>
     /// Parses a paragraph file. Content keeps its line breaks (as LF) and blank lines. The last field is the vector
-    /// only when it looks like one, and any extra middle fields are joined back into the content (V1-File-Format §7.2).
+    /// only when it looks like one, and any extra middle fields are joined back into the content (Docs/File-Formats.md, V1F §7.2).
     /// </summary>
     /// <returns>null when the record has fewer than 4 fields.</returns>
     public static ParagraphRecord? ParseParagraph(string fileText)

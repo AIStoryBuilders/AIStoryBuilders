@@ -3,7 +3,7 @@ using AIStoryBuildersV2.Shared.Stories;
 namespace AIStoryBuildersV2.Shared.Media;
 
 /// <summary>
-/// Makes sheets, images, speech, clips and finished files (Story-Media-Plan §7). Everything that is up to date is skipped, so
+/// Makes sheets, images, speech, clips and finished files (Docs/Architecture.md, SM §7). Everything that is up to date is skipped, so
 /// running a stopped job again continues it (SM17). Scoped, with one job at a time (SM18).
 /// </summary>
 public sealed class MediaJobService(IMediaSettingsService settings, IMediaClientProvider clients, MediaIndexService index, MediaTextAssistant assistant,

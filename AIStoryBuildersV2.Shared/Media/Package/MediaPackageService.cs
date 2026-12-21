@@ -9,7 +9,7 @@ namespace AIStoryBuildersV2.Shared.Media;
 public sealed record MediaImportResult(bool Imported, string Title, string Message, int Dropped = 0);
 
 /// <summary>
-/// .stybldmedia: an ordinary .stybld plus its media (Story-Media-Plan §6.7). Its Manifest.config carries a version above the
+/// .stybldmedia: an ordinary .stybld plus its media (Docs/File-Formats.md, SM §6.7). Its Manifest.config carries a version above the
 /// gate in V1 and 4.0, so they refuse the file whatever its extension says (SM1).
 /// </summary>
 public sealed class MediaPackageService(AIStoryBuildersService stories, MediaIndexService index, IMediaStore store, IStoryPersistence persistence,

@@ -137,7 +137,7 @@ else
         ("chapters", "Chapters"), .. media ? [("media", "Media")] : Array.Empty<(string, string)>(), ("kb", "Knowledgebase"), ("chat", "Chat"),
     ];
 
-    /// <summary>Whether a media key is set up, or this story already has media (Story-Media-Plan SM21).</summary>
+    /// <summary>Whether a media key is set up, or this story already has media (SM21).</summary>
     bool showMedia;
     MediaJobKind? mediaStart;
 
@@ -232,7 +232,7 @@ else
         }
     }
 
-    /// <summary>Changes made outside this view, by an MCP client (Batch-Media-And-MCP-Plan §6.8), show without reopening the story.</summary>
+    /// <summary>Changes made outside this view, by an MCP client (Docs/Contracts.md, MC §6.8), show without reopening the story.</summary>
     int reloads;
 
     void OnStoryChanged(string title, StoryChangeKind kind)
@@ -395,7 +395,7 @@ else
         await CloseKbAsync();
     }
 
-    /// <summary>Plan §5.7: clear the accessor, then dispose the story's KB (a no-op when it is already closed).</summary>
+    /// <summary>Docs/Architecture.md, V2 §5.7: clear the accessor, then dispose the story's KB (a no-op when it is already closed).</summary>
     async Task CloseKbAsync()
     {
         if (story is null || !kbOpen) return;

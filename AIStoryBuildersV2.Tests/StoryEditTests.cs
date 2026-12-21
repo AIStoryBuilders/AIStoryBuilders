@@ -5,7 +5,7 @@ using Character = AIStoryBuildersV2.Shared.Models.Character;
 
 namespace AIStoryBuildersV2.Tests;
 
-/// <summary>T2d: story, chapter and paragraph writers and renumbering (V1-File-Format §3.1, §3.9, §3.10, §4.4).</summary>
+/// <summary>T2d: story, chapter and paragraph writers and renumbering (Docs/File-Formats.md, V1F §3.1, V1F §3.9, V1F §3.10, V1F §4.4).</summary>
 public class StoryEditTests : IDisposable
 {
     const string CrLf = "\r\n";
@@ -117,7 +117,7 @@ public class StoryEditTests : IDisposable
         await _f.Service.UpdateStoryAsync(story);
 
         var lines = File.ReadAllText(Path.Combine(_f.Dir.Path, "AIStoryBuildersStories.csv")).Split(CrLf);
-        // V1 does not renumber the kept rows, so Ids repeat (V1-File-Format §3.1).
+        // V1 does not renumber the kept rows, so Ids repeat (Docs/File-Formats.md, V1F §3.1).
         Assert.StartsWith("2|Other|", lines[0]);
         Assert.Equal("2|Forgetting Baldur|Fantasy|You are a software program that creates prose for novels.|Newsynopsis here|Fact 1 Fact 2", lines[1]);
     }

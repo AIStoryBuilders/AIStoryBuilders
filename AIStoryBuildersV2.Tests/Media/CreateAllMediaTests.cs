@@ -4,7 +4,7 @@ using AIStoryBuildersV2.Shared.Stories;
 
 namespace AIStoryBuildersV2.Tests.Media;
 
-/// <summary>Create all media (Batch-Media-And-MCP-Plan §10).</summary>
+/// <summary>Create all media (Docs/Development-And-Testing.md, MC §10).</summary>
 public sealed class CreateAllMediaTests : IDisposable
 {
     readonly ServiceFixture _f = new();

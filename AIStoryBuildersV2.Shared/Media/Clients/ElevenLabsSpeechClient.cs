@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace AIStoryBuildersV2.Shared.Media;
 
-/// <summary>ElevenLabs text-to-speech (Story-Media-Plan §6.10). The neighbouring text keeps the tone steady between parts.</summary>
+/// <summary>ElevenLabs text-to-speech (Docs/Contracts.md, SM §6.10). The neighbouring text keeps the tone steady between parts.</summary>
 public sealed class ElevenLabsSpeechClient(MediaHttp http, string model, string key, bool isBrowser) : ISpeechClient
 {
     public string Signature => "ElevenLabs\n" + model;

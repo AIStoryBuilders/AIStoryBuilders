@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AIStoryBuildersV2.Shared.Mcp;
 
-/// <summary>What an AI tool would send (Batch-Media-And-MCP-Plan §6.6a). Tokens are estimates: about four characters each.</summary>
+/// <summary>What an AI tool would send (Docs/Contracts.md, MC §6.6a). Tokens are estimates: about four characters each.</summary>
 public sealed record AiEstimate(string Model, int InputTokens, int MaxOutputTokens, int Calls, string? Note = null);
 
 public sealed partial class McpToolCatalog

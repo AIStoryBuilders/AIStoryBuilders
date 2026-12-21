@@ -1,6 +1,6 @@
 # AIStoryBuildersV2 — instructions for AI coding agents
 
-> **Start with [AGENTS.md](../AGENTS.md) and [Docs/AIStoryBuildersV2-Plan.md](../Docs/AIStoryBuildersV2-Plan.md).** They
+> **Start with [AGENTS.md](../AGENTS.md) and [Docs/README.md](../Docs/README.md).** They
 > take precedence over this file.
 
 This is a .NET 11 MAUI (Windows) + Blazor WebAssembly app sharing the `AIStoryBuildersV2.Shared`

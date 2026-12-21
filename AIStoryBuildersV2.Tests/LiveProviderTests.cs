@@ -7,7 +7,7 @@ using AIStoryBuildersV2.Shared.Stories;
 namespace AIStoryBuildersV2.Tests;
 
 /// <summary>
-/// Opt-in tests against a real provider (Dev-Environment §6). They skip unless ASB_LIVE_PROVIDER, ASB_LIVE_KEY and
+/// Opt-in tests against a real provider (Docs/Development-And-Testing.md, DE §6). They skip unless ASB_LIVE_PROVIDER, ASB_LIVE_KEY and
 /// ASB_LIVE_MODEL are set (ASB_LIVE_ENDPOINT for Azure and Ollama). Keys never appear in code or output.
 /// </summary>
 public class LiveProviderTests

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Draft for implementation |
+| Status | Describes the built app (version 5.1). |
 | Date | 2026-11-05 |
 | Scope | Every control in the redesigned UI ([Design/DESIGN.md](Design/DESIGN.md)), mapped to concrete behavior |
-| Source of truth | Layout and colors: the artboards. Fields: DESIGN.md. Behavior: V1. Decisions: [AIStoryBuildersV2-Plan.md](AIStoryBuildersV2-Plan.md) (cited as "Plan §x" or "Dx"). Where they conflict, see [§19](#19-design-vs-v1-conflicts-and-how-they-were-resolved). |
+| Source of truth | Layout and colors: the artboards. Fields: DESIGN.md. Behavior: V1. Decisions: [Architecture.md (V2)](Architecture.md#core-app-v2) (cited as "Plan §x" or "Dx"). Where they conflict, see [§19](#19-design-vs-v1-conflicts-and-how-they-were-resolved). |
 | Audience | A developer or agent implementing `AIStoryBuildersV2.Shared` |
 
 ## 0. How to read this spec
@@ -26,7 +26,7 @@
 - **Confirm** = `DialogService.Confirm(text, title, new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" })`, written as **title** / text. Every V1 confirm uses Yes / No; keep that.
 - **KGB choice dialog** = `DialogExtensions.ChooseAsync` ([DialogExtensions.cs](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Common/DialogExtensions.cs)).
 - **Style/icon** = Radzen `ButtonStyle` · Material icon name. `—` means no icon.
-- Service calls name the V2 contract from Plan §6. `Svc` = `AIStoryBuildersService`, `Orch` = `OrchestratorMethods`, `Settings` = `IAppSettingsService`, `Persist` = `IStoryPersistence`, `Export` = `IFileExportService`, `Host` = `IHostCapabilities`, `CurKb` = `ICurrentStoryKnowledgeBase.Current`.
+- Service calls name the V2 contract from [V2 §6](Contracts.md#v2-6-contracts). `Svc` = `AIStoryBuildersService`, `Orch` = `OrchestratorMethods`, `Settings` = `IAppSettingsService`, `Persist` = `IStoryPersistence`, `Export` = `IFileExportService`, `Host` = `IHostCapabilities`, `CurKb` = `ICurrentStoryKnowledgeBase.Current`.
 
 ### 0.3 Global conventions
 
@@ -36,13 +36,13 @@
 | Service progress events | Library and Workspace subscribe to `Svc.TextEvent` and `Orch.ReadTextEvent` and show `Info · "" / e.Message · e.DisplayLength × 1000 ms`. Unsubscribe on dispose. | [Index.razor:437-461](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor) |
 | File export | Every download calls `Export.SaveAsync(name, stream, contentType)`. `false` (MAUI save dialog cancelled) shows **no** toast **(new)**. The browser always returns `true`. | Plan D19 |
 | File pick | `InputFile` in both apps, with `accept` set. Over the size cap: `Error · "Error" / "The file is larger than {N} MB." · 4 s` **(new)**, nothing is read. | Plan D19, §9 |
-| Model dropdowns | Every AI model dropdown lists `AppSettings.VerifiedModels` only. Default selection is `AppSettings.Model`, else the first item. With an empty list the dropdown is disabled and shows "No verified models. Verify a model in Settings." **(new)** with a link to `/settings`, and the action that needs a model is disabled. | Plan §5.6, D9 |
-| Speech-to-text | `RadzenSpeechToTextButton`, rendered only when `Host.SupportsSpeechToText`. Captured text is **appended** to the bound field. | Plan §5.6, R9 |
+| Model dropdowns | Every AI model dropdown lists `AppSettings.VerifiedModels` only. Default selection is `AppSettings.Model`, else the first item. With an empty list the dropdown is disabled and shows "No verified models. Verify a model in Settings." **(new)** with a link to `/settings`, and the action that needs a model is disabled. | [V2 §5.6](Architecture.md#v2-56-ui-composition), D9 |
+| Speech-to-text | `RadzenSpeechToTextButton`, rendered only when `Host.SupportsSpeechToText`. Captured text is **appended** to the bound field. | [V2 §5.6](Architecture.md#v2-56-ui-composition), R9 |
 | Dialogs | Radzen `DialogService.OpenAsync`, `CloseDialogOnEsc = true`, `ShowClose = true`, except while a dialog is busy, when Esc and the close button are disabled **(new)**. Widths come from V1 where V1 has the dialog. Every dialog has a 16 px radius, a layered shadow around its edges and a lighter mask **(new, Plan Q16)**. | V1, KGB |
 | Busy | V1 pattern: an indeterminate `RadzenProgressBar` replaces the dialog or panel content while a service call runs. Buttons that start another call are disabled while busy **(new)**. | V1 |
-| Delete | Every Delete asks for confirmation. | Plan §5.6 |
-| Renames that cascade | Ask first, then run the cascading V1 method, with the busy bar. | V1, Plan §5.6 |
-| Prose rendering | Paragraph text renders as plain text (`white-space: pre-wrap`), never as `MarkupString`. Indenting is CSS (`text-indent`), not `&nbsp;`. **(new)**, replaces V1's `MarkupString` + `AddParagraphIndenting` (imported manuscripts are untrusted, Plan §9). | Plan §9 |
+| Delete | Every Delete asks for confirmation. | [V2 §5.6](Architecture.md#v2-56-ui-composition) |
+| Renames that cascade | Ask first, then run the cascading V1 method, with the busy bar. | V1, [V2 §5.6](Architecture.md#v2-56-ui-composition) |
+| Prose rendering | Paragraph text renders as plain text (`white-space: pre-wrap`), never as `MarkupString`. Indenting is CSS (`text-indent`), not `&nbsp;`. **(new)**, replaces V1's `MarkupString` + `AddParagraphIndenting` (imported manuscripts are untrusted, [V2 §9](Architecture.md#v2-9-security-and-privacy)). | [V2 §9](Architecture.md#v2-9-security-and-privacy) |
 
 ### 0.4 Routes and query parameters
 
@@ -54,7 +54,7 @@
 | `/connect/dataexchange#code=<one-time code>` | Connect Blazor DataExchange (§6.5) **(new, Plan D34)**. The code is in the fragment, never the query; the page removes it from the address bar at once. | D34 |
 | `/story/{title}?tab=<tab>&p=<kbPath>` | Story Workspace. `title` is `Uri.EscapeDataString`. | D20, D29 |
 
-`tab` values, in tab order (§9.4): `details`, `timelines`, `locations`, `characters`, `chapters`, `kb` (D13) and `chat`. The `tab` query parameter itself is **(new)**. A missing or unknown `tab` means `chapters` (Plan §5.6). Changing tabs updates the URL with `replace: true` **(new)**. `p` is read only when `tab=kb`. `&create=1` (from `KbLinkBuilder.CreateHref`) creates the page instead of opening it (§17.5).
+`tab` values, in tab order (§9.4): `details`, `timelines`, `locations`, `characters`, `chapters`, `media` (only when the Media tab is shown, D35), `kb` (D13) and `chat`. The `tab` query parameter itself is **(new)**. A missing or unknown `tab` means `chapters` ([V2 §5.6](Architecture.md#v2-56-ui-composition)). Changing tabs updates the URL with `replace: true` **(new)**. `p` is read only when `tab=kb`. `&create=1` (from `KbLinkBuilder.CreateHref`) creates the page instead of opening it (§17.5).
 
 ---
 
@@ -64,16 +64,16 @@ Layout: [Library.dc.html](Design/Library.dc.html) top bar. Logo, wordmark "AI St
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
-| Get a Developmental Edit Report **(new, Plan Q24)** | purple pill link, left of Home · — | always | open `https://Pro.AIStoryBuilders.com` outside the app | — | — | — |
+| Get a Developmental Edit Report **(new, Plan Q24)** | purple pill link, left of Home · — | always | open `<pro-site-url>` outside the app | — | — | — |
 | Home | `RadzenMenuItem` · `home` | always | navigate `/` | — | Item shows the selected state | — |
 | Logs | menu · `assignment` | always | navigate `/logs` | — | selected state | — |
 | Settings | menu · `line_style` | always | navigate `/settings` | — | selected state | — |
 | Help **(new, Plan Q18)** | menu · `help_outline` | always | navigate `/help` | — | selected state | — |
 
 - Icons are V1's ([Index.razor:20-32](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor)).
-- V1 hides Home, Logs and Utility until a key is set. V2 always shows Home, Logs, Settings and Help (Plan §5.6, Q18); V1's Utility is removed (D23). **First run:** when `Settings.GetAsync()` returns `ApiKeyConfigured == false` for a provider that needs a key, the first navigation to `/` redirects to `/settings` once per app start (Plan §5.4 "The first run starts at Settings").
+- V1 hides Home, Logs and Utility until a key is set. V2 always shows Home, Logs, Settings and Help ([V2 §5.6](Architecture.md#v2-56-ui-composition), Q18); V1's Utility is removed (D23). **First run:** when `Settings.GetAsync()` returns `ApiKeyConfigured == false` for a provider that needs a key, the first navigation to `/` redirects to `/settings` once per app start ([V2 §5.4](Architecture.md#v2-54-maui-coexistence-with-v1-d4) "The first run starts at Settings").
 - The menu and the pill are hidden inside `/story/*`, which has its own top bar ([StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html)).
-- **Update check, browser app only (V1 Online, Plan Q24):** once per app start, `GET https://aistorybuilders.com/api/VersionOnline/getversiononline?paramGUID={guid}&paramCurrentVersion={version}`. If the published version is newer, a strip under the top bar links "* Update Available - Close web browser and reload *" to the documentation site. A failed check shows nothing. The Windows app makes no check.
+- **Update check, browser app only (V1 Online, Plan Q24):** once per app start, `GET <aistorybuilders-site>/api/VersionOnline/getversiononline?paramGUID={guid}&paramCurrentVersion={version}`. If the published version is newer, a strip under the top bar links "* Update Available - Close web browser and reload *" to the documentation site. A failed check shows nothing. The Windows app makes no check.
 
 ---
 
@@ -86,9 +86,9 @@ Header: "Your stories" **(design)**, sub "Start a new manuscript, import a proje
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
 | New Story | Success · `add` | not busy | Open the New Story dialog (§3) | — | §3 | §3 |
-| Import Story | Light · `publish` | not busy | `InputFile accept=".stybld"` (§4) | — | §4 | §4 |
+| Import Story | Light · `publish` | not busy | Pick a `.stybld` or `.stybldmedia` file (§4) | — | §4 | §4 |
 | Import docx / pdf / txt **(design)** | Info · `description` | not busy | Open the Import Manuscript dialog (§5) | — | §5 | §5 |
-| Story card **Select** | Light · — | not busy | WASM: `await Persist.OpenAsync(title)` first. Then navigate `/story/{EscapeDataString(title)}`. | — | The Workspace opens on the Chapters tab | WASM, zip missing or corrupt: the card shows "Story data is missing from browser storage" **(plan, §7.1)** and a **Remove from library** button. Quota while flushing another story: the quota banner text from §9 as an Error toast, and the selected story does not open (Plan §5.5). |
+| Story card **Select** | Light · — | not busy | WASM: `await Persist.OpenAsync(title)` first. Then navigate `/story/{EscapeDataString(title)}`. | — | The Workspace opens on the Chapters tab | WASM, zip missing or corrupt: the card shows "Story data is missing from browser storage" **(plan, §7.1)** and a **Remove from library** button. Quota while flushing another story: the quota banner text from §9 as an Error toast, and the selected story does not open ([V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence)). |
 | Remove from library | Danger · `delete` | only on a card in the missing-data state (WASM) | `Svc.DeleteStoryAsync(title)` | **Remove from library** / "Are you sure?" **(new)** | Reload the list | Global |
 | No-model card: Open Settings **(new)** | Primary · `line_style` | shown when `AppSettings.VerifiedModels` is empty | navigate `/settings` | — | — | — |
 
@@ -137,13 +137,13 @@ Keyboard: Esc closes.
 
 ## 4. Import Story (`.stybld`)
 
-V1: [Index.razor:214-284](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor). Plan §7.7, D6, D22. There is no dialog; the button opens the file picker.
+V1: [Index.razor:214-284](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor). [V2 §7.7](Architecture.md#v2-77-import-a-stybld), D6, D22. There is no dialog; the button opens the file picker.
 
 | Step | Behavior |
 |---|---|
-| Pick | `InputFile accept=".stybld"`, `OpenReadStream(StoryStorageConstants.MaxStybldImportBytes)` (50 MB) |
+| Pick | Windows app: native picker for `.stybld` and `.stybldmedia` (`IMediaPackagePicker`). Browser: `InputFile accept=".stybld,.stybldmedia"`. `MediaPackageService.IsMediaPackage` decides by the manifest `Format`; any other file takes the `.stybld` path with `OpenReadStream(StoryStorageConstants.MaxStybldImportBytes)` (50 MB). Package limits: [SM §6.7](File-Formats.md#sm-67-stybldmedia). |
 | Run | Library busy bar. Keep the title list from before. `var msg = await Svc.ImportProjectAsync(bytes)`. |
-| Result toast | V1 shows every message as `Info · "Import Result" / msg · 4 s`. V2 keeps the summary and detail, but uses **Success** when the story list gained a title and **Error** otherwise **(new)**. The messages come from the service unchanged (Plan §6.2): "The project '{Title}' was successfully imported.", "The version of the file you are trying to import is not compatible with this version of AI Story Builders. Please update AI Story Builders to the latest version and try again.", "The story {Title} already exists. Backup and delete it before trying to import a new version.", or the exception message. |
+| Result toast | V1 shows every message as `Info · "Import Result" / msg · 4 s`. V2 keeps the summary and detail, but uses **Success** when the story list gained a title and **Error** otherwise **(new)**. The messages come from the service unchanged ([V2 §6.2](Contracts.md#v2-62-stories-sharedstories)): "The project '{Title}' was successfully imported.", "The version of the file you are trying to import is not compatible with this version of AI Story Builders. Please update AI Story Builders to the latest version and try again.", "The story {Title} already exists. Backup and delete it before trying to import a new version.", or the exception message. |
 | Graph | For the **new** title (the difference between the lists before and after, not V1's `LastOrDefault()`): `await Svc.EnsureGraphExistsAsync(title)` |
 | After | Reload the cards. Stay on the Library (V1). |
 | WASM quota (§7.7) | The partial story is removed by the service. `Error · "Browser storage is full" (KGB) / "The story was not imported. Delete stories you don't need, then try again." (new) · sticky` |
@@ -171,13 +171,13 @@ V1: [Index.razor:286-362](../../../ADefWebserver/AIStoryBuilders/Components/Page
 
 ## 6. Settings (`/settings`)
 
-Layout: Library artboard Settings view. Header "Settings" **(design)**, sub "Connect an AI provider. Embeddings run locally — no cloud embedding calls needed." **(design)**. The form is KGB's [LlmSettingsForm.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Settings/LlmSettingsForm.razor) (Plan §5.6, D7), with the probe (Plan §5.9, §7.3). V1: [Settings.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Settings.razor).
+Layout: Library artboard Settings view. Header "Settings" **(design)**, sub "Connect an AI provider. Embeddings run locally — no cloud embedding calls needed." **(design)**. The form is KGB's [LlmSettingsForm.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Settings/LlmSettingsForm.razor) ([V2 §5.6](Architecture.md#v2-56-ui-composition), D7), with the probe ([V2 §5.9](Architecture.md#v2-59-model-capability-probe-feature-10), [V2 §7.3](Architecture.md#v2-73-settings-save-with-the-capability-probe)). V1: [Settings.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Settings.razor).
 
 ### 6.1 Fields
 
 | Field | Control | Shown when | Default | Validation (inline, under the field, `kgb-err` style) |
 |---|---|---|---|---|
-| "AI Provider:" | `RadzenDropDown<LlmProvider>`: Blazor DataExchange **(new, Plan D34)**, OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama (Fake in DEBUG) | always | saved, else Anthropic (Plan §6.3) | — |
+| "AI Provider:" | `RadzenDropDown<LlmProvider>`: Blazor DataExchange **(new, Plan D34)**, OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama (Fake in DEBUG) | always | saved, else Anthropic ([V2 §6.3](Contracts.md#v2-63-settings-llm-and-probe-sharedsettings-sharedllm)) | — |
 | "API Key:" | `RadzenPassword`, placeholder "Paste the key" **(KGB)**. When a key is saved: badge "Configured" **(KGB)** + **Replace** + **Clear key**. When none: badge "Not set" **(KGB)**. When a DataExchange key was redeemed but not saved (§6.5): badge "Received from Blazor DataExchange (`dx_XXXXXXXX…`), not saved yet" + **Replace** **(new)**; the key itself is never shown. | provider needs a key (`LlmDefaults.RequiresKey`) | empty | Missing on Save: "Enter an API key." **(new)**. OpenAI key that does not start with `sk-`: "Invalid API Key - must start with: sk-" (V1 toast text, shown inline). Blazor DataExchange keys start with `dx_` and are not prefix-checked. |
 | Endpoint | `RadzenTextBox`, placeholder from KGB (`LlmSettingsForm.razor:58`). Label "Azure OpenAI Endpoint:" for Azure, "Endpoint" **(KGB)** for Ollama, "Blazor DataExchange Gateway URL:" (placeholder `https://<gateway-host>/v1/`) for DataExchange **(new)**. For DataExchange, when the host's `DataExchangeOptions.BaseUrl` is set, the box is replaced by the URL as read-only text and is filled from it on choosing the provider (Plan D34). | Azure OpenAI, Ollama, Blazor DataExchange (`LlmDefaults.RequiresEndpoint`) | empty; DataExchange: the configured gateway URL | Missing: "Enter the endpoint URL." **(new)**. Not an absolute http(s) URL: "Enter a full URL that starts with https:// or http://." **(new)** |
 | Connect code **(new, Plan D34)** | **Have a connect code?** (Light, `link`) opens a `RadzenTextBox` "Connect code:" (placeholder "Paste the code from Blazor DataExchange") with **Connect** (Primary, `link`, `BusyText="Connecting…"`) and **Cancel**. A pasted connect link (`…#code=…`) is reduced to its code. Help: "A connect code works once, for about a minute. AI StoryBuilders trades it for an API key and checks the recommended model, then saves both." | Blazor DataExchange | — | No code: "Paste the connect code first." No valid gateway URL: "Enter the gateway URL first." Gateway errors: the §6.5 messages, inline. |
@@ -194,24 +194,24 @@ Removed: V1's Azure **Api Version** (Plan D8) and Organization (D31).
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
-| Get an API key | Secondary · — . Text per provider, from V1: "An OpenAI API Key is required (Click here to get one)", "An Azure OpenAI API Key is required (Click here to get one)", "An Anthropic API Key is required (Click here to get one)", "A Google AI API Key is required (Click here to get one)" | shown when the provider needs a key and none is saved or typed (Plan §5.6, Q9); not for DataExchange | `JSRuntime.InvokeVoidAsync("open", "<provider console URL>")` (a constant per provider; MAUI opens the system browser) | — | — | — |
+| Get an API key | Secondary · — . Text per provider, from V1: "An OpenAI API Key is required (Click here to get one)", "An Azure OpenAI API Key is required (Click here to get one)", "An Anthropic API Key is required (Click here to get one)", "A Google AI API Key is required (Click here to get one)" | shown when the provider needs a key and none is saved or typed ([V2 §5.6](Architecture.md#v2-56-ui-composition), Q9); not for DataExchange | `JSRuntime.InvokeVoidAsync("open", "<provider console URL>")` (a constant per provider; MAUI opens the system browser) | — | — | — |
 | Get a token **(new, Plan D34)** | `RadzenLink` · `open_in_new`, `target="_blank"` | Blazor DataExchange, and the host's `DataExchangeOptions.ExchangeUrl` is set (hidden otherwise) | Opens `{ExchangeUrl}#tokens`: a new tab in the browser, the system browser on MAUI (like the §10.3 fingerprint tool link) | — | — | — |
 | Connect (connect code) **(new, Plan D34)** | see §6.1 | a code is typed, not busy | `DataExchangeConnectService.ConnectAsync(code, endpoint)`: the §6.5 redeem and save, at the gateway URL shown in the form | — | Saved: `Success · "Connected" / "Connected to Blazor DataExchange with {model}." · 4 s`, the form reloads and `Saved` is raised. Model failed or none recommended: the key stays in the form unsaved (badge above), the model box is filled with the recommended model, and a danger callout says "{§6.5 message} The key isn't saved until you click Save." | The §6.5 message under the box |
 | Refresh models | Light (KGB: Text/Base) · `refresh`, title "Refresh models from API" (V1), `IsBusy` while loading | not loading | `Settings.ListModelsAsync(provider, endpoint, newKey, refresh: true)`. Typing the key or endpoint reloads it after 750 ms (KGB). | — | `Success · "Models Refreshed" / "Found {n} available models." · 3 s` (V1) | No key typed or saved: `Warning · "API Key Required" / "Enter an API key first to fetch available models." · 3 s` (V1). Error: `Error · "Refresh Failed" / "Could not fetch models: {message}" · 4 s` (V1), and the list empties so the text box shows. |
 | Replace | Light (KGB: Outlined Base) · — | key configured | Shows the key input; **Cancel** **(KGB)** hides it again | — | — | — |
 | Clear key | Danger (Text) · — | key configured | `Settings.ClearApiKeyAsync()` | — (KGB has none) | `Info · "API key cleared" · 3 s` **(KGB)**. Reload the model list. | Global |
 | Test connection | Light (KGB: Outlined Base) · `network_check`, `BusyText="Testing…"` **(KGB)** | not busy | If dirty, run **Save** first and stop on failure. Then `Settings.TestConnectionAsync(30 s)`. | — | Callout (success): "Connected to {Provider} ({model})." **(KGB)** | Callout (danger) with the returned message |
-| Save | Primary · `save`, `IsBusy`, `BusyText="Verifying model…"` **(new)** | dirty (KGB `Dirty`) and inline validation passes | `var r = await Settings.SaveAsync(provider, model, endpoint, newKey, ct)`. The service probes when `model` is not verified for this provider and host (Plan §5.9): Connect, then A (tool call), then B (graph parse). | — | `Success · "Settings saved" · 3 s` **(KGB)**. If a probe ran, also `Success · "Model verified" / "{model} passed the capability check." · 4 s` **(new)**. Clear the key box, reload the model list, raise `Changed` so other dropdowns refresh. | `r.Saved == false` with a probe: danger callout "{model} did not pass the {stage} check: {r.Probe.Message} Nothing was saved." **(new)**. Stage names **(new)**: Connect = "connection", ToolCall = "tool call", GraphParse = "knowledge graph". Other error: callout with `r.Error`. WASM quota: callout "Browser storage is full, so the settings weren't saved. Export stories you don't need with Export Project, then delete them from the Library." **(new; KGB points to its own backup)** |
+| Save | Primary · `save`, `IsBusy`, `BusyText="Verifying model…"` **(new)** | dirty (KGB `Dirty`) and inline validation passes | `var r = await Settings.SaveAsync(provider, model, endpoint, newKey, ct)`. The service probes when `model` is not verified for this provider and host ([V2 §5.9](Architecture.md#v2-59-model-capability-probe-feature-10)): Connect, then A (tool call), then B (graph parse). | — | `Success · "Settings saved" · 3 s` **(KGB)**. If a probe ran, also `Success · "Model verified" / "{model} passed the capability check." · 4 s` **(new)**. Clear the key box, reload the model list, raise `Changed` so other dropdowns refresh. | `r.Saved == false` with a probe: danger callout "{model} did not pass the {stage} check: {r.Probe.Message} Nothing was saved." **(new)**. Stage names **(new)**: Connect = "connection", ToolCall = "tool call", GraphParse = "knowledge graph". Other error: callout with `r.Error`. WASM quota: callout "Browser storage is full, so the settings weren't saved. Export stories you don't need with Export Project, then delete them from the Library." **(new; KGB points to its own backup)** |
 
 Behavior notes:
 
 - Changing the provider sets the model to the saved one (if it is the saved provider) or `LlmDefaults.DefaultModel` and reloads the list (KGB `OnProviderChanged`).
-- Changing provider or endpoint host filters the verified list on Save; changing only the key keeps it (Plan §5.9).
+- Changing provider or endpoint host filters the verified list on Save; changing only the key keeps it ([V2 §5.9](Architecture.md#v2-59-model-capability-probe-feature-10)).
 - After the first successful Save, a user who arrived through the first-run redirect is sent to `/` **(new)**, as V1's `SettingsChanged` returned to Home.
 
 ### 6.3 Verified models panel (`VerifiedModelsPanel`, new in V2)
 
-Plan §5.6, §5.9, D9, D23. Title "Verified models" **(plan)**. Sub "Only these models can be used for writing and chat. A model is added after it calls a tool and reads a small knowledge graph correctly." **(new)**.
+[V2 §5.6](Architecture.md#v2-56-ui-composition), [V2 §5.9](Architecture.md#v2-59-model-capability-probe-feature-10), D9, D23. Title "Verified models" **(plan)**. Sub "Only these models can be used for writing and chat. A model is added after it calls a tool and reads a small knowledge graph correctly." **(new)**.
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
@@ -225,7 +225,7 @@ Plan §5.6, §5.9, D9, D23. Title "Verified models" **(plan)**. Sub "Only these 
 | Empty **(new)** | "No verified models yet. Save your settings, or add a model, to run the capability check." |
 | Loading | Skeleton rows (KGB `kgb-sk`) |
 
-The list is `AppSettings.VerifiedModels` (already filtered to this provider and host, Plan §6.3).
+The list is `AppSettings.VerifiedModels` (already filtered to this provider and host, [V2 §6.3](Contracts.md#v2-63-settings-llm-and-probe-sharedsettings-sharedllm)).
 
 ### 6.5 Connect Blazor DataExchange (`/connect/dataexchange`, `ConnectDataExchange`) **(new, Plan D34)**
 
@@ -255,7 +255,7 @@ The MAUI app has no deep link to this page; its users paste a token or a connect
 
 ### 6.4 Storage usage panel (WASM only, `StorageUsagePanel`)
 
-Plan §5.5 step 7.
+[V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence) step 7.
 
 | Item | Spec |
 |---|---|
@@ -267,6 +267,10 @@ Plan §5.5 step 7.
 Keyboard (Settings page): Enter in a text field does not submit **(new)**.
 
 ---
+
+### 6.6 Images, voices and video panel (`MediaSettingsPanel`, new in 5.0, D35)
+
+Shown when `Host.SupportsMedia`. Header "Images, voices and video" with an "Optional" chip, then the cost and privacy note from [SM §6.9](Contracts.md#sm-69-ui-strings). One row per provider: **Google AI** (Images, voices, motion clips), **OpenAI** (Images) and **ElevenLabs** (Voices), each with a key chip ("No key" or "Configured"), **Add key** (or **Change key** / **Clear key**), and, for Google AI and OpenAI, **Use my AI Settings key** when the chat provider matches. Below: **Images**, **Voices** and **Motion clips** dropdowns (Off or a provider that can make it), and the note "Motion clips need images. They take longer and cost much more than still images, and you choose them for each video." Keys are stored per provider ([SM §6.2](Contracts.md#sm-62-settings)) and never shown again after saving.
 
 ## 7. Logs (`/logs`)
 
@@ -312,7 +316,7 @@ V1's Utility page (Fine Tuning, Create Training Data, JsonL Utility, Edit Model 
 
 ## 9. Story Workspace shell (`/story/{title}`)
 
-Layout: [StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html) top bar and tab strip. V1: [StoryControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Story/StoryControl.razor). Plan §5.5, §5.6, §5.7, D13, D20.
+Layout: [StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html) top bar and tab strip. V1: [StoryControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Story/StoryControl.razor). [V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence), [V2 §5.6](Architecture.md#v2-56-ui-composition), [V2 §5.7](Architecture.md#v2-57-knowledge-base-per-story), D13, D20.
 
 ### 9.1 Open and close
 
@@ -322,7 +326,7 @@ Layout: [StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html) top bar and tab 
 | Unknown title | Full-page message "This story doesn't exist." **(new)** and a **Back to library** button (Primary, `arrow_back`) |
 | Loading | Indeterminate bar under the tab strip until the story loads |
 | Leave | `NavigationLock` on any navigation away from `/story/{title}`: (1) if a KB page is dirty, KGB `AskUnsavedAsync` (§17.5); (2) `await Persist.FlushAsync(title)`; (3) on failure, see Close workspace; (4) set `CurKb = null`, `await IStoryKnowledgeBaseProvider.CloseAsync(title)`, `IStoryChatService.ClearSession(title)` **(new)**. |
-| MAUI window close | `WindowsShell` flushes and confirms when the story is dirty or a KB page has unsaved edits (Plan §8) |
+| MAUI window close | `WindowsShell` flushes and confirms when the story is dirty or a KB page has unsaved edits ([V2 §8](Implementation-Tasks.md#v2-8-file-by-file-changes)) |
 
 ### 9.2 Top bar controls
 
@@ -337,14 +341,14 @@ Layout: [StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html) top bar and tab 
 
 | Banner | Text | Buttons | Action |
 |---|---|---|---|
-| Quota (Plan §5.5 step 5) | "Browser storage is full. Your latest changes are kept in this tab but are not saved." **(new)** | **Export Project** (Primary, `save_alt`), **Retry** (Light, `refresh`) | Export Project: same as Details §10.2 (built from MEMFS). Retry: `Persist.FlushAsync(title)`. |
-| Changed in another tab (Plan §5.5 step 6) | "This story was changed in another tab" **(plan)** | **Reload** (Primary, `sync`), **Keep mine** (Light) | Reload: `Persist.ReloadAsync(title)` (drops the MEMFS copy and the dirty flag), then reload the current tab. Keep mine: `Persist.MarkDirty(title)` then `FlushAsync`. |
+| Quota ([V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence) step 5) | "Browser storage is full. Your latest changes are kept in this tab but are not saved." **(new)** | **Export Project** (Primary, `save_alt`), **Retry** (Light, `refresh`) | Export Project: same as Details §10.2 (built from MEMFS). Retry: `Persist.FlushAsync(title)`. |
+| Changed in another tab ([V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence) step 6) | "This story was changed in another tab" **(plan)** | **Reload** (Primary, `sync`), **Keep mine** (Light) | Reload: `Persist.ReloadAsync(title)` (drops the MEMFS copy and the dirty flag), then reload the current tab. Keep mine: `Persist.MarkDirty(title)` then `FlushAsync`. |
 
 ### 9.4 Tab strip
 
-Tabs, left to right: "Details", "Timelines", "Locations", "Characters", "Chapters", "Knowledgebase" **(design)** and "Chat" (V1). **Chat is the last tab**, to the right of Knowledgebase (plan Q19). Default: Chapters (Plan §5.6). Built as a tab strip (`<nav class="asb-tabs" role="tablist">` with one `<button role="tab">` per tab, `aria-selected` on the current one), not `RadzenTabs`, so only the current tab's body is rendered.
+Tabs, left to right: "Details", "Timelines", "Locations", "Characters", "Chapters", "Media" (only when media is set up or the story has media, D35), "Knowledgebase" **(design)** and "Chat" (V1). **Chat is the last tab**, to the right of Knowledgebase (plan Q19). Default: Chapters ([V2 §5.6](Architecture.md#v2-56-ui-composition)). Built as a tab strip (`<nav class="asb-tabs" role="tablist">` with one `<button role="tab">` per tab, `aria-selected` on the current one), not `RadzenTabs`, so only the current tab's body is rendered.
 
-**Media (new, plan D35):** the tab appears between Chapters and Knowledgebase when a media key is set up or the story already has media. It and the image column in Chapters are specified in [Story-Media-Plan.md §5.4 and §6.9](Story-Media-Plan.md). While something is being created, a progress bar with **Stop** sits under the tabs on every tab, and leaving the story asks "Media is still being created. Stop it and leave? Everything finished so far is kept."
+**Media (new, plan D35):** the tab appears between Chapters and Knowledgebase when a media key is set up or the story already has media. It and the image column in Chapters are specified in [SM §5.4](Architecture.md#sm-54-screens). While something is being created, a progress bar with **Stop** sits under the tabs on every tab, and leaving the story asks "Media is still being created. Stop it and leave? Everything finished so far is kept."
 
 | On activating | Call (V1 `OnTabChange`) |
 |---|---|
@@ -360,7 +364,7 @@ Tabs, left to right: "Details", "Timelines", "Locations", "Characters", "Chapter
 
 ## 10. Details tab
 
-V1: [StoryEdit.razor:40-111](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Story/StoryEdit.razor). Layout: workspace artboard DETAILS. Plan §5.6 Details row.
+V1: [StoryEdit.razor:40-111](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Story/StoryEdit.razor). Layout: workspace artboard DETAILS. [V2 §5.6](Architecture.md#v2-56-ui-composition) Details row.
 
 ### 10.1 Fields
 
@@ -380,17 +384,18 @@ No validation on Save (V1).
 |---|---|---|---|---|---|---|
 | Save | Success · `save` | not busy | `await Svc.UpdateStoryAsync(story)` | — | `Success · "Story" / "Updated!" · 2 s` | Global |
 | Save Word Doc | Primary · `print` | not busy | `Svc.ExportWordDocument(story)` → `Export.SaveAsync("{Title}_{yyyy-MM-dd_HH-mm-ss}.docx", …)` | — | `Success · "Saved" / "The file was saved successfully." · 4 s` | Global |
+| Export with media **(new, D35)** | Primary · `perm_media` | the story has media, not busy | Opens `ExportMediaDialog` ([SM §6.7](File-Formats.md#sm-67-stybldmedia), optional "Include finished audiobooks and videos") and saves a `.stybldmedia` | — | — | Global |
 | Export Project | Primary · `save_alt` | not busy | `Info · "Exporting" / "Story..." · 2 s`, then `Svc.ExportProject(story)` → `Export.SaveAsync("{Title}_{yyyy-MM-dd_HH-mm-ss}.stybld", …)` | — | `Success · "Saved" / "The file was saved successfully." · 4 s` | Global |
 | Delete | Danger · `delete` | not busy | `await Svc.DeleteStoryAsync(title)`, then navigate `/` **without** the flush in §9.1 | **Delete Story** / "Are you sure?" | Library. `Success · "Deleted" / "{Title} was deleted." · 4 s` **(new)** | Global |
 | Re-load Story | Warning · `sync` | not busy | Open the progress dialog (below), then `await Svc.ReloadStoryAsync(story, progress)` | **Re-load Story** / "This will regenerate all vector embeddings and rebuild the Knowledge Graph. Continue?" | `Success · "Complete" / "All embeddings regenerated and Knowledge Graph rebuilt." · 4 s`. The dialog shows **Close**. | Progress dialog shows a danger alert with ex.Message and **Close**; also the 8 s Error toast (V1); log it |
 
-**Re-load progress dialog** (V1 [ProgressDialog.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/UtilityControls/ProgressDialog.razor), Plan §5.6). Title "Re-load Story", width 440 px, no close button and no Esc while running. Indeterminate bar plus the current message. It starts with "Re-loading Story: Processing all paragraphs, chapters, characters, locations, and Knowledge Graph..." (V1's toast text, used as the first message). Then the `IProgress<string>` messages: "Step 1/5: Saving all story files…", "Step 2/5: Re-embedding paragraphs…", "Step 3/5: Re-embedding chapters, characters, locations…", "Step 4/5: Rebuilding Knowledge Graph…", "Step 5/5: Reloading story data…", "Re-load complete!". V1 also showed each step as a toast; V2 shows them only in the dialog **(new)**. In WASM the first run may load the embedding model; show "Loading the embedding model…" **(new)** until the first embed returns (R12).
+**Re-load progress dialog** (V1 [ProgressDialog.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/UtilityControls/ProgressDialog.razor), [V2 §5.6](Architecture.md#v2-56-ui-composition)). Title "Re-load Story", width 440 px, no close button and no Esc while running. Indeterminate bar plus the current message. It starts with "Re-loading Story: Processing all paragraphs, chapters, characters, locations, and Knowledge Graph..." (V1's toast text, used as the first message). Then the `IProgress<string>` messages: "Step 1/5: Saving all story files…", "Step 2/5: Re-embedding paragraphs…", "Step 3/5: Re-embedding chapters, characters, locations…", "Step 4/5: Rebuilding Knowledge Graph…", "Step 5/5: Reloading story data…", "Re-load complete!". V1 also showed each step as a toast; V2 shows them only in the dialog **(new)**. In WASM the first run may load the embedding model; show "Loading the embedding model…" **(new)** until the first embed returns (R12).
 
 Keyboard: none.
 
 ### 10.3 Writing voice **(new, plan D33)**
 
-A section below the button row, separated by `asb-mt` and a rule, with the heading `h3.asb-ws-sec` "Writing voice". It manages the story's lexical fingerprint, `{Title}/LexicalFingerprint.json` ([Lexical-Fingerprint-Plan.md](Lexical-Fingerprint-Plan.md) §5.2, §6.6). All controls are disabled while busy.
+A section below the button row, separated by `asb-mt` and a rule, with the heading `h3.asb-ws-sec` "Writing voice". It manages the story's lexical fingerprint, `{Title}/LexicalFingerprint.json` ([LF §5.2](Architecture.md#lf-52-details-tab-the-writing-voice-section), [LF §6.6](Contracts.md#lf-66-ui-strings-details-tab)). All controls are disabled while busy.
 
 | State | Shows |
 |---|---|
@@ -479,7 +484,7 @@ The list shows for new locations too **(new)**. V1 hides it until the location i
 
 ### 12.3 Location Description dialog
 
-Title "Edit Location Description" (V1), or "New Location Description" **(new)** when `Id=-1` (Plan §5.6). Width 650 px. Changes stay in memory until the Location dialog's **Save**.
+Title "Edit Location Description" (V1), or "New Location Description" **(new)** when `Id=-1` ([V2 §5.6](Architecture.md#v2-56-ui-composition)). Width 650 px. Changes stay in memory until the Location dialog's **Save**.
 
 | Field | Control | Limits | Validation |
 |---|---|---|---|
@@ -535,13 +540,13 @@ Title "Edit Character Background  - {Type}" (V1, two spaces), or "New Character 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
 | Save | Success · `save` | always | Set `Timeline` to the matching timeline or null; close with the entry | — | Back to §13.2 | Validation |
-| Delete | Danger · `delete` | `Id > 0` | `Id = 0`; close with the entry | **Delete Background** / "Are you sure?" **(new)**; V1 deletes without asking (Plan §5.6) | Entry removed | — |
+| Delete | Danger · `delete` | `Id > 0` | `Id = 0`; close with the entry | **Delete Background** / "Are you sure?" **(new)**; V1 deletes without asking ([V2 §5.6](Architecture.md#v2-56-ui-composition)) | Entry removed | — |
 
 ---
 
 ## 14. Manuscript Editor (Chapters tab)
 
-V1: [ChaptersControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chapters/ChaptersControl.razor), [ChaptersEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chapters/ChaptersEdit.razor). Layout: [ManuscriptEditor.dc.html](Design/ManuscriptEditor.dc.html) (and the Chapters block of the workspace artboard). Plan §5.6 Manuscript Editor row. The artboard's own top bar ("Saved", **Preview**, Display settings) is **not** built; the workspace top bar replaces it (Q6).
+V1: [ChaptersControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chapters/ChaptersControl.razor), [ChaptersEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chapters/ChaptersEdit.razor). Layout: [ManuscriptEditor.dc.html](Design/ManuscriptEditor.dc.html) (and the Chapters block of the workspace artboard). [V2 §5.6](Architecture.md#v2-56-ui-composition) Manuscript Editor row. The artboard's own top bar ("Saved", **Preview**, Display settings) is **not** built; the workspace top bar replaces it (Q6).
 
 ### 14.1 Data and selection
 
@@ -561,7 +566,7 @@ V1: [ChaptersControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pa
 | "Chapters" dropdown **(design)** | `RadzenDropDown` over the chapters | not busy | Select the chapter, `LoadParagraphs(chapter)`, scroll the paper to the chapter header (smooth) **(design)** | — | — | Global |
 | Banner | "This chapter breaks into {n} paragraph(s). Select one to open the paragraph tools." / "No paragraphs detected in this chapter yet. Add one to begin." **(design)** | — | — | — | — | — |
 | Chapter node | Text button with the dropdown text | always | Select the chapter header and scroll to it | — | — | — |
-| Section node | "Section {n} · {first six words}…" **(design, Plan §5.6)** | always | Select the section, scroll it into view (`block: nearest`) | — | — | — |
+| Section node | "Section {n} · {first six words}…" **(design, [V2 §5.6](Architecture.md#v2-56-ui-composition))** | always | Select the section, scroll it into view (`block: nearest`) | — | — | — |
 | Edit this paragraph | Icon button · `edit`, aria-label "Edit this paragraph" **(design)** | always | Open the paragraph editor (§15) for that section | — | — | — |
 | Empty | "No paragraphs yet in this chapter." **(design)** | — | — | — | — | — |
 
@@ -590,7 +595,7 @@ Empty paper: "This chapter has no paragraphs yet." **(design)**. Loading: indete
 
 ## 15. Paragraph editor popup (`ParagraphEditorDialog`)
 
-V1: [ParagraphEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), [ParagraphPrompt.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphPrompt.razor), the selectors, and [CharacterAttributes.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/CharacterAttributes.razor). Layout: the artboards' PARAGRAPH EDITOR popup. Plan §5.6 Paragraph editor row, §5.8, §7.5, D15, D16.
+V1: [ParagraphEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), [ParagraphPrompt.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphPrompt.razor), the selectors, and [CharacterAttributes.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/CharacterAttributes.razor). Layout: the artboards' PARAGRAPH EDITOR popup. [V2 §5.6](Architecture.md#v2-56-ui-composition) Paragraph editor row, §5.8, §7.5, D15, D16.
 
 One modal (width 760 px **(new)**) with five views. The header shows an eyebrow and a title for each view **(design)**:
 
@@ -639,7 +644,7 @@ Busy: an indeterminate bar replaces the toolbar and text area (V1); Esc and X ar
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
-| Generate **(plan; the artboard and V1 say "Save")** | Success · `auto_awesome` | a model is selected, not busy | Busy with the text "Writing…" **(new)**. `prompt = new AIPrompt { AIPromptText, NumberOfWords, ModelId, SearchKnowledgeBase }`. `before = GetParagraphs(chapter).Where(p => p.Sequence < paragraph.Sequence)`. `chars` = story characters that are in `paragraph.Characters`. `master = await Svc.CreateMasterStory(chapter, paragraph, chars, before, prompt)`. If checked: `ctx = await IKnowledgeContextRetriever.RetrieveAsync(title, query, modelId, ct)` (query = prompt text + chapter synopsis + characters, location and timeline, Plan §5.8), and `master.KnowledgeBaseNotes = ctx.Notes`. `text = await Orch.WriteParagraph(master, prompt, modelId)`. | — | `UndoCache` = old text, `Undoable = true`, text = the result, back to the edit view with the undo note. Not saved yet (V1). | `ctx.Warning` set: `Warning · "Knowledge base" / ctx.Warning · 6 s` **(new summary)**, and generation continues without notes (D15). Model or JSON error: `Error · "Error" / ex.Message · 4 s`; the text is unchanged; back to the edit view (§7.5). Unverified model: the `GetClientAsync` reason, "Model '{m}' has not passed the capability check. Verify it in Settings." **(plan)** |
+| Generate **(plan; the artboard and V1 say "Save")** | Success · `auto_awesome` | a model is selected, not busy | Busy with the text "Writing…" **(new)**. `prompt = new AIPrompt { AIPromptText, NumberOfWords, ModelId, SearchKnowledgeBase }`. `before = GetParagraphs(chapter).Where(p => p.Sequence < paragraph.Sequence)`. `chars` = story characters that are in `paragraph.Characters`. `master = await Svc.CreateMasterStory(chapter, paragraph, chars, before, prompt)`. If checked: `ctx = await IKnowledgeContextRetriever.RetrieveAsync(title, query, modelId, ct)` (query = prompt text + chapter synopsis + characters, location and timeline, [V2 §5.8](Architecture.md#v2-58-search-knowledgebase-feature-11)), and `master.KnowledgeBaseNotes = ctx.Notes`. `text = await Orch.WriteParagraph(master, prompt, modelId)`. | — | `UndoCache` = old text, `Undoable = true`, text = the result, back to the edit view with the undo note. Not saved yet (V1). | `ctx.Warning` set: `Warning · "Knowledge base" / ctx.Warning · 6 s` **(new summary)**, and generation continues without notes (D15). Model or JSON error: `Error · "Error" / ex.Message · 4 s`; the text is unchanged; back to the edit view (§7.5). Unverified model: the `GetClientAsync` reason, "Model '{m}' has not passed the capability check. Verify it in Settings." **(plan)** |
 | Back arrow | icon · `arrow_back` | not busy | Back to the edit view, nothing changed | — | — | — |
 
 ### 15.3 Characters view
@@ -670,7 +675,7 @@ Empty **(new)**: "This story has no characters yet. Add them on the Characters t
 
 ### 15.6 Autodetect Attributes (Save ▾ item)
 
-V1 [ParagraphEdit.razor:284-472](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), Plan §5.6. Runs inside the Save busy state, before `UpdateParagraph`.
+V1 [ParagraphEdit.razor:284-472](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), [V2 §5.6](Architecture.md#v2-56-ui-composition). Runs inside the Save busy state, before `UpdateParagraph`.
 
 | Step | Behavior |
 |---|---|
@@ -689,7 +694,7 @@ Keyboard (popup): Esc closes (with the unsaved check) when not busy. No other sh
 
 ## 16. Chat tab (`StoryChatTab`)
 
-V1: [ChatControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chat/ChatControl.razor), [ChatMessageRenderer.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chat/ChatMessageRenderer.razor). Layout: workspace artboard CHAT. Plan §5.6 Chat row, §5.8, §6.5, §7.4.
+V1: [ChatControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chat/ChatControl.razor), [ChatMessageRenderer.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chat/ChatMessageRenderer.razor). Layout: workspace artboard CHAT. [V2 §5.6](Architecture.md#v2-56-ui-composition) Chat row, §5.8, §6.5, §7.4.
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
@@ -698,7 +703,7 @@ V1: [ChatControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/
 | Include Knowledgebase **(plan)** | `RadzenCheckBox` next to the model | not streaming; disabled when the KB is empty, with the tooltip "This story's knowledge base is empty" **(plan)** | Sets `StoryChatRequest.SearchKnowledgeBase`. When checked, the chat can read **and propose edits to** every KB page and manage its folders (see "Knowledge base page edits" and "Knowledge base folders" below). When unchecked, it can't read the KB but can still propose deleting a page or folder by path (plan Q21). Default and persistence as in D16. | — | — | — |
 | Voice chip **(new, D33)** | `.asb-chip` after the KB checkbox | — | Ok: `fingerprint` icon + `Voice: {Name}`, tooltip `Voice: {Name}. Story Chat writes prose in this story's lexical fingerprint voice.` Invalid: `error_outline` + `Voice file unreadable`, tooltip `This story's lexical fingerprint can't be read, so Story Chat isn't using it. Fix it on the Details tab.` None: not shown. The chip takes only the header's spare space and shortens with an ellipsis, so it never pushes **Clear conversation** onto a second line (the tooltip keeps the full name). Loaded when the tab opens; each turn re-reads the file. While Ok, the system prompt gets a fixed writing-voice instruction and the style card is prepended to the outgoing copy of the current message only (never kept in the history). | — | — | — |
 | Clear conversation | Icon button · `restart_alt` **(new icon; V1 uses the 🔄 emoji)**, title "Clear conversation" | not streaming, at least one message or proposed change | Clear the bubbles and proposed changes; `IStoryChatService.ClearSession(title)` | — (V1 has none) | Empty state shows | — |
-| Input | A plain `<textarea rows="2">` (`asb-chat-composer`, aria-label "Message"), placeholder "Ask about your story..." | disabled while streaming | Enter sends; Shift+Enter adds a newline (V1, Plan §5.6) | — | — | — |
+| Input | A plain `<textarea rows="2">` (`asb-chat-composer`, aria-label "Message"), placeholder "Ask about your story..." | disabled while streaming | Enter sends; Shift+Enter adds a newline (V1, [V2 §5.6](Architecture.md#v2-56-ui-composition)) | — | — | — |
 | Send | Primary · —, text "Send" | not streaming, the graph is not loading, input not blank | Add the user bubble, clear the input, stream `SendMessageAsync(new StoryChatRequest(title, text, model, kbChecked))`, appending chunks to the AI bubble | — | The AI bubble is final | Exception: an error bubble with "Error: {message}" (V1) and **Retry** **(plan)** |
 | Retry **(plan)** | Light · `refresh`, in the error bubble | not streaming | Remove the error bubble and send the same user text again (no second user bubble) **(new)** | — | — | Same as Send |
 | Apply **(new, SEC-001)** | Primary small · `check`, in a proposed-change card | not streaming, no other Apply running | `IStoryChatService.ApplyPendingAsync(title, id)` runs the change exactly as proposed | — (the card is the confirmation) | The card goes; an AI bubble "Applied: {summary}" | An AI bubble "Could not apply the change: {error}"; an unknown id gives "This change is no longer pending." |
@@ -706,7 +711,7 @@ V1: [ChatControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/
 
 | Item | Spec |
 |---|---|
-| Bubbles | User: right, accent background, label "You". AI: left, light, label "AI", rendered with `SafeMarkdown.ForChat` (no images, inert external links; Plan §8). `[[path]]` citations link to `KbLinkBuilder.PageHref(path)` (D13), which switches to the Knowledgebase tab and opens the page. |
+| Bubbles | User: right, accent background, label "You". AI: left, light, label "AI", rendered with `SafeMarkdown.ForChat` (no images, inert external links; [V2 §8](Implementation-Tasks.md#v2-8-file-by-file-changes)). `[[path]]` citations link to `KbLinkBuilder.PageHref(path)` (D13), which switches to the Knowledgebase tab and opens the page. |
 | Streaming | A provisional AI bubble showing "Thinking..." until the first chunk |
 | Graph loading | On tab activation (§9.4). Send is disabled meanwhile; show "Loading the story graph…" **(new)** under the header. |
 | Empty | "No messages yet. Ask a question about your story!" and, smaller, the V1 examples line: "Examples: "Are there any orphaned characters?", "Tell me about the main characters"" |
@@ -721,7 +726,7 @@ V1: [ChatControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/
 
 ## 17. Knowledgebase tab (`KnowledgeBaseTab`)
 
-Layout: workspace artboard KNOWLEDGEBASE. Code: KGB [ExplorerPane.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Explorer/ExplorerPane.razor), [EditorPane.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Editor/EditorPane.razor), [LinksPanel.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Editor/LinksPanel.razor), [GraphPage.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Pages/GraphPage.razor) (as `KnowledgeGraphView`), [Common/](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Common/DialogExtensions.cs) dialogs, routed as in [WorkspacePage.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Pages/WorkspacePage.razor). Plan §5.6 Knowledgebase row, §5.7, D11–D13.
+Layout: workspace artboard KNOWLEDGEBASE. Code: KGB [ExplorerPane.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Explorer/ExplorerPane.razor), [EditorPane.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Editor/EditorPane.razor), [LinksPanel.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Editor/LinksPanel.razor), [GraphPage.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Pages/GraphPage.razor) (as `KnowledgeGraphView`), [Common/](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Common/DialogExtensions.cs) dialogs, routed as in [WorkspacePage.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Pages/WorkspacePage.razor). [V2 §5.6](Architecture.md#v2-56-ui-composition) Knowledgebase row, §5.7, D11–D13.
 
 Every KGB component reads `CurKb.Workspace`, `CurKb.Graph`, `CurKb.State` and `CurKb.Links` instead of injected singletons (D13). Every link uses `CurKb.Links.PageHref` or `CreateHref`. All KB writes mark the story dirty (§5.7). KGB's chat, tour and help are not ported.
 
@@ -760,7 +765,7 @@ The view toggle is component state, not a URL parameter **(new)**. Opening a `?p
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
 | Title and breadcrumb | `h1` = front-matter title or the default title; crumb = path joined with " › " **(KGB)**. Unsaved dot. Badge "Invalid YAML" with `warning` when the YAML does not parse **(KGB)**. | — | — | — | — | — |
-| Design / Source / Preview | `RadzenSelectBar`, icons `edit_note`, `code`, `visibility` **(KGB)** | always | Switch modes. Leaving Design unescapes wiki links (KGB). Each instance starts in Design (Plan §5.7: per-instance default). | — | — | — |
+| Design / Source / Preview | `RadzenSelectBar`, icons `edit_note`, `code`, `visibility` **(KGB)** | always | Switch modes. Leaving Design unescapes wiki links (KGB). Each instance starts in Design ([V2 §5.7](Architecture.md#v2-57-knowledge-base-per-story): per-instance default). | — | — | — |
 | Properties | Collapsible YAML box; "(none)" when absent; placeholder "title: My page" **(KGB)** | not Preview | Edit the front matter | — | — | Inline: "{error}. Saving is still allowed; the graph ignores these properties." **(KGB)** |
 | Body | Design: `RadzenMarkdownEditor`. Source: monospace `RadzenTextArea Rows=22`. Preview: `SafeMarkdown.ForPreview` with `CurKb.Links`. `[[links]]` in Preview are clickable: resolved ones open the page, unresolved ones create it (`CreateHref`). | — | — | — | — | — |
 | Revert | Light (artboard; KGB Outlined Base) · `undo` | dirty and the page exists | Reload the page from the store | — | — | — |
@@ -771,7 +776,7 @@ The view toggle is component state, not a URL parameter **(new)**. Opening a `?p
 | State | Spec |
 |---|---|
 | No page selected, KB not empty | `description` icon, "Select a page or create one" and **New page** (Primary, `note_add`) **(KGB)**. The shortcut list shows Ctrl+S Save, F2 Rename in the tree, Del Delete in the tree **(KGB)**. KGB's chat shortcut and tour and help links are dropped. |
-| KB empty (Plan §5.6) | "This story's knowledge base is empty" **(plan)**, sub "Pages you add here are for reference. They are separate from the story's characters, locations and timelines." **(new)**, and **Create first page** **(plan)** (Primary, `note_add`), which runs New page at the root |
+| KB empty ([V2 §5.6](Architecture.md#v2-56-ui-composition)) | "This story's knowledge base is empty" **(plan)**, sub "Pages you add here are for reference. They are separate from the story's characters, locations and timelines." **(new)**, and **Create first page** **(plan)** (Primary, `note_add`), which runs New page at the root |
 | Loading | Skeleton (KGB) |
 
 ### 17.4 Links panel
@@ -804,7 +809,7 @@ The view toggle is component state, not a URL parameter **(new)**. Opening a `?p
 | Put moved nodes back | Text · `restart_alt`, title "Put moved nodes back" **(KGB)** | at least one node was dragged | Clear pins; rebuild | — |
 | Fit to window | Text · `fit_screen`, title "Fit to window" **(KGB)** | always | `asb.fitGraph` | — |
 | Node | SVG group; click, Enter or Space selects it; drag moves it | always | Open the details panel | Tooltip: the path, or "{label} — no page yet" **(KGB)** |
-| Legend chips | One chip per **top-level folder** (Plan §5.6; the artboard's Characters / Locations / Timelines are sample folders), "Top level" for the root; click hides or shows it; **Show all**; "No page yet"; hint "Scroll to zoom · drag to pan · drag a node to move it" **(KGB)** | always | Rebuild | — |
+| Legend chips | One chip per **top-level folder** ([V2 §5.6](Architecture.md#v2-56-ui-composition); the artboard's Characters / Locations / Timelines are sample folders), "Top level" for the root; click hides or shows it; **Show all**; "No page yet"; hint "Scroll to zoom · drag to pan · drag a node to move it" **(KGB)** | always | Rebuild | — |
 
 Details panel:
 
@@ -823,7 +828,7 @@ Details panel:
 | Empty | "No pages to show yet." **(KGB)**; with hidden folders: "Every page here is in a hidden folder." and **Show all folders** **(KGB)** |
 | Out of view | "This page isn't in the current view. Use Show around to see its links." / "No links in this view." **(KGB)** |
 
-JS bindings return a handle that `DisposeAsync` releases (Plan §5.7).
+JS bindings return a handle that `DisposeAsync` releases ([V2 §5.7](Architecture.md#v2-57-knowledge-base-per-story)).
 
 ### 17.7 KB error toasts (`PageCommands.ShowError`, sticky)
 
@@ -867,35 +872,35 @@ Name dialog inline errors **(KGB)**: "Names can't contain '/' or '\\'.", "The na
 
 | # | Conflict | Resolution |
 |---|---|---|
-| 1 | The Settings artboard has no Azure endpoint, Clear key or Test connection | Plan §5.6 and Q8: KGB `LlmSettingsForm` fields plus the probe; the artboard gives layout only |
+| 1 | The Settings artboard has no Azure endpoint, Clear key or Test connection | [V2 §5.6](Architecture.md#v2-56-ui-composition) and Q8: KGB `LlmSettingsForm` fields plus the probe; the artboard gives layout only |
 | 2 | The Utility artboard shows only the fine-tune list; V1 has three tabs | Utility removed (D23, superseded) |
 | 3 | V1's Utility note "FineTuning in Azure OpenAI is not supported." is shown for every non-OpenAI provider | Moot: Utility removed (D23) |
 | 4 | The artboard's character background types (Personality, Backstory, Relationships) differ from V1's | V1 types (Appearance, Goals, History, Aliases, Facts): they are stored in the files and used by `DetectCharacterAttributes` |
 | 5 | The artboard lists all background types at once; V1 filters by the dropdown | Artboard: list everything, with the type in the heading; the dropdown only sets the type for **Add Background** |
 | 6 | The timeline dialog artboard lacks V1's Description and shows date-times | Keep Description (it is in `Timelines.csv`); use `ShowTime=true` and the artboard labels "Start Date:" and "Stop Date:" |
-| 7 | Entity dialogs in the artboard always show Delete | V1: Delete only for saved items. New dialogs are titled "New …" (Plan §5.6). |
-| 8 | The artboard's AI dialog button says "Save" | "Generate" (Plan §5.6) |
+| 7 | Entity dialogs in the artboard always show Delete | V1: Delete only for saved items. New dialogs are titled "New …" ([V2 §5.6](Architecture.md#v2-56-ui-composition)). |
+| 8 | The artboard's AI dialog button says "Save" | "Generate" ([V2 §5.6](Architecture.md#v2-56-ui-composition)) |
 | 9 | The artboard selectors have Cancel and Save; V1 has one Close that applies the choice | Artboard buttons; Save applies to the in-popup copy, Cancel discards |
-| 10 | The artboard's chapter tools icon is labeled "Add chapter" | Plan §5.6: `note_add` = insert before, tooltip "Insert chapter before" |
+| 10 | The artboard's chapter tools icon is labeled "Add chapter" | [V2 §5.6](Architecture.md#v2-56-ui-composition): `note_add` = insert before, tooltip "Insert chapter before" |
 | 11 | The artboard always shows chapter Delete | V1: hidden when there is only one chapter |
 | 12 | The artboard shows chapter titles ("Chapter One", "A collection of sounds"); V1 chapters have only a name and a synopsis | Eyebrow = V1 `ChapterName`; title = first sentence of the synopsis **(new)** |
 | 13 | The artboard shows chapter counts and edit times on story cards; V1 shows titles only | Style plus edit time; no chapter count, so WASM does not open every zip |
 | 14 | The artboard's Logs grid has a Date column; V1 log lines have no date | V2 writes a timestamp prefix that V1 can still read **(new)** |
 | 15 | V1 keeps a blank editable paragraph at the end of every chapter; the design has only "Add first paragraph" | Added "Add section" at the end of a non-empty chapter **(new)** |
 | 16 | V1 Character Save writes first and asks about the rename afterwards | Ask first; No saves nothing **(new order)** |
-| 17 | V1 deletes a character background and clears the log without asking | Confirm both (Plan §5.6 "Every Delete asks") |
+| 17 | V1 deletes a character background and clears the log without asking | Confirm both ([V2 §5.6](Architecture.md#v2-56-ui-composition) "Every Delete asks") |
 | 18 | V1 toasts "Calling ChatGPT to detect Attributes..." | Provider-neutral text **(new)** |
-| 19 | The artboard's graph legend is Characters / Locations / Timelines | Plan §5.6: color by top-level folder (KGB); the artboard shows sample folders |
+| 19 | The artboard's graph legend is Characters / Locations / Timelines | [V2 §5.6](Architecture.md#v2-56-ui-composition): color by top-level folder (KGB); the artboard shows sample folders |
 | 20 | KGB "Show in graph" and graph links use KGB routes (`graph?p=`, `./?p=`) | D13 and D20: `KbLinkBuilder` links; the Pages/Graph toggle is component state |
 | 21 | The Manuscript Editor artboard has its own top bar with Preview and Display settings | Not built; the workspace top bar is used (Q6) |
-| 22 | V1 renders prose as `MarkupString` | Plain text with CSS indenting (Plan §9) |
+| 22 | V1 renders prose as `MarkupString` | Plain text with CSS indenting ([V2 §9](Architecture.md#v2-9-security-and-privacy)) |
 | 23 | V1's Import Story toast is always Info | Success or Error, depending on whether a story was added **(new)** |
 | 24 | The Story Workspace artboard puts Chat before Knowledgebase | The owner's order: Knowledgebase, then Chat as the last tab (§9.4, Plan Q19) |
-| 25 | The Story Workspace artboard's Details tab has no Writing voice section | Added below the button row (plan D33, [Lexical-Fingerprint-Plan.md](Lexical-Fingerprint-Plan.md) LF2): heading, muted explainer, subcard, buttons, all from existing classes. The artboard is not changed. **(new)** |
+| 25 | The Story Workspace artboard's Details tab has no Writing voice section | Added below the button row (plan D33, [LF2](Decisions.md#lf-3-decisions)): heading, muted explainer, subcard, buttons, all from existing classes. The artboard is not changed. **(new)** |
 
 ## 20. Create all media and the MCP server (version 5.1)
 
-From [Batch-Media-And-MCP-Plan.md](Batch-Media-And-MCP-Plan.md).
+From [Architecture.md (MC)](Architecture.md#create-all-media-and-the-mcp-server-mc).
 
 | Control | Where | Shown when | Does |
 |---|---|---|---|

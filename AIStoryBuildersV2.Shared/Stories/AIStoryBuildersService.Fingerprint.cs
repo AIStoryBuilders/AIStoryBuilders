@@ -7,7 +7,7 @@ using AIStoryBuildersV2.Shared.Fingerprint;
 namespace AIStoryBuildersV2.Shared.Stories;
 
 /// <summary>
-/// The story's lexical fingerprint, stored as {Title}/LexicalFingerprint.json (Lexical-Fingerprint-Plan §6.2, LF1/D33).
+/// The story's lexical fingerprint, stored as {Title}/LexicalFingerprint.json (Docs/File-Formats.md, LF §6.2, LF1/D33).
 /// Reads never throw (LF11); writes end with <see cref="IStoryPersistence.MarkDirty"/> and not Touched, because the
 /// fingerprint is not part of the story graph (LF13).
 /// </summary>

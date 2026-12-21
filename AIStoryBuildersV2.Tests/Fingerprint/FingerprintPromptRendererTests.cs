@@ -3,7 +3,7 @@ using R = AIStoryBuildersV2.Shared.Fingerprint.FingerprintPromptRenderer;
 
 namespace AIStoryBuildersV2.Tests.Fingerprint;
 
-/// <summary>Lexical-Fingerprint-Plan §10 renderer rows (§6.4 style card).</summary>
+/// <summary>Docs/Development-And-Testing.md, LF §10 renderer rows (§6.4 style card).</summary>
 public class FingerprintPromptRendererTests
 {
     static LexicalFingerprint Parse(string fixture)

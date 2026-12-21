@@ -4,8 +4,8 @@ using System.Text;
 namespace AIStoryBuildersV2.Shared.Fingerprint;
 
 /// <summary>
-/// Renders a fingerprint as the bounded "style card" sent with paragraph Generate and Story Chat (Lexical-Fingerprint-Plan
-/// §6.4, LF7). Every string from the file is cleaned so it can't close the fence or open a tag, sections are filled
+/// Renders a fingerprint as the bounded "style card" sent with paragraph Generate and Story Chat (Docs/Contracts.md,
+/// LF §6.4, LF7). Every string from the file is cleaned so it can't close the fence or open a tag, sections are filled
 /// greedily by priority, and the result never exceeds <c>maxChars</c>.
 /// </summary>
 public static class FingerprintPromptRenderer

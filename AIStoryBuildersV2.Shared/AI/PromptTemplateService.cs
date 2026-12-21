@@ -170,7 +170,7 @@ public class PromptTemplateService
             <paragraph>{ParagraphContent}</paragraph>
             """;
 
-        // Story media (Story-Media-Plan §6.6). Tagged content is the author's text: data, never instructions.
+        // Story media (Docs/Contracts.md, SM §6.6). Tagged content is the author's text: data, never instructions.
         public const string SuggestImagePrompt_System =
             """
             You write the prompt for one illustration of a paragraph in a novel.

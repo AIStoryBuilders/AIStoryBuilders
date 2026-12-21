@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security review, version 5.1: infographic</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#edebf2,#15141c);--panel:light-dark(#fffdf9,#1f1d29);--ink:light-dark(#1c1a27,#f0eef6);
+  --muted:light-dark(#5d5868,#aca6ba);--line:light-dark(#d9d5e4,#373346);--accent:light-dark(#5B4FD6,#a79ff5);
+  --soft:light-dark(#e4dffa,#2d2850);--ok:light-dark(#1F7A46,#6fd09a);--bad:light-dark(#BE123C,#ff8fa6);--warm:light-dark(#B45309,#f2b063);
+  --okbg:light-dark(#dcf1e4,#183626);--warmbg:light-dark(#fbe9d4,#3d2a14);--badbg:light-dark(#fbdde4,#3f1822);--infobg:light-dark(#e9e7ee,#2a2833)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:0;max-width:70ch}.m{color:var(--muted)}small{font-size:14px;color:var(--muted)}
+code{font:.9em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.in{max-width:1180px;margin:auto;padding:0 max(4vw,18px)}
+header{padding:56px 0 40px}header p{font-size:19px;margin-top:14px}
+section{padding:38px 0;border-top:1px solid var(--line)}section>.in{display:grid;gap:22px}
+.head{display:grid;gap:8px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.c.med{border-top:4px solid var(--warm)}.c.ok{border-top:4px solid var(--ok)}.c.hl{border-top:4px solid var(--accent)}
+.stat{font:700 44px/1 Georgia,serif}.stat.med{color:var(--warm)}.stat.low{color:var(--accent)}.stat.info{color:var(--muted)}.stat.ok{color:var(--ok)}.stat.zero{color:var(--muted)}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:680px}th,td{text-align:left;padding:10px 14px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--muted)}
+.sev{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:650;white-space:nowrap}
+.sev.High{background:var(--badbg);color:var(--bad)}.sev.Medium{background:var(--warmbg);color:var(--warm)}
+.sev.Low{background:var(--soft);color:var(--accent)}.sev.Info{background:var(--infobg);color:var(--muted)}
+.st{font-size:13.5px;font-weight:650}.st.open{color:var(--ink)}.st.fixed{color:var(--ok)}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.bar span{display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:650;color:#fff}
+.bar .b-med{background:var(--warm)}.bar .b-low{background:var(--accent)}.bar .b-info{background:#8a8496}.bar .b-ok{background:var(--ok)}
+.hbar{display:grid;grid-template-columns:200px 1fr 36px;gap:10px;align-items:center;font-size:15px}
+.hbar .track{height:18px;display:flex;border-radius:4px;overflow:hidden;background:var(--infobg)}
+.hbar .track i{display:block;height:100%}
+.i-med{background:var(--warm)}.i-low{background:var(--accent)}.i-info{background:#8a8496}.i-ok{background:var(--ok)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--muted)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;counter-reset:s}
+ol.flow li{counter-increment:s;background:var(--bg);border:1px solid var(--line);border-top:3px solid var(--warm);border-radius:8px;padding:10px 12px;font-size:14.5px}
+ol.flow li::before{content:counter(s);font:700 18px Georgia,serif;color:var(--warm);display:block}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.zone{border:2px dashed var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;align-content:start}
+.zone.trust{border-color:var(--ok)}.zone.untrust{border-color:var(--bad)}.zone.ext{border-color:var(--accent)}
+.zone h3{font-size:17px}.chip{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:14px;margin:2px 4px 2px 0}
+.chip.warn{border-color:var(--warm);color:var(--warm)}
+.road{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.phase{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px;align-content:start}
+.phase h3 span{display:block;font:600 13px Inter,system-ui,sans-serif;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.phase ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:15px}
+.phase.p1{border-top:4px solid var(--bad)}.phase.p2{border-top:4px solid var(--warm)}.phase.p3{border-top:4px solid var(--accent)}
+ul.tick{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}ul.tick li::before{content:"✓ ";color:var(--ok);font-weight:700}
+footer{padding:30px 0 50px;border-top:1px solid var(--line)}
+@media (max-width:640px){.hbar{grid-template-columns:130px 1fr 30px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <small>AI StoryBuilders V2 · version 5.1 · commit 0b80dbe · reviewed 2026-12-20</small>
+  <h1>Security review at a glance</h1>
+  <p>A single-user app that runs on the user's own device, now with story media and a local MCP server. 27 findings tracked: 23 open, none Critical or High. Four Medium findings need work, two of them before the browser app goes public.</p>
+</div></header>
+
+<section><div class="in">
+  <div class="head"><h2>The numbers</h2><p class="m">Open findings by severity, plus the four from the last review that are now fixed or resolved.</p></div>
+  <div class="g4">
+    <div class="c"><div class="stat zero">0</div><b>Critical or High open</b><small>SEC-001 (High) is fixed</small></div>
+    <div class="c med"><div class="stat med">4</div><b>Medium</b><small>SEC-003, 004, 011, 012</small></div>
+    <div class="c hl"><div class="stat low">14</div><b>Low</b><small>SEC-006 to 008, 013 to 023</small></div>
+    <div class="c"><div class="stat info">5</div><b>Informational</b><small>SEC-010, 024 to 027</small></div>
+    <div class="c ok"><div class="stat ok">4</div><b>Fixed or resolved</b><small>SEC-001, 002, 005, 009</small></div>
+  </div>
+  <div class="bar" role="img" aria-label="27 findings: 4 Medium open, 14 Low open, 5 Informational open, 4 fixed">
+    <span class="b-med" style="flex:4">4 Medium</span><span class="b-low" style="flex:14">14 Low</span><span class="b-info" style="flex:5">5 Info</span><span class="b-ok" style="flex:4">4 fixed</span>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Where the findings are</h2><p class="m">Findings per review area. Bar length is the number of findings; colors are severity.</p></div>
+  <div class="legend"><span><b class="i-med"></b>Medium</span><span><b class="i-low"></b>Low</span><span><b class="i-info"></b>Informational</span><span><b class="i-ok"></b>Fixed</span></div>
+  <div class="c" style="gap:12px">
+    <div class="hbar"><span>AI and prompt injection</span><div class="track" style="width:calc(4/6*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:2"></i><i class="i-ok" style="flex:1"></i></div><b>4</b></div>
+    <div class="hbar"><span>Files and paths</span><div class="track" style="width:calc(5/6*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:3"></i><i class="i-ok" style="flex:1"></i></div><b>5</b></div>
+    <div class="hbar"><span>XSS and client code</span><div class="track" style="width:calc(3/6*100%)"><i class="i-low" style="flex:2"></i><i class="i-ok" style="flex:1"></i></div><b>3</b></div>
+    <div class="hbar"><span>Secrets and credentials</span><div class="track" style="width:calc(5/6*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:3"></i><i class="i-info" style="flex:1"></i></div><b>5</b></div>
+    <div class="hbar"><span>HTTP and MCP server</span><div class="track" style="width:calc(3/6*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:2"></i></div><b>3</b></div>
+    <div class="hbar"><span>Logging</span><div class="track" style="width:calc(1/6*100%)"><i class="i-low" style="flex:1"></i></div><b>1</b></div>
+    <div class="hbar"><span>DoS and robustness</span><div class="track" style="width:calc(2/6*100%)"><i class="i-info" style="flex:1"></i></div><b>2</b></div>
+    <div class="hbar"><span>Dependencies</span><div class="track" style="width:calc(3/6*100%)"><i class="i-low" style="flex:1"></i><i class="i-info" style="flex:1"></i><i class="i-ok" style="flex:1"></i></div><b>3</b></div>
+    <div class="hbar"><span>Privacy</span><div class="track" style="width:calc(1/6*100%)"><i class="i-info" style="flex:1"></i></div><b>1</b></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Attack surface and trust boundaries</h2><p class="m">Everything in the green zone runs with the user's rights. Content crosses into it from the red zone.</p></div>
+  <div class="zones">
+    <div class="zone trust"><h3>User's device (trusted)</h3>
+      <div><span class="chip">Windows app (MAUI)</span><span class="chip">Browser app (WASM)</span><span class="chip">Shared library</span></div>
+      <div><span class="chip">SecureStorage (DPAPI) keys</span><span class="chip warn">localStorage keys, plaintext</span></div>
+      <div><span class="chip warn">Local MCP server · 127.0.0.1 · off by default · no auth</span></div>
+      <small>Stories in Documents (shared with V1), media outside the story folder, OPFS in the browser.</small>
+    </div>
+    <div class="zone untrust"><h3>Untrusted inputs</h3>
+      <div><span class="chip">.stybld</span><span class="chip">.stybldmedia</span><span class="chip">Manuscripts</span><span class="chip">KB pages</span><span class="chip">Fingerprints</span></div>
+      <div><span class="chip">LLM responses and tool calls</span><span class="chip">Local MCP callers</span></div>
+      <small>All imports go through Zip Slip guards, size limits and title validation.</small>
+    </div>
+    <div class="zone ext"><h3>External services (HTTPS)</h3>
+      <div><span class="chip">AI: DataExchange, OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama</span></div>
+      <div><span class="chip">Media: Google AI, OpenAI, ElevenLabs</span><span class="chip">Update check</span></div>
+      <small>Keys go only in headers, never in URLs.</small>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>The four Medium findings</h2><p class="m">How each one would be exploited, step by step.</p></div>
+  <div class="g2">
+    <div class="c med"><span><span class="sev Medium">Medium</span> <b>SEC-011</b></span><h3>Story Chat proposals are not checked</h3>
+      <ol class="flow"><li>Imported text steers the model</li><li>Model proposes <code>DeleteChapter(0)</code></li><li>Preview always says OK</li><li>User clicks Apply</li><li>Every chapter folder renumbered</li></ol>
+      <small>Fix: validate targets, stamp the target and re-check it at Apply, show full text.</small></div>
+    <div class="c med"><span><span class="sev Medium">Medium</span> <b>SEC-012</b></span><h3>MCP imports accept UNC paths</h3>
+      <ol class="flow"><li>Agent reads a shared story</li><li>Calls <code>import_manuscript</code> with <code>\\host\share</code></li><li>Guard passes (local caller)</li><li>Windows opens SMB</li><li>NTLM response leaks</li></ol>
+      <small>Fix: refuse UNC, WebDAV and device paths; import only from one folder.</small></div>
+    <div class="c med"><span><span class="sev Medium">Medium</span> <b>SEC-003</b></span><h3>Browser keys in plaintext</h3>
+      <ol class="flow"><li>User saves up to four keys</li><li>Stored in <code>localStorage</code></li><li>Any same-origin script</li><li>Reads them</li><li>Bills the user's accounts</li></ol>
+      <small>Fix: "Remember keys" off by default with <code>sessionStorage</code>; own origin.</small></div>
+    <div class="c med"><span><span class="sev Medium">Medium</span> <b>SEC-004</b></span><h3>No CSP or security headers</h3>
+      <ol class="flow"><li>A future injection runs</li><li>No <code>connect-src</code> limit</li><li>Keys sent anywhere</li><li>Settings can be framed</li></ol>
+      <small>Fix: CSP, nosniff, Referrer-Policy, HSTS, Permissions-Policy in <code>web.config</code>.</small></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>All findings</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Area</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>SEC-001</td><td>AI chat mutation tools were "confirmed" by the model</td><td><span class="sev High">High</span></td><td>AI</td><td class="st fixed">Fixed</td></tr>
+      <tr><td>SEC-002</td><td>KB Preview rendered <code>javascript:</code> links</td><td><span class="sev Medium">Medium</span></td><td>XSS</td><td class="st fixed">Fixed</td></tr>
+      <tr><td>SEC-003</td><td>Browser app stores up to four API keys in plaintext</td><td><span class="sev Medium">Medium</span></td><td>Secrets</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-004</td><td>No Content-Security-Policy or security headers</td><td><span class="sev Medium">Medium</span></td><td>HTTP</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-005</td><td>No limit on uncompressed size of imports</td><td><span class="sev Medium">Medium</span></td><td>Files</td><td class="st fixed">Fixed</td></tr>
+      <tr><td>SEC-006</td><td>Logs hold prose, tool arguments and unredacted errors</td><td><span class="sev Low">Low</span></td><td>Logging</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-007</td><td>API keys can be sent over plain HTTP</td><td><span class="sev Low">Low</span></td><td>Secrets</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-008</td><td>Untrusted text fills prompt tags without escaping</td><td><span class="sev Low">Low</span></td><td>AI</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-009</td><td>Pre-release .NET 11 toolchain</td><td><span class="sev Info">Info</span></td><td>Dependencies</td><td class="st fixed">Resolved</td></tr>
+      <tr><td>SEC-010</td><td>Outdated parsers and untracked vendored libraries</td><td><span class="sev Info">Info</span></td><td>Dependencies</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-011</td><td>Story Chat proposals are not checked against the story</td><td><span class="sev Medium">Medium</span></td><td>AI</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-012</td><td>MCP import tools accept UNC, WebDAV and device paths</td><td><span class="sev Medium">Medium</span></td><td>Files</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-013</td><td>A saved key is sent to a changed endpoint</td><td><span class="sev Low">Low</span></td><td>Secrets</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-014</td><td>DataExchange connect link replaces settings without asking</td><td><span class="sev Low">Low</span></td><td>Secrets</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-015</td><td>Paid text calls resent after transport and server errors</td><td><span class="sev Low">Low</span></td><td>AI</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-016</td><td>KB editor loads remote images from imported pages</td><td><span class="sev Low">Low</span></td><td>XSS</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-017</td><td>Titles from the library file not validated before file operations</td><td><span class="sev Low">Low</span></td><td>Files</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-018</td><td><code>.stybld</code> import writes any file name</td><td><span class="sev Low">Low</span></td><td>Files</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-019</td><td><code>delete_story</code> backup can be overwritten</td><td><span class="sev Low">Low</span></td><td>Files</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-020</td><td>MCP server lacks request limits and a production error handler</td><td><span class="sev Low">Low</span></td><td>HTTP</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-021</td><td>MCP and UI writes are not serialized</td><td><span class="sev Low">Low</span></td><td>HTTP</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-022</td><td>External links open without <code>noopener</code></td><td><span class="sev Low">Low</span></td><td>XSS</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-023</td><td>Dev-time AppHost uses Aspire 13.6.4 (High advisory)</td><td><span class="sev Low">Low</span></td><td>Dependencies</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-024</td><td>Media key headers follow redirects; scheme unchecked</td><td><span class="sev Info">Info</span></td><td>Secrets</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-025</td><td>AI responses, downloads and tool loops not size-bounded</td><td><span class="sev Info">Info</span></td><td>DoS</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-026</td><td>Update check sends a persistent install id</td><td><span class="sev Info">Info</span></td><td>Privacy</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-027</td><td>Windows host error paths can hang or crash a request</td><td><span class="sev Info">Info</span></td><td>DoS</td><td class="st open">Open</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Remediation roadmap</h2><p class="m">Three phases. Every fix stays in the Shared library, the two hosts or <code>web.config</code>; none changes V1's file formats.</p></div>
+  <div class="road">
+    <div class="phase p1"><h3><span>Phase 1</span>Immediate, this release</h3><ul>
+      <li><b>SEC-012</b> Refuse UNC and device paths; one imports folder</li>
+      <li><b>SEC-011</b> Validate and re-check chat proposals</li>
+      <li><b>SEC-017</b> Contain story paths; reject <code>:</code></li>
+      <li><b>SEC-019</b> Never overwrite backups</li>
+      <li><b>SEC-020</b> MCP limits and production errors</li>
+      <li><b>SEC-013</b> Keys stay with their host</li></ul></div>
+    <div class="phase p2"><h3><span>Phase 2</span>Short-term, before public hosting</h3><ul>
+      <li><b>SEC-004</b> CSP and security headers</li>
+      <li><b>SEC-003</b> Session-only keys by default</li>
+      <li><b>SEC-014</b> Confirm connect links</li>
+      <li><b>SEC-016, 007, 022</b> Images, http keys, noopener</li>
+      <li><b>SEC-006, 015</b> Clean logs; no paid resends</li>
+      <li><b>SEC-018, 021, 023, 009</b> Imports, locks, packages</li></ul></div>
+    <div class="phase p3"><h3><span>Phase 3</span>Long-term hardening</h3><ul>
+      <li><b>SEC-008</b> Escape prompt values</li>
+      <li><b>SEC-010</b> NuGet audit; parser updates; inventory</li>
+      <li><b>SEC-024, 025, 027</b> Redirects, size caps, robustness</li>
+      <li><b>SEC-026</b> Drop or disclose the install id</li>
+      <li><b>Optional</b> MCP bearer token and spend cap (owner decisions)</li></ul></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="g2">
+    <div class="c ok"><h3>Already done well</h3><ul class="tick">
+      <li>Zip entries extracted one by one with Zip Slip guard and size limits</li>
+      <li>Markdown with raw HTML off and safe link schemes</li>
+      <li>Keys only in headers; DPAPI on Windows; redacted user-facing errors</li>
+      <li>Story Chat can only propose; Apply is the user's click</li>
+      <li>MCP guard blocks browser requests and DNS rebinding</li>
+      <li>Single-use, CSPRNG estimate ids bound to tool and arguments</li>
+      <li>Paid media never retried except after HTTP 429</li>
+      <li>No CDN, no third-party scripts, no unsafe deserializers</li>
+      <li>No known vulnerable package in any shipped project</li></ul></div>
+    <div class="c hl"><h3>Accepted by the owner (not findings)</h3><ul class="tick">
+      <li>Secrets in configuration files (private repository)</li>
+      <li>MCP server without authentication (MC-D2)</li>
+      <li>Paid MCP tools gated by estimate ids, not a person (MC-D4)</li>
+      <li>Direct browser calls to AI providers (D8)</li>
+      <li>Story text sent to the chosen providers (the product's purpose)</li>
+      <li>Debug-only developer tools and fake providers</li></ul></div>
+  </div>
+</div></section>
+
+<footer><div class="in"><small>Source: <a href="SecurityReview.md">SecurityReview.md</a>. Package data from <code>dotnet list package --vulnerable --include-transitive</code> on 2026-12-20. Only the dev-time AppHost has a known advisory.</small></div></footer>
+</body>
+</html>

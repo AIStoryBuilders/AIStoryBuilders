@@ -142,7 +142,7 @@ else
         await LoadAsync();
     }
 
-    /// <summary>A story an MCP client created, changed or deleted shows here at once (Batch-Media-And-MCP-Plan §6.8).</summary>
+    /// <summary>A story an MCP client created, changed or deleted shows here at once (Docs/Contracts.md, MC §6.8).</summary>
     void OnStoryChanged(string title, StoryChangeKind kind) => _ = InvokeAsync(async () =>
     {
         await LoadAsync();

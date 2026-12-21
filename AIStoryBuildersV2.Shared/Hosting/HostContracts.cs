@@ -2,7 +2,7 @@ using AIStoryBuildersV2.Shared.Knowledge;
 
 namespace AIStoryBuildersV2.Shared.Hosting;
 
-/// <summary>KGB's host capabilities (SettingsContracts.cs:45-55), plus <see cref="SupportsSpeechToText"/> (plan §6.1).</summary>
+/// <summary>KGB's host capabilities (SettingsContracts.cs:45-55), plus <see cref="SupportsSpeechToText"/> (Docs/Contracts.md, V2 §6.1).</summary>
 public interface IHostCapabilities
 {
     bool CanToggleTheme { get; }
@@ -27,10 +27,10 @@ public interface IHostCapabilities
     /// <summary>Whether <c>RadzenSpeechToTextButton</c> works in this host (R9).</summary>
     bool SupportsSpeechToText { get; }
 
-    /// <summary>Whether images, voices and video can be made and stored in this host (Story-Media-Plan §6.2).</summary>
+    /// <summary>Whether images, voices and video can be made and stored in this host (Docs/Contracts.md, SM §6.2).</summary>
     bool SupportsMedia { get; }
 
-    /// <summary>Whether this host can run the local MCP server. Windows: true. Browser: false (Batch-Media-And-MCP-Plan BM-D7).</summary>
+    /// <summary>Whether this host can run the local MCP server. Windows: true. Browser: false (BM-D7).</summary>
     bool SupportsMcpServer => false;
 }
 

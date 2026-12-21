@@ -42,7 +42,7 @@ public sealed class MediaUi(MediaJobService jobs, MediaIndexService index, IMedi
         catch (Exception ex) { Fail(ex); }
     }
 
-    /// <summary>Create all media: the dialog asks for the style and what to make, then it runs (Batch-Media-And-MCP-Plan §6.2).</summary>
+    /// <summary>Create all media: the dialog asks for the style and what to make, then it runs (Docs/Contracts.md, MC §6.2).</summary>
     public async Task CreateAllAsync(string title, MediaScope scope)
     {
         if (jobs.Current is not null)

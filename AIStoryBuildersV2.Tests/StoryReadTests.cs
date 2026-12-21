@@ -1,6 +1,6 @@
 namespace AIStoryBuildersV2.Tests;
 
-/// <summary>Test-Data §1.6: reading the V1 fixture story.</summary>
+/// <summary>Docs/Development-And-Testing.md, TD §1.6: reading the V1 fixture story.</summary>
 public class StoryReadTests : IDisposable
 {
     readonly CultureScope _culture = new("en-US");

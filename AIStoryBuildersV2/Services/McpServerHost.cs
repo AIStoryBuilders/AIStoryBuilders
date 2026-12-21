@@ -15,7 +15,7 @@ using ModelContextProtocol.Server;
 namespace AIStoryBuildersV2.Services;
 
 /// <summary>
-/// The local MCP server (Batch-Media-And-MCP-Plan §5.5): Kestrel on 127.0.0.1 only, Streamable HTTP at /mcp, no
+/// The local MCP server (Docs/Architecture.md, MC §5.5): Kestrel on 127.0.0.1 only, Streamable HTTP at /mcp, no
 /// authentication. Requests whose Host or Origin isn't this server's own are refused, so a web page in the user's browser
 /// can't call it (MC-D2). It starts and stops when the setting changes (MC-D3).
 /// </summary>

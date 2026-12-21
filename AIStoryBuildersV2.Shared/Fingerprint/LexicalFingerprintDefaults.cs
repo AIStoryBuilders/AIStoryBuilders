@@ -1,6 +1,6 @@
 namespace AIStoryBuildersV2.Shared.Fingerprint;
 
-/// <summary>Constants for the story's lexical fingerprint (Docs/Lexical-Fingerprint-Plan.md §6.3).</summary>
+/// <summary>Constants for the story's lexical fingerprint (Docs/Contracts.md, LF §6.3).</summary>
 public static class LexicalFingerprintDefaults
 {
     /// <summary>The file inside the story folder: {Title}/LexicalFingerprint.json (LF1, D33).</summary>

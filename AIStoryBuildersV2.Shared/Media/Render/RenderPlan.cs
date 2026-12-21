@@ -1,6 +1,6 @@
 namespace AIStoryBuildersV2.Shared.Media;
 
-/// <summary>What asb-media.js encodes (Story-Media-Plan §6.8).</summary>
+/// <summary>What asb-media.js encodes (Docs/Contracts.md, SM §6.8).</summary>
 public sealed record RenderPlan(int Width, int Height, int Fps, string Container, bool AudioOnly, IReadOnlyList<RenderItem> Items)
 {
     public double Seconds => Items.Sum(i => i.Seconds);
@@ -26,7 +26,7 @@ public interface IMediaRenderer
 /// <summary>One section on its way into a file.</summary>
 public sealed record RenderSection(int Chapter, string ChapterTitle, string Text, string? ImageUrl, string? ClipUrl, string? AudioUrl, double? AudioSeconds);
 
-/// <summary>Turns sections into a timeline (Story-Media-Plan §5.7).</summary>
+/// <summary>Turns sections into a timeline (Docs/Architecture.md, SM §5.7).</summary>
 public static class RenderPlanBuilder
 {
     public const double CardSeconds = 2.5;

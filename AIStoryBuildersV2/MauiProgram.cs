@@ -33,7 +33,7 @@ public static class MauiProgram
         // V1's folder and file formats (D4). V2 adds only {Title}/KnowledgeBase/.
         var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 #if DEBUG
-        // Lets a test run use its own folder instead of the developer's real stories (Dev-Environment §6).
+        // Lets a test run use its own folder instead of the developer's real stories (Docs/Development-And-Testing.md, DE §6).
         if (Environment.GetEnvironmentVariable("ASB_DOCUMENTS") is { Length: > 0 } test) documents = test;
 #endif
         var root = Path.Combine(documents, "AIStoryBuilders");
@@ -48,7 +48,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAppDataStore>(new FileAppDataStore(root));
         builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new LocalEmbeddingGenerator());
         builder.Services.AddSingleton<ISettingsStore, MauiSettingsStore>();
-        // Story media lives beside the stories root, never inside a story folder (Story-Media-Plan SM2, SM3).
+        // Story media lives beside the stories root, never inside a story folder (SM2, SM3).
         var mediaRoot = Path.Combine(documents, MediaConstants.DesktopRootFolder);
         builder.Services.AddSingleton(sp => new DiskMediaStore(mediaRoot, sp.GetRequiredService<IFileExportService>()));
         builder.Services.AddSingleton<IMediaStore>(sp => sp.GetRequiredService<DiskMediaStore>());
@@ -68,7 +68,7 @@ public static class MauiProgram
 #endif
         builder.Services.AddSingleton(DataExchangeOptions.From(key => builder.Configuration[key], DataExchangeBaseUrl, DataExchangeExchangeUrl));
 #if WINDOWS
-        // The local MCP server (Batch-Media-And-MCP-Plan §5.5). Registered before Shared, whose defaults it replaces.
+        // The local MCP server (Docs/Architecture.md, MC §5.5). Registered before Shared, whose defaults it replaces.
         builder.Services.AddSingleton<AIStoryBuildersV2.Shared.Mcp.IMcpSettingsStore, MauiMcpSettingsStore>();
         builder.Services.AddSingleton<McpServerHost>();
         builder.Services.AddSingleton<AIStoryBuildersV2.Shared.Mcp.IMcpServerStatus>(sp => sp.GetRequiredService<McpServerHost>());
@@ -93,7 +93,7 @@ public static class MauiProgram
     }
 
     /// <summary>
-    /// Creates only the stories root and V1's three shared files when they are missing (plan §8). V2 never creates
+    /// Creates only the stories root and V1's three shared files when they are missing (Docs/Implementation-Tasks.md, V2 §8). V2 never creates
     /// AIStoryBuildersSettings.config or ModelCache/, which V1 creates (D7).
     /// </summary>
     static void EnsureStoriesRoot(string root)

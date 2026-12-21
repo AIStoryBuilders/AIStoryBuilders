@@ -4,7 +4,7 @@ using AIStoryBuildersV2.Shared.Stories;
 namespace AIStoryBuildersV2.Tests;
 
 /// <summary>
-/// Plan §6.2: every method in the MarkDirty list calls <see cref="IStoryPersistence.MarkDirty"/> once with the story's title.
+/// Docs/Contracts.md, V2 §6.2: every method in the MarkDirty list calls <see cref="IStoryPersistence.MarkDirty"/> once with the story's title.
 /// Add a case here for every new method that writes under {Title}/.
 /// </summary>
 public class MarkDirtyCoverageTests
@@ -50,7 +50,7 @@ public class MarkDirtyCoverageTests
             await f.Service.CreateMasterStory(chapter, paragraph, [], [], new AIPrompt { AIPromptText = "x", NumberOfWords = "10" });
         },
 
-        // Lexical-Fingerprint-Plan LF13. Remove seeds the file directly, because Save would mark the story dirty too.
+        // LF13. Remove seeds the file directly, because Save would mark the story dirty too.
         ["SaveLexicalFingerprintAsync"] = f => f.Service.SaveLexicalFingerprintAsync(f.Story.Title,
             File.ReadAllBytes(FixtureFactory.SourceFixturePath("Fingerprint/valid-bare.json")!), "valid-bare.json"),
         ["RemoveLexicalFingerprintAsync"] = f =>

@@ -5,7 +5,7 @@ using AIStoryBuildersV2.Shared.Stories;
 namespace AIStoryBuildersV2.Tests;
 
 /// <summary>
-/// Compares a story tree written by V2 with V1's golden output (Test-Data §3, comparer rules):
+/// Compares a story tree written by V2 with V1's golden output (Docs/Development-And-Testing.md, TD §3, comparer rules):
 /// every file byte for byte, except that <c>Graph/**</c> is ignored, a vector field is checked only for its format
 /// (384 invariant-culture numbers), and AIStoryBuildersStories.csv is compared on the fixture row without its Id.
 /// </summary>

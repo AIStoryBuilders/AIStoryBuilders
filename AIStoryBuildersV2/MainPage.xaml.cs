@@ -13,7 +13,7 @@ public partial class MainPage : ContentPage
 
 	/// <summary>
 	/// Serves story media to img, audio, video and fetch from Documents\AIStoryBuildersMedia. DiskMediaStore.Resolve checks every
-	/// part of the address; anything it doesn't recognise is a 404 (Story-Media-Plan §9).
+	/// part of the address; anything it doesn't recognise is a 404 (Docs/Architecture.md, SM §9).
 	/// </summary>
 	void OnWebResourceRequested(object? sender, WebViewWebResourceRequestedEventArgs e)
 	{

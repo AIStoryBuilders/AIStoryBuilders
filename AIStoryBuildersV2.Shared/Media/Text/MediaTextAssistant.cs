@@ -16,7 +16,7 @@ public sealed record SheetGuess(SheetKey Key, string Description);
 public sealed record VoiceGuess(string Speaker, VoiceInfo Voice);
 
 /// <summary>
-/// The text work around media, done by the user's own chat model (Story-Media-Plan §6.6). Answers are checked against the names,
+/// The text work around media, done by the user's own chat model (Docs/Contracts.md, SM §6.6). Answers are checked against the names,
 /// voices and numbers that were sent, so a wrong or manipulated answer can only be ignored.
 /// </summary>
 public sealed class MediaTextAssistant(IChatClientProvider clients, IAppSettingsService settings, LogService log)

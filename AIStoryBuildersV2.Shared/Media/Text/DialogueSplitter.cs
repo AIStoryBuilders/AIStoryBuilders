@@ -4,7 +4,7 @@ namespace AIStoryBuildersV2.Shared.Media;
 public sealed record SpokenPart(string Text, int? Quote);
 
 /// <summary>
-/// Cuts a paragraph into narration and quotes (Story-Media-Plan §5.6). Joining the parts gives back the exact text, so AI only
+/// Cuts a paragraph into narration and quotes (Docs/Architecture.md, SM §5.6). Joining the parts gives back the exact text, so AI only
 /// ever names a speaker and can't change the author's words (SM8).
 /// </summary>
 public static class DialogueSplitter

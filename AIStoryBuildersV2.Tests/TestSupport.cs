@@ -65,7 +65,7 @@ public sealed class TestStoryIndexLock : IStoryIndexLock
     }
 }
 
-/// <summary>Test-Data §2: deterministic 384-number vectors.</summary>
+/// <summary>Docs/Development-And-Testing.md, TD §2: deterministic 384-number vectors.</summary>
 public static class FixtureVectors
 {
     public static float[] Of(string text)
@@ -82,7 +82,7 @@ public static class FixtureVectors
     public static string Format(string text) => StoryFormat.FormatVector(Of(text));
 }
 
-/// <summary>An embedding generator that returns <see cref="FixtureVectors.Of"/> (Test-Data §2).</summary>
+/// <summary>An embedding generator that returns <see cref="FixtureVectors.Of"/> (Docs/Development-And-Testing.md, TD §2).</summary>
 public sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>
 {
     public List<string> Inputs { get; } = [];
@@ -103,7 +103,7 @@ public sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embeddi
     public void Dispose() { }
 }
 
-/// <summary>An <see cref="IStoryPersistence"/> that records MarkDirty calls (plan §10, MarkDirtyCoverageTests).</summary>
+/// <summary>An <see cref="IStoryPersistence"/> that records MarkDirty calls (Docs/Development-And-Testing.md, V2 §10, MarkDirtyCoverageTests).</summary>
 public sealed class RecordingPersistence : IStoryPersistence
 {
     public List<string> Dirty { get; } = [];

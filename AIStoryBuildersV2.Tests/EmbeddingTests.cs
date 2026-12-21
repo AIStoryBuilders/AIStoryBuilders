@@ -5,7 +5,7 @@ using AIStoryBuildersV2.Shared.AI;
 namespace AIStoryBuildersV2.Tests;
 
 /// <summary>
-/// T4: reference vectors from V1's model (Test-Data §8). <c>Fixtures/embeddings.json</c> is what the WASM self-test
+/// T4: reference vectors from V1's model (Docs/Development-And-Testing.md, TD §8). <c>Fixtures/embeddings.json</c> is what the WASM self-test
 /// compares against; set ASB_REGENERATE_FIXTURES=1 to rewrite it.
 /// </summary>
 public class EmbeddingTests

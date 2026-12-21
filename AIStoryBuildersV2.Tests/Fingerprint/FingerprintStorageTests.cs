@@ -3,7 +3,7 @@ using AIStoryBuildersV2.Shared.Fingerprint;
 
 namespace AIStoryBuildersV2.Tests.Fingerprint;
 
-/// <summary>Lexical-Fingerprint-Plan §10 storage rows: {Title}/LexicalFingerprint.json (§6.2).</summary>
+/// <summary>Docs/Development-And-Testing.md, LF §10 storage rows: {Title}/LexicalFingerprint.json (§6.2).</summary>
 public class FingerprintStorageTests : IDisposable
 {
     readonly ServiceFixture _f = new();

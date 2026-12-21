@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 
     <PropertyGroup>
-        <!-- Only Windows is a supported target (plan §2). The mobile TFMs build only with
-             -p:IncludeMobileTargets=true, so restore does not need the mobile workloads (plan §6.6, R5). -->
+        <!-- Only Windows is a supported target (Docs/Architecture.md, V2 §2). The mobile TFMs build only with
+             -p:IncludeMobileTargets=true, so restore does not need the mobile workloads (Docs/Contracts.md, V2 §6.6, R5). -->
         <IncludeMobileTargets Condition="'$(IncludeMobileTargets)' == ''">false</IncludeMobileTargets>
         <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net11.0-windows10.0.19041.0</TargetFrameworks>
         <TargetFrameworks Condition="'$(IncludeMobileTargets)' == 'true'">$(TargetFrameworks);net11.0-android</TargetFrameworks>
@@ -42,7 +42,7 @@
         <ApplicationVersion>5</ApplicationVersion>
 
         <!-- Day-to-day builds are unpackaged. The Microsoft Store build passes -p:WindowsPackageType=MSIX
-             (Docs/Dev-Environment.md §4a). The Store identity is in Platforms\Windows\Package.appxmanifest. -->
+             (Docs/Development-And-Testing.md, DE §4a). The Store identity is in Platforms\Windows\Package.appxmanifest. -->
         <WindowsPackageType Condition="'$(WindowsPackageType)' == ''">None</WindowsPackageType>
 
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
@@ -76,7 +76,7 @@
         <Content Include="Resources\Store\*.png" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
-    <!-- The local MCP server (Batch-Media-And-MCP-Plan MC-D1, MC-D5). Windows only; the Shared project and the browser app never
+    <!-- The local MCP server (MC-D1, MC-D5). Windows only; the Shared project and the browser app never
          reference these. -->
     <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
         <FrameworkReference Include="Microsoft.AspNetCore.App" />

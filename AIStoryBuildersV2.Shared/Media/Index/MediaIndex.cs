@@ -10,7 +10,7 @@ public enum MediaOrigin { User, Guessed }
 public enum MediaFailureState { Refused, Failed }
 public enum MediaOutputKind { Audiobook, Video }
 
-/// <summary>media.json: everything the app knows about a story's media (Story-Media-Plan §6.3). Unknown properties survive a save.</summary>
+/// <summary>media.json: everything the app knows about a story's media (Docs/File-Formats.md, SM §6.3). Unknown properties survive a save.</summary>
 public sealed class MediaIndex
 {
     public int Version { get; set; } = MediaConstants.IndexVersion;

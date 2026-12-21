@@ -4,7 +4,7 @@ public sealed record CurrentParagraph(int Chapter, int Sequence, string Text);
 public sealed record ReconcileResult(int Moved, int Edited, int Unplaced, bool Changed);
 
 /// <summary>
-/// Matches stored media to the story's paragraphs by their text (Story-Media-Plan §5.3). A paragraph has no ID, only a file
+/// Matches stored media to the story's paragraphs by their text (Docs/Architecture.md, SM §5.3). A paragraph has no ID, only a file
 /// number that shifts, and V1 or 4.0 can renumber files without this app knowing (SM4).
 /// </summary>
 public static class MediaReconciler

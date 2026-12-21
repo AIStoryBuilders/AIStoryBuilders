@@ -1,6 +1,6 @@
 namespace AIStoryBuildersV2.Shared.Media;
 
-/// <summary>What each provider can make, and its default models (Story-Media-Plan §4.5, read 2026-12-19).</summary>
+/// <summary>What each provider can make, and its default models (Docs/Architecture.md, SM §4.5, read 2026-12-19).</summary>
 public static class MediaCatalog
 {
     public static string? DefaultModel(MediaProvider provider, MediaFeature feature) => (provider, feature) switch

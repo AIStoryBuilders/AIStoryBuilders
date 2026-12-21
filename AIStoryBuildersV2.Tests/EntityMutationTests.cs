@@ -3,7 +3,7 @@ using AIStoryBuildersV2.Shared.Stories;
 
 namespace AIStoryBuildersV2.Tests;
 
-/// <summary>T2c: timeline, location and character writers and their cascades, checked against V1-File-Format §3 and §6.</summary>
+/// <summary>T2c: timeline, location and character writers and their cascades, checked against Docs/File-Formats.md, V1F §3 and V1F §6.</summary>
 public class EntityMutationTests : IDisposable
 {
     const string CrLf = "\r\n";

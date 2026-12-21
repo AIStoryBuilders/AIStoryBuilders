@@ -1,4 +1,4 @@
-// Story media encoder (Docs/Story-Media-Plan.md §6.8). Runs in the web view on both hosts. Mediabunny is vendored unmodified.
+// Story media encoder (Docs/Contracts.md, SM §6.8). Runs in the web view on both hosts. Mediabunny is vendored unmodified.
 import * as MB from './vendor/mediabunny.min.js';
 
 // 96 kbit/s: Windows' AAC encoder accepts 96, 128, 160 and 192 only.

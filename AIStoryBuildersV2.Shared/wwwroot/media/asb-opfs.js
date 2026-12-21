@@ -1,4 +1,4 @@
-// Browser storage for story media (Docs/Story-Media-Plan.md SM23): the origin private file system.
+// Browser storage for story media (Docs/Decisions.md SM23): the origin private file system.
 // A writable file only replaces the old one when it is closed, so a failed write leaves the old file.
 
 async function folder(path, create) {

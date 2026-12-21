@@ -1,7 +1,7 @@
 /* AI StoryBuilders V2 styles. Tokens and layout come from Docs/Design (DESIGN.md and the artboards). */
 
-/* Fonts are vendored, never loaded from a CDN (plan §9). Inter ships with Radzen.Blazor (SIL OFL).
-   Newsreader is not vendored yet, so prose falls back to a local serif (plan §14, decided by implementer). */
+/* Fonts are vendored, never loaded from a CDN (Docs/Architecture.md, V2 §9). Inter ships with Radzen.Blazor (SIL OFL).
+   Newsreader is not vendored yet, so prose falls back to a local serif (Docs/Decisions.md, V2 §14, decided by implementer). */
 @font-face {
   font-family: 'Inter';
   src: url('../Radzen.Blazor/fonts/InterVariable.woff2') format('woff2');
@@ -258,7 +258,7 @@ h3.asb-ws-sec { font-size: 18px; font-weight: 700; margin: 0 0 16px; color: var(
 .asb-eyebrow { font-size: 10.5px; text-transform: uppercase; letter-spacing: .15em; color: var(--asb-accent); font-weight: 700; margin-bottom: 10px; }
 .asb-subcard { display: flex; align-items: center; gap: 10px; border: 1px solid var(--asb-line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; }
 
-/* Writing voice: the story's lexical fingerprint (Lexical-Fingerprint-Plan §5.2) */
+/* Writing voice: the story's lexical fingerprint (Docs/Architecture.md, LF §5.2) */
 .asb-voice { margin-top: 28px; padding-top: 4px; border-top: 1px solid var(--asb-line); }
 .asb-voice .asb-sub { max-width: 760px; line-height: 1.5; margin-bottom: 12px; }
 .asb-voice-card { align-items: flex-start; max-width: 760px; background: var(--asb-panel); }
@@ -450,7 +450,7 @@ h3.asb-ws-sec { font-size: 18px; font-weight: 700; margin: 0 0 16px; color: var(
 .asb-app .rz-button.rz-variant-filled { box-shadow: none; }
 .asb-app .rz-button.rz-light.rz-variant-text { background: transparent; border-color: transparent; color: var(--asb-accent); }
 
-/* ---------- story media (Story-Media-Plan §5.4) ---------- */
+/* ---------- story media (Docs/Architecture.md, SM §5.4) ---------- */
 .asb-mimg { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--asb-line); background: #f4f2f8; }
 .asb-mimg-none { display: grid; place-items: center; color: var(--asb-muted); border-style: dashed; border-color: #b9b3c9; }
 .asb-mimg-none .mi { font-size: 26px; }

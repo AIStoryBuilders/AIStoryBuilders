@@ -101,7 +101,7 @@ public partial class OrchestratorMethods
     /// <summary>Extracts and repairs JSON from LLM response text (V1).</summary>
     public static string ExtractJson(string json) => JsonRepairUtility.ExtractAndRepair(json);
 
-    /// <summary>A paragraph's character list. Unlike V1, names are trimmed and empty entries dropped (Test-Data §4).</summary>
+    /// <summary>A paragraph's character list. Unlike V1, names are trimmed and empty entries dropped (Docs/Development-And-Testing.md, TD §4).</summary>
     public static List<string> ParseStringToList(string input) => StoryFormat.ParseCharacterList(input);
 
     protected void RaiseReadText(string message, int displayLength) =>

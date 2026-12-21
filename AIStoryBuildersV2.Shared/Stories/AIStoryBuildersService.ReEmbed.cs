@@ -4,7 +4,7 @@ using AIStoryBuildersV2.Shared.Graph;
 namespace AIStoryBuildersV2.Shared.Stories;
 
 // Re-embedding, Re-load Story (F7) and the story graph's entry points (T8). Unlike V1, multi-line paragraphs keep every
-// line when they are re-embedded, and character and location files keep their records (V1-File-Format §6, §7.4).
+// line when they are re-embedded, and character and location files keep their records (Docs/File-Formats.md, V1F §6, V1F §7.4).
 public partial class AIStoryBuildersService
 {
     /// <summary>

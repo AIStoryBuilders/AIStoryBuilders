@@ -1,16 +1,16 @@
 # AI StoryBuilders — Design Specification
 
-> Where this file disagrees with [the plan](../AIStoryBuildersV2-Plan.md) or [UI-Behavior-Spec.md](../UI-Behavior-Spec.md), they win. UI-Behavior-Spec §19 lists every resolved conflict; for example, the Workspace is a page, not a dialog, and the Manuscript Editor is the Chapters tab.
+> Where this file disagrees with [the other docs](../README.md) or [UI-Behavior-Spec.md](../UI-Behavior-Spec.md), they win. UI-Behavior-Spec §19 lists every resolved conflict; for example, the Workspace is a page, not a dialog, and the Manuscript Editor is the Chapters tab.
 
-This folder is the **source of truth for the UI's look** of AIStoryBuildersV2. An AI (or a developer)
+This file replaces the old `Docs/Design/README.md`. This folder is the **source of truth for the UI's look** of AIStoryBuildersV2. An AI (or a developer)
 should implement the Blazor UI in `AIStoryBuildersV2.Shared` to match the screens described here.
 
 ## Files
 
 | File | Screen | Notes |
 |------|--------|-------|
-| `Library.dc.html` | **Library / Home** (+ Settings, Logs, Utility) | App entry point |
-| `StoryWorkspace.dc.html` | **Story Workspace** (a page with tabs; the artboard draws it as a dialog) | The main editing surface |
+| `Library.dc.html` | **Library / Home** (+ Settings, Logs, Utility) | App entry point. The artboard's Utility view is not built (D23). |
+| `StoryWorkspace.dc.html` | **Story Workspace** (a page with tabs; the artboard draws it as a dialog) | The main editing surface. The app puts Knowledgebase before Chat, so Chat is the last tab (§2, V2 Q19), and adds a Media tab when media is set up (D35). |
 | `ManuscriptEditor.dc.html` | **Manuscript Editor** (single page) | The "Chapters" experience, full-screen |
 | `canvas.json` | Canvas index | Positions/titles of the three artboards |
 
@@ -41,7 +41,7 @@ Defined on the root of every artboard; reuse these as CSS variables (see
 
 Fonts: **Inter** for UI, **Newsreader** (serif) for manuscript/body prose and entity names.
 Newsreader is not vendored yet, so prose falls back to `Georgia, serif` until a `woff2` is added
-(plan §14 Q12).
+([V2 §14](../Decisions.md#v2-14-open-questions) Q12).
 
 ### Radzen-style button palette (matches the app's `ButtonStyle`)
 
@@ -75,9 +75,9 @@ Developmental Edit Report**, sits to the left of the menu (plan Q24).
   progress bar). Below: a grid of **story cards**, each a cover + title + meta + **Select** button.
   New Story opens the New Story dialog (Title ≤20 chars, Synopsis ≤1000, Chapters 1–3, AI Model,
   **Create Story**).
-- **Settings** — AI Provider (`OpenAI`, `Azure OpenAI`, `Anthropic`, `Google AI`, `Ollama`; the
-  artboard omits Ollama, UI-Behavior-Spec §6 has the full form), API Key, optional
-  Azure Endpoint + Api Version (or an Ollama endpoint), Default AI Model (with a **refresh** button that lists models from
+- **Settings** — AI Provider (Blazor DataExchange, OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama; the
+  artboard shows fewer, UI-Behavior-Spec §6 has the full form), API Key, an endpoint for Azure OpenAI, Ollama or the
+  DataExchange gateway (no Api Version, plan D8), Default AI Model (with a **refresh** button that lists models from
   the provider), a note that *embeddings are handled locally*, and **Save**. Before a key is entered,
   a "get an API key" secondary button links to the provider's console.
 - **Logs** — **Export Log** / **Clear Log** + a table of log entries (date + message).
@@ -86,13 +86,13 @@ Developmental Edit Report**, sits to the left of the menu (plan Q24).
 ## 2. Story Workspace  (`StoryWorkspace.dc.html`)
 
 A tabbed surface (opened for one story). Tabs, left→right:
-**Details · Timelines · Locations · Characters · Chapters · Knowledgebase · Chat**.
+**Details · Timelines · Locations · Characters · Chapters · Media (when shown, D35) · Knowledgebase · Chat**.
 **Chat** is the last tab, to the right of **Knowledgebase** (plan Q19). The artboard in
 `StoryWorkspace.dc.html` still shows the older order; the app follows this list.
 
 - **Details** — Story Title (read-only), **Style** dropdown, **Synopsis**, collapsible **System
   Message** and **World Facts** panels. Buttons: **Save** (`save`), **Save Word Doc** (`print`),
-  **Export Project** (`save_alt`), **Delete** (danger), **Re-load Story** (warning, `sync` — rebuilds
+  **Export Project** (`save_alt`), **Export with media** (`perm_media`, only when the story has media), **Delete** (danger), **Re-load Story** (warning, `sync` — rebuilds
   embeddings + knowledge graph).
   Below the buttons, a **Writing voice** section (new, not in the artboard; plan D33): an `h3.asb-ws-sec`
   heading, a muted `.asb-sub` explainer with a link to the fingerprint tool, an `.asb-subcard` with the
@@ -125,7 +125,7 @@ A tabbed surface (opened for one story). Tabs, left→right:
 - **Media** (new in 5.0, between Chapters and Knowledgebase) — style picker, Create panel, reference sheets, voices,
   unplaced media and finished files. In Chapters, each section becomes a two-column row: text left, image and guiding
   prompt right, stacked under 900 px. Styles: the "story media" block in `app.css`, tokens only. Behavior:
-  [Story-Media-Plan.md §5.4](../Story-Media-Plan.md).
+  [SM §5.4](../Architecture.md#sm-54-screens).
 
 ## 3. Manuscript Editor  (`ManuscriptEditor.dc.html`)
 

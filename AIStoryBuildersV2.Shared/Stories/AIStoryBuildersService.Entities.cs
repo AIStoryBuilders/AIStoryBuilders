@@ -5,9 +5,9 @@ using Timeline = AIStoryBuildersV2.Shared.Models.Timeline;
 
 namespace AIStoryBuildersV2.Shared.Stories;
 
-// Timeline, location and character writers and their cascades (V1 Story.cs; V1-File-Format §3.6–§3.8, §6).
+// Timeline, location and character writers and their cascades (V1 Story.cs; Docs/File-Formats.md, V1F §3.6–V1F §3.8, V1F §6).
 // Every free-text field is cleaned before it is written (D32), vectors are invariant and timeline dates use V1's
-// current-culture short form (D30). Each method ends with MarkDirty (plan §6.2).
+// current-culture short form (D30). Each method ends with MarkDirty (Docs/Contracts.md, V2 §6.2).
 public partial class AIStoryBuildersService
 {
     #region *** Timelines ***
@@ -53,7 +53,7 @@ public partial class AIStoryBuildersService
         }
     }
 
-    /// <summary>Renames a timeline and cascades into paragraphs, location files and character files (V1-File-Format §6).</summary>
+    /// <summary>Renames a timeline and cascades into paragraphs, location files and character files (Docs/File-Formats.md, V1F §6).</summary>
     public async Task UpdateTimelineAndTimelineNameAsync(Timeline objTimeline, string paramTimelineNameOriginal)
     {
         var title = objTimeline.Story.Title;

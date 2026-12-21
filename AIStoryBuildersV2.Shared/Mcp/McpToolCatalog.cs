@@ -12,7 +12,7 @@ namespace AIStoryBuildersV2.Shared.Mcp;
 public sealed record McpTool(AIFunction Function, bool ReadOnly, bool Destructive, bool Paid);
 
 /// <summary>
-/// Every MCP tool (Batch-Media-And-MCP-Plan §6.5). Tools live here, in Shared, as <see cref="AIFunction"/>s; only the
+/// Every MCP tool (Docs/Contracts.md, MC §6.5). Tools live here, in Shared, as <see cref="AIFunction"/>s; only the
 /// Windows host knows MCP (MC-D5). A tool returns JSON. A failure returns <c>{ "error": "…" }</c>, which the host marks as
 /// an error result. No tool reads or returns an API key (MC-D7).
 /// </summary>

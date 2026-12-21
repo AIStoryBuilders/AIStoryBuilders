@@ -3,7 +3,7 @@ using AIStoryBuildersV2.Shared.Mcp;
 
 namespace AIStoryBuildersV2.Services;
 
-/// <summary>The MCP server's switch and port, in Preferences (Batch-Media-And-MCP-Plan §6.4).</summary>
+/// <summary>The MCP server's switch and port, in Preferences (Docs/Contracts.md, MC §6.4).</summary>
 public sealed class MauiMcpSettingsStore : IMcpSettingsStore
 {
     const string Key = "asb.mcp.settings";

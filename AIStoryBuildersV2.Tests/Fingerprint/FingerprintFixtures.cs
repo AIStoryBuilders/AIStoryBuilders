@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace AIStoryBuildersV2.Tests.Fingerprint;
 
-/// <summary>The committed fingerprint fixtures (Test-Data §9). All content is invented.</summary>
+/// <summary>The committed fingerprint fixtures (Docs/Development-And-Testing.md, TD §9). All content is invented.</summary>
 public static class FingerprintFixtures
 {
     public static string Path(string name) =>

@@ -4,7 +4,7 @@ using AIStoryBuildersV2.Shared.Stories;
 namespace AIStoryBuildersV2.Tests;
 
 /// <summary>
-/// Generates the fixture story <c>Fixtures/V1Story/before/</c> (Test-Data §1) with V1's own byte conventions:
+/// Generates the fixture story <c>Fixtures/V1Story/before/</c> (Docs/Development-And-Testing.md, TD §1) with V1's own byte conventions:
 /// UTF-8 without BOM, CRLF after every line of WriteAllLines files, a blank line after each character and location
 /// record, and no trailing newline in chapter and paragraph files. Dates use en-US short form.
 /// </summary>

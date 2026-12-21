@@ -8,7 +8,7 @@ namespace AIStoryBuildersV2.Shared.Mcp;
 
 /// <summary>
 /// Paid MCP tools need an estimate first (MC-D4). An id is tied to the tool and its arguments, works once and lasts
-/// ten minutes (Batch-Media-And-MCP-Plan §6.6).
+/// ten minutes (Docs/Contracts.md, MC §6.6).
 /// </summary>
 public sealed class EstimateLedger(TimeProvider? clock = null)
 {

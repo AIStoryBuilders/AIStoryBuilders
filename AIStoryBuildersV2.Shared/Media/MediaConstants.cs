@@ -2,7 +2,7 @@ using AIStoryBuildersV2.Shared.Stories;
 
 namespace AIStoryBuildersV2.Shared.Media;
 
-/// <summary>Fixed values of the story media feature (Docs/Story-Media-Plan.md §6.1).</summary>
+/// <summary>Fixed values of the story media feature (Docs/Contracts.md, SM §6.1).</summary>
 public static class MediaConstants
 {
     public const int IndexVersion = 1;

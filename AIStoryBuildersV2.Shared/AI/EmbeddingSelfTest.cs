@@ -4,7 +4,7 @@ using Microsoft.Extensions.AI;
 namespace AIStoryBuildersV2.Shared.AI;
 
 /// <summary>
-/// Compares this host's embeddings with the reference vectors V1's model produces (plan §10, Test-Data §8).
+/// Compares this host's embeddings with the reference vectors V1's model produces (Docs/Development-And-Testing.md, V2 §10, Docs/Development-And-Testing.md, TD §8).
 /// Used by the DEBUG "Embedding self-test" button; a pass is a cosine of at least 0.98 per sentence.
 /// </summary>
 public static class EmbeddingSelfTest

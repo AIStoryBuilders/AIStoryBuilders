@@ -3,7 +3,7 @@ using AIStoryBuildersV2.Shared.Stories.Storage;
 
 namespace AIStoryBuildersV2.Tests;
 
-/// <summary>Test-Data §4: V2 readers skip bad records one at a time and handle V1's quirks.</summary>
+/// <summary>Docs/Development-And-Testing.md, TD §4: V2 readers skip bad records one at a time and handle V1's quirks.</summary>
 public class ReaderToleranceTests : IDisposable
 {
     readonly CultureScope _culture = new("en-US");

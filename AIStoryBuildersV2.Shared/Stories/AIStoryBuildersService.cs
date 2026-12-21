@@ -9,7 +9,7 @@ using Character = AIStoryBuildersV2.Shared.Models.Character;
 namespace AIStoryBuildersV2.Shared.Stories;
 
 /// <summary>
-/// V1's story service (Services/AIStoryBuildersService*.cs), ported to Shared (plan §6.2). Files inside a story folder
+/// V1's story service (Services/AIStoryBuildersService*.cs), ported to Shared (Docs/Contracts.md, V2 §6.2). Files inside a story folder
 /// are read and written with System.IO under <see cref="BasePath"/>: Documents\AIStoryBuilders on MAUI, MEMFS in the
 /// browser (D5). The story index goes through <see cref="IStoryLibraryStore"/>, and every method that writes under
 /// {Title}/ ends with <see cref="IStoryPersistence.MarkDirty"/> (the MarkDirty list in §6.2).
@@ -18,7 +18,7 @@ public partial class AIStoryBuildersService
 {
     public event EventHandler<TextEventArgs> TextEvent;
 
-    /// <summary>Raised after a character, location or timeline was renamed everywhere, only on success (Story-Media-Plan SM5).</summary>
+    /// <summary>Raised after a character, location or timeline was renamed everywhere, only on success (SM5).</summary>
     public event Action<Media.EntityRename> EntityRenamed;
 
     private void RaiseRenamed(string title, Media.MediaEntityKind kind, string oldName, string newName)
@@ -67,7 +67,7 @@ public partial class AIStoryBuildersService
     /// <summary>{BasePath}/{Title}/Chapters/Chapter{N} for a chapter named "Chapter N".</summary>
     public string ChapterPath(Chapter chapter) => Path.Combine(StoryPath(chapter.Story.Title), "Chapters", ChapterFolderName(chapter));
 
-    /// <summary>"Chapter 3" → "Chapter3" (V1-File-Format §4.2).</summary>
+    /// <summary>"Chapter 3" → "Chapter3" (Docs/File-Formats.md, V1F §4.2).</summary>
     public static string ChapterFolderName(Chapter chapter) => (chapter.ChapterName ?? "").Replace(" ", "");
 
     // Utility
@@ -91,7 +91,7 @@ public partial class AIStoryBuildersService
     private static readonly System.Text.Json.JsonSerializerOptions GraphJsonOptions = new()
     {
         WriteIndented = true,
-        // V1 runs on Windows, so its graph files use CRLF (V1-File-Format §3.11).
+        // V1 runs on Windows, so its graph files use CRLF (Docs/File-Formats.md, V1F §3.11).
         NewLine = StoryFormat.NewLine,
         PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
         Converters = { new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase) }

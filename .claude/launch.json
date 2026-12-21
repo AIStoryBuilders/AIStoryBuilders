@@ -4,13 +4,43 @@
     {
       "name": "web",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "AIStoryBuildersV2.Web", "--launch-profile", "http"],
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "AIStoryBuildersV2.Web",
+        "--launch-profile",
+        "http"
+      ],
       "port": 5022
+    },
+    {
+      "name": "web-release",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "AIStoryBuildersV2.Web",
+        "-c",
+        "Release",
+        "--no-launch-profile",
+        "--urls",
+        "http://localhost:5031"
+      ],
+      "port": 5031,
+      "autoPort": false
     },
     {
       "name": "website",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "../AIStoryBuildersWebsite", "-c", "Release", "--launch-profile", "http"],
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "../AIStoryBuildersWebsite",
+        "-c",
+        "Release",
+        "--launch-profile",
+        "http"
+      ],
       "port": 5291
     }
   ]

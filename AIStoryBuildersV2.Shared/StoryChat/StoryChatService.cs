@@ -11,7 +11,7 @@ using Microsoft.Extensions.AI;
 
 namespace AIStoryBuildersV2.Shared.StoryChat;
 
-/// <summary>One chat turn (plan §6.5). The session id is the story title.</summary>
+/// <summary>One chat turn (Docs/Contracts.md, V2 §6.5). The session id is the story title.</summary>
 public sealed record StoryChatRequest(string StoryTitle, string Message, string Model, bool SearchKnowledgeBase);
 
 public interface IStoryChatService
@@ -103,7 +103,7 @@ public class StoryChatService(
         and suggest potential fixes.
         """;
 
-    /// <summary>Plan §5.8: added to the system prompt when the kb_ tools are offered (D14).</summary>
+    /// <summary>Docs/Architecture.md, V2 §5.8: added to the system prompt when the kb_ tools are offered (D14).</summary>
     internal const string KnowledgeBasePrompt = """
 
         The story has a knowledge base. Use kb_search_pages and kb_read_page when the question may concern it.
@@ -129,7 +129,7 @@ public class StoryChatService(
         """;
 
     /// <summary>
-    /// Lexical-Fingerprint-Plan §6.5 (LF9): added to the system prompt when the story has a usable fingerprint. It is fixed
+    /// Docs/Contracts.md, LF §6.5 (LF9): added to the system prompt when the story has a usable fingerprint. It is fixed
     /// text; the fingerprint card itself goes at the start of the current user message.
     /// </summary>
     internal const string WritingStylePrompt = """
@@ -365,7 +365,7 @@ public class StoryChatService(
                 systemPrompt += KnowledgeBaseDeletePrompt;
             }
         }
-        // Lexical-Fingerprint-Plan LF9: our fixed instruction in the system prompt, the (untrusted) card in this turn's
+        // LF9: our fixed instruction in the system prompt, the (untrusted) card in this turn's
         // outgoing user message only. The history keeps userMessage without the card.
         var fingerprintCard = await storyService.GetFingerprintPromptAsync(request.StoryTitle);
         if (fingerprintCard is not null) systemPrompt += WritingStylePrompt;

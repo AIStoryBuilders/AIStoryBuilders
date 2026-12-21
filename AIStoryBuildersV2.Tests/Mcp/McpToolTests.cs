@@ -24,7 +24,7 @@ sealed class NoMedia : IMediaSettingsService
     public event Action? Changed { add { } remove { } }
 }
 
-/// <summary>The MCP tools against the fixture story (Batch-Media-And-MCP-Plan §10).</summary>
+/// <summary>The MCP tools against the fixture story (Docs/Development-And-Testing.md, MC §10).</summary>
 public sealed class McpToolTests : IDisposable
 {
     readonly ServiceFixture _f = new();

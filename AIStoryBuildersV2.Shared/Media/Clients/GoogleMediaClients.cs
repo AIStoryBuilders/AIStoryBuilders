@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace AIStoryBuildersV2.Shared.Media;
 
-/// <summary>Google's Interactions API, shared by images, speech and motion clips (Story-Media-Plan §6.10).</summary>
+/// <summary>Google's Interactions API, shared by images, speech and motion clips (Docs/Contracts.md, SM §6.10).</summary>
 static class GoogleInteractions
 {
     const string Path = "v1beta/interactions";

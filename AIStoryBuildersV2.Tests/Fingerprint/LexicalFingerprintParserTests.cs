@@ -5,7 +5,7 @@ using P = AIStoryBuildersV2.Shared.Fingerprint.LexicalFingerprintParser;
 
 namespace AIStoryBuildersV2.Tests.Fingerprint;
 
-/// <summary>Lexical-Fingerprint-Plan §10 parser rows (§6.1 rules).</summary>
+/// <summary>Docs/Development-And-Testing.md, LF §10 parser rows (§6.1 rules).</summary>
 public class LexicalFingerprintParserTests
 {
     static FingerprintParseResult Parse(JsonNode node, string? fileName = "voice.json") => P.Parse(FingerprintFixtures.Utf8(node), fileName);

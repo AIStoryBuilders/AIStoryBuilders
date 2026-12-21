@@ -6,7 +6,7 @@ using AIStoryBuildersV2.Shared.Stories;
 
 namespace AIStoryBuildersV2.Shared.Media;
 
-/// <summary>Media keys and choices (Story-Media-Plan §6.2). They live apart from the chat settings, whose Save rebuilds its record (SM12).</summary>
+/// <summary>Media keys and choices (Docs/Contracts.md, SM §6.2). They live apart from the chat settings, whose Save rebuilds its record (SM12).</summary>
 public sealed class MediaSettingsService(IMediaSettingsStore store, ISettingsStore chatStore, IHostCapabilities host, MediaHttp http) : IMediaSettingsService
 {
     StoredMediaSettings? _cached;

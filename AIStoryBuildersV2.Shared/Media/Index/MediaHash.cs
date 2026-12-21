@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace AIStoryBuildersV2.Shared.Media;
 
-/// <summary>Hashes that decide whether media still fits its text and settings (Story-Media-Plan §5.3, §6.4).</summary>
+/// <summary>Hashes that decide whether media still fits its text and settings (Docs/Architecture.md, SM §5.3, Docs/Contracts.md, SM §6.4).</summary>
 public static partial class MediaHash
 {
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();

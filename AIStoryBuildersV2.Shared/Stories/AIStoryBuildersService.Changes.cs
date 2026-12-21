@@ -5,7 +5,7 @@ public enum StoryChangeKind { Story, Chapters, Sections, Characters, Locations, 
 
 public partial class AIStoryBuildersService
 {
-    /// <summary>Raised after a change made outside the UI, such as by an MCP client (Batch-Media-And-MCP-Plan §6.8).</summary>
+    /// <summary>Raised after a change made outside the UI, such as by an MCP client (Docs/Contracts.md, MC §6.8).</summary>
     public event Action<string, StoryChangeKind>? StoryChanged;
 
     public void RaiseStoryChanged(string title, StoryChangeKind kind) => StoryChanged?.Invoke(title, kind);
