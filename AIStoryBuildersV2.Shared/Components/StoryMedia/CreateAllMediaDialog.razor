@@ -23,8 +23,10 @@
 @if (can.Motion)
 {
     <div class="asb-field">
-        <RadzenSwitch Value="motion" ValueChanged="@((bool v) => ChangeAsync(() => motion = v))" Name="mcMotion" />
-        <RadzenLabel Text="Make motion clips" Component="mcMotion" Style="margin-left:8px" />
+        <div style="display:flex;align-items:center;gap:8px">
+            <RadzenSwitch Value="motion" ValueChanged="@((bool v) => ChangeAsync(() => motion = v))" Name="mcMotion" />
+            <RadzenLabel Text="Make motion clips" Component="mcMotion" />
+        </div>
         <p class="asb-note">Off: the video uses still images, which costs much less.</p>
     </div>
 }
