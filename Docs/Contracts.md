@@ -842,6 +842,7 @@ public interface IMediaRenderer
 {
     Task<RenderSupport> GetSupportAsync();
     Task<RenderResult> RenderAsync(RenderPlan plan, IMediaWriteSink sink, IProgress<double>? progress, CancellationToken ct);
+    Task<MediaBytes?> LastFrameAsync(string clipUrl, CancellationToken ct); // JPEG of a clip's last frame, to chain the next clip
 }
 ```
 
@@ -963,7 +964,7 @@ For `Everything`, `Mode` is ignored: MotionClips when `GetMotionAsync()` is not 
 
 `Run.ExecuteAsync` asks the renderer for both `VideoContainer` and `AudioContainer` (BM-D10). `FilesAsync` and `FileAsync` take an explicit `MediaOutputKind` instead of branching on `request.Kind`. `MediaOutput` gains `string? Group` (for example `everything:c2:Cartoon`), used by BM-D11 to find earlier outputs.
 
-**Clips depend on speech.** The clip hash includes each clip's seconds, which come from the speech length (`RenderPlanBuilder.ClipParts(text, speech.Seconds)`). A section longer than `MaxClipSeconds` is split into up to `MaxClipParts` equal clips, each animated from the section's image with a "part n of N" prompt, played back to back with a short crossfade; only the last clip's final frame is held. So clips are made after speech, and new speech makes clips stale. The estimate counts every clip part for each section whose speech will be made, plus parts that are not current, and uses `MaxClipSeconds` per part as the upper bound.
+**Clips depend on speech.** The clip hash includes each clip's seconds, which come from the speech length (`RenderPlanBuilder.ClipParts(text, speech.Seconds)`). A section longer than `MaxClipSeconds` is split into up to `MaxClipParts` equal clips that tell the passage in order: `MediaWork.Beats` divides the section's text into that many consecutive parts (at sentence ends where it can), each clip's prompt says what was already shown and what to show now, and every clip after the first starts from the previous clip's last frame (`IMediaRenderer.LastFrameAsync`, falling back to the section's image). A later clip's hash includes the earlier clip's asset id, so remaking one clip remakes the ones after it. The clips play back to back; only the last clip's final frame is held. So clips are made after speech, and new speech makes clips stale. The estimate counts every clip part for each section whose speech will be made, plus parts that are not current, and uses `MaxClipSeconds` per part as the upper bound.
 
 `MediaUi.CreateAllAsync` doesn't use the `IsFree` early return: with nothing to make it still offers **Make files only**.
 

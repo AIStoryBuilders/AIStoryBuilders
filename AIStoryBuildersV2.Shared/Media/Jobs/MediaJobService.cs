@@ -440,24 +440,46 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         {
             await RefreshAsync();
             var (work, style) = (_work, _work.Style);
-            var todo = new List<(ParagraphMedia Entry, MediaFile Image, int Part, int Parts, int Seconds, string Hash)>();
+            var todo = new List<(ParagraphMedia Entry, MediaFile Image, int Part, IReadOnlyList<string> Beats, int Seconds)>();
             foreach (var s in sections)
             {
                 if (work.Entry(s) is not { } entry || entry.Images.GetValueOrDefault(style)?.File is not { } image) continue;
                 var lengths = RenderPlanBuilder.ClipParts(s.Text, entry.Speech?.Seconds);
+                var beats = MediaWork.Beats(s.Text, lengths.Count);
+                // Each clip starts where the one before ended, so once one is made again, every later one is too.
                 for (var part = 0; part < lengths.Count; part++)
                 {
-                    var hash = MediaWork.ClipHash(client, image.Id, lengths[part], entry.Prompt?.Text ?? "", part, lengths.Count);
-                    if (MediaWork.ShouldMake(entry.ClipPart(style, part), hash, Recreates(request))) todo.Add((entry, image, part, lengths.Count, lengths[part], hash));
+                    var start = part == 0 ? "" : entry.ClipPart(style, part - 1)?.AssetId ?? "";
+                    var hash = MediaWork.ClipHash(client, image.Id, lengths[part], entry.Prompt?.Text ?? "", part, lengths.Count, beats[part], start);
+                    if (!MediaWork.ShouldMake(entry.ClipPart(style, part), hash, Recreates(request))) continue;
+                    for (; part < lengths.Count; part++) todo.Add((entry, image, part, beats, lengths[part]));
                 }
             }
             await EachAsync("Animating", todo, 1, async c =>
             {
-                var outcome = await client.AnimateAsync(new(await ReadAsync(c.Image), MediaWork.MotionPrompt(c.Entry.Prompt?.Text ?? "", style, c.Part, c.Parts), c.Seconds), ct);
-                return await KeepAsync(outcome, MediaIndex.Owners.Clip(c.Entry.Key, style, c.Part), c.Hash, c.Seconds,
+                var (first, start) = (await ReadAsync(c.Image), "");
+                if (c.Part > 0)
+                {
+                    await RefreshAsync();
+                    if (_work.Index.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key)?.ClipPart(style, c.Part - 1) is { File: { } previous } slot
+                        && await LastFrameAsync(previous) is { } frame)
+                        (first, start) = (frame, slot.AssetId!);
+                }
+                var hash = MediaWork.ClipHash(client, c.Image.Id, c.Seconds, c.Entry.Prompt?.Text ?? "", c.Part, c.Beats.Count, c.Beats[c.Part], start);
+                var outcome = await client.AnimateAsync(new(first, MediaWork.MotionPrompt(c.Entry.Prompt?.Text ?? "", style, c.Part, c.Beats), c.Seconds), ct);
+                return await KeepAsync(outcome, MediaIndex.Owners.Clip(c.Entry.Key, style, c.Part), hash, c.Seconds,
                     i => i.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key) is { } e ? e.ClipSlot(style, c.Part) : new());
             });
             if (_refused + _failed > 0) _notes.Add("Sections without a clip use their still image.");
+        }
+
+        /// <summary>The last frame of a made clip, so the next clip carries on from it. null when it can't be read.</summary>
+        async Task<MediaBytes?> LastFrameAsync(MediaFile clip)
+        {
+            var url = await owner.Store.GetUrlAsync(_work.Title, clip, ct);
+            try { return await owner.Renderer.LastFrameAsync(url, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { return null; }
+            finally { owner.Store.ReleaseUrl(url); }
         }
 
         // Finished files

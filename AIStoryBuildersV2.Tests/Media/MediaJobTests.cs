@@ -64,6 +64,12 @@ public sealed class FakeRenderer : IMediaRenderer
         progress?.Report(1);
         return plan.Seconds;
     }
+    public List<string> LastFrames { get; } = [];
+    public Task<MediaBytes?> LastFrameAsync(string clipUrl, CancellationToken ct)
+    {
+        LastFrames.Add(clipUrl);
+        return Task.FromResult<MediaBytes?>(new("image/jpeg", [0xFF, 0xD8, 0xFF, 1]));
+    }
 }
 
 sealed class Capabilities(ScriptedMedia media) : IMediaSettingsService

@@ -148,6 +148,22 @@ public class MediaClientTests
         Assert.DoesNotContain("no colour", MediaWork.MotionPrompt("Mara climbs.", ImageStyle.Cartoon));
     }
 
+    [Fact]
+    public void A_long_passage_is_told_in_order_across_its_clips()
+    {
+        var beats = MediaWork.Beats("The wolf came. He knocked on the door. The pig said no. The wolf huffed and puffed. The house fell down.", 3);
+        Assert.Equal(3, beats.Count);
+        Assert.StartsWith("The wolf came.", beats[0]);
+        Assert.EndsWith("The house fell down.", beats[2]);
+        Assert.Equal(3, MediaWork.Beats("Too few words here", 3).Count);
+
+        var second = MediaWork.MotionPrompt("Straw house", ImageStyle.Cartoon, 1, beats);
+        Assert.Contains("last frame of the previous clip", second);
+        Assert.Contains("Already shown: " + beats[0], second);
+        Assert.Contains("Show only this moment now: " + beats[1], second);
+        Assert.DoesNotContain(beats[2], second);
+    }
+
     /// <summary>Google allows web pages to send only these headers. One more and the browser blocks the call.</summary>
     [Fact]
     public async Task Google_requests_carry_only_the_headers_a_browser_may_send()

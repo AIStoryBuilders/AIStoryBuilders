@@ -96,14 +96,53 @@ public sealed class MediaWork
     /// Without these limits a real model cut to a second shot, and coloured in a black and white sketch halfway. The wording isn't
     /// part of <see cref="ClipHash"/>, so changing it doesn't make anyone pay for their clips again.
     /// </summary>
-    public static string MotionPrompt(string prompt, ImageStyle style, int part = 0, int parts = 1) =>
-        "Animate this exact picture as one continuous shot: no cuts, no new camera angle. The camera stays almost still. Gentle, natural movement of what is already in the picture. "
-        + "Every frame keeps the picture's drawing style, colours, people, faces and clothes."
-        + (style == ImageStyle.Sketch ? " It is a black and white pencil drawing from the first frame to the last, in shades of grey only, with no colour at any time." : "")
-        + (prompt.Trim() is { Length: > 0 } p ? " The scene: " + p : "")
-        + (parts > 1 ? $" This is part {part + 1} of {parts} of the same scene, played one after another: "
-            + (part == 0 ? "show its beginning." : part == parts - 1 ? "show how it ends." : "carry the action on from the part before, with different movement.") : "")
-        + " No dialogue, no music, no text.";
+    /// <param name="beats">For a section told in several clips: what happens in each clip, in order (<see cref="Beats"/>).</param>
+    public static string MotionPrompt(string prompt, ImageStyle style, int part = 0, IReadOnlyList<string>? beats = null)
+    {
+        var parts = beats?.Count ?? 1;
+        var text = (parts > 1 && part > 0
+                ? "This picture is the last frame of the previous clip. Continue from it as one continuous shot: no cuts, no jump back, no new camera angle. The camera stays almost still. "
+                : "Animate this exact picture as one continuous shot: no cuts, no new camera angle. The camera stays almost still. Gentle, natural movement of what is already in the picture. ")
+            + "Every frame keeps the picture's drawing style, colours, people, faces and clothes."
+            + (style == ImageStyle.Sketch ? " It is a black and white pencil drawing from the first frame to the last, in shades of grey only, with no colour at any time." : "")
+            + (prompt.Trim() is { Length: > 0 } p ? " The scene: " + p : "");
+        if (parts > 1)
+        {
+            text += $" This is clip {part + 1} of {parts}; the clips play back to back and tell the passage in order.";
+            if (part > 0) text += " Already shown: " + beats![part - 1];
+            text += " Show only this moment now: " + beats![part];
+            if (part < parts - 1) text += " Stop before what comes next.";
+        }
+        return text + " No dialogue, no music, no text.";
+    }
+
+    /// <summary>Splits a passage into <paramref name="count"/> consecutive parts of about equal length, at sentence ends where it can.</summary>
+    public static IReadOnlyList<string> Beats(string text, int count)
+    {
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (count <= 1 || words.Length == 0) return [string.Join(' ', words)];
+        var sentences = System.Text.RegularExpressions.Regex.Split(string.Join(' ', words), @"(?<=[.!?…][""”’']?)\s+").Where(x => x.Length > 0).ToList();
+        // Too few sentences to share out: split by words instead.
+        var units = sentences.Count >= count ? sentences : [.. words];
+        var total = units.Sum(u => u.Split(' ').Length);
+        var beats = new List<string>();
+        var current = new List<string>();
+        var done = 0;
+        for (var i = 0; i < units.Count; i++)
+        {
+            current.Add(units[i]);
+            done += units[i].Split(' ').Length;
+            var left = units.Count - i - 1;
+            var needed = count - beats.Count - 1;
+            if (needed > 0 && (done >= total * (beats.Count + 1) / (double)count || left == needed))
+            {
+                beats.Add(string.Join(' ', current));
+                current.Clear();
+            }
+        }
+        beats.Add(string.Join(' ', current));
+        return beats;
+    }
 
     public static string SheetHash(IImageClient client, MediaSheet sheet, ImageStyle style) =>
         MediaHash.Of("sheet", client.Signature, style.ToString(), sheet.Kind.ToString(), sheet.Name, sheet.Description);
@@ -170,10 +209,12 @@ public sealed class MediaWork
         MediaHash.Of(["speech", client.Signature, .. parts.SelectMany(p => new[] { p.Voice.VoiceId, MediaHash.Normalize(p.Text) })]);
 
     /// <param name="part">Part 0 keeps the original hash, so a short section's clip isn't made again.</param>
-    public static string ClipHash(IMotionClient client, string imageId, int seconds, string prompt, int part = 0, int parts = 1) => part == 0 && parts == 1
+    /// <param name="beat">What this clip shows, when the section takes several clips.</param>
+    /// <param name="startId">The clip whose last frame this one starts from, so a remade earlier clip makes the later ones stale.</param>
+    public static string ClipHash(IMotionClient client, string imageId, int seconds, string prompt, int part = 0, int parts = 1, string beat = "", string startId = "") => part == 0 && parts == 1
         ? MediaHash.Of("clip", client.Signature, imageId, seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), prompt)
         : MediaHash.Of("clip", client.Signature, imageId, seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), prompt,
-            $"{part.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{parts.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            $"{part.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{parts.ToString(System.Globalization.CultureInfo.InvariantCulture)}", MediaHash.Normalize(beat), startId);
 
     /// <summary>false for something declined with the same inputs: asking again would only be declined, and maybe charged, again.</summary>
     public static bool ShouldMake(MediaSlot? slot, string hash, bool recreate) =>

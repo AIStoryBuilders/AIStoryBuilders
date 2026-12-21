@@ -142,6 +142,20 @@ async function openClips(urls) {
     };
 }
 
+// A clip's last frame as JPEG bytes, so the next clip of a section can start where this one ends.
+export async function lastFrame(url) {
+    const clip = await openClip(url);
+    if (!clip) return null;
+    try {
+        const f = await clip.at(Number.MAX_SAFE_INTEGER);
+        if (!f.canvas) return null;
+        const canvas = new OffscreenCanvas(f.canvas.width, f.canvas.height);
+        canvas.getContext('2d').drawImage(f.canvas, 0, 0);
+        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+        return new Uint8Array(await blob.arrayBuffer());
+    } finally { await clip.close(); }
+}
+
 // Steps through a clip's frames in order. After the last one it keeps showing it.
 async function openClip(url) {
     const input = new MB.Input({ source: new MB.BlobSource(await get(url)), formats: MB.ALL_FORMATS });

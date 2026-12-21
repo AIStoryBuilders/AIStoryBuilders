@@ -22,6 +22,9 @@ public interface IMediaRenderer
 
     /// <returns>The length of the finished file in seconds.</returns>
     Task<double> RenderAsync(RenderPlan plan, IMediaWriteSink sink, IProgress<double>? progress, CancellationToken ct);
+
+    /// <summary>A clip's last frame as a JPEG, so the next clip of a long section can start from it. null when it can't be decoded.</summary>
+    Task<MediaBytes?> LastFrameAsync(string clipUrl, CancellationToken ct);
 }
 
 /// <summary>One section on its way into a file.</summary>

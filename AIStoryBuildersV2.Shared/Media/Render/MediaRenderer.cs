@@ -39,6 +39,13 @@ public sealed class MediaRenderer(IJSRuntime js) : IMediaRenderer, IAsyncDisposa
         }
     }
 
+    public async Task<MediaBytes?> LastFrameAsync(string clipUrl, CancellationToken ct)
+    {
+        var module = await ModuleAsync();
+        var bytes = await module.InvokeAsync<byte[]?>("lastFrame", ct, clipUrl);
+        return bytes is { Length: > 0 } ? new("image/jpeg", bytes) : null;
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_module is not { IsCompletedSuccessfully: true }) return;
