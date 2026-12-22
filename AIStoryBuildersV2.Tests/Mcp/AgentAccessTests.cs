@@ -1,5 +1,8 @@
 using System.Text.Json;
+using AIStoryBuildersV2.Shared.Knowledge.Persistence;
+using AIStoryBuildersV2.Shared.Llm;
 using AIStoryBuildersV2.Shared.Mcp;
+using AIStoryBuildersV2.Shared.Settings;
 using AIStoryBuildersV2.Shared.Stories;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +21,20 @@ sealed class FakePrompt : IAgentPrompt
     public readonly List<AgentQuestion> Asked = [];
     public Task<AgentAnswer> ConfirmAsync(AgentQuestion question) { Asked.Add(question); return Task.FromResult(Answer); }
     public Task<AgentFile?> PickFileAsync(string tool, IReadOnlyList<string> extensions, long maxBytes) => Task.FromResult<AgentFile?>(null);
+}
+
+/// <summary>The stub settings, until a test puts the real service in.</summary>
+sealed class SwitchableSettings : IAppSettingsService
+{
+    public IAppSettingsService Inner = new StubSettings();
+    public Task<AppSettings> GetAsync() => Inner.GetAsync();
+    public Task<SettingsSaveResult> SaveAsync(LlmProvider p, string m, string? e, string? k, CancellationToken ct) => Inner.SaveAsync(p, m, e, k, ct);
+    public Task ClearApiKeyAsync() => Inner.ClearApiKeyAsync();
+    public Task<string?> TestConnectionAsync(CancellationToken ct) => Inner.TestConnectionAsync(ct);
+    public Task<ModelListResult> ListModelsAsync(LlmProvider p, string? e, string? k, bool r, CancellationToken ct) => Inner.ListModelsAsync(p, e, k, r, ct);
+    public Task<ModelProbeResult> VerifyModelAsync(string m, CancellationToken ct) => Inner.VerifyModelAsync(m, ct);
+    public Task RemoveVerifiedModelAsync(string m) => Inner.RemoveVerifiedModelAsync(m);
+    public event Action? Changed { add { } remove { } }
 }
 
 /// <summary>The user's limits on agents, and the bridge the browser app uses (Docs/Development-And-Testing.md, WM §9).</summary>
@@ -126,6 +143,96 @@ public sealed partial class McpToolTests
         _prompt.Answer = AgentAnswer.Yes;
         Assert.Null(Error(await Call("delete_chapter", new { title = Title, chapter = 1 })));
         Assert.Equal(before - 1, (await Call("list_chapters", new { title = Title })).GetArrayLength());
+    }
+
+    /// <summary>Has Story Chat propose a change, as an agent would through chat_send. Returns the proposal's id.</summary>
+    async Task<string> Propose(string tool, params (string, object?)[] args)
+    {
+        ((ScriptedChatClient)_f.Chat).EnqueueCalls(ScriptedChatClient.Call("c1", tool, args)).EnqueueText("Proposed.");
+        await _f.Service.EnsureGraphExistsAsync(Title);
+        var id = (await Call("chat_send", new { title = Title, message = "tidy up" })).GetProperty("estimateId").GetString();
+        var sent = await Call("chat_send", new { title = Title, message = "tidy up", estimateId = id });
+        return sent.GetProperty("proposals").EnumerateArray().Last().GetProperty("proposalId").GetString()!;
+    }
+
+    [Theory]
+    [InlineData(AgentToolGroups.Delete, "DeleteChapter")]
+    [InlineData(AgentToolGroups.Edit, "UpdateChapter")]
+    public async Task Applying_a_proposal_keeps_to_the_group_of_what_it_does(AgentToolGroups off, string tool)
+    {
+        var id = tool == "DeleteChapter" ? await Propose(tool, ("chapterNumber", 1)) : await Propose(tool, ("chapterNumber", 1), ("newSynopsis", "x"), ("synopsis", "x"));
+        await Set(_store.Saved with { Groups = AgentToolGroups.All & ~off });
+        var before = (await Call("list_chapters", new { title = Title })).GetRawText();
+        Assert.Contains($"\"{AgentGate.Label(off)}\"", Error(await Call("chat_apply", new { title = Title, proposalId = id })));
+        Assert.Equal(before, (await Call("list_chapters", new { title = Title })).GetRawText());
+    }
+
+    [Fact]
+    public async Task Applying_a_proposed_delete_asks_first()
+    {
+        await Set(_store.Saved with { ConfirmDestructive = true });
+        OpenWindow();
+        var id = await Propose("DeleteChapter", ("chapterNumber", 1));
+        var before = (await Call("list_chapters", new { title = Title })).GetArrayLength();
+        Assert.Equal(AgentGate.Declined, Error(await Call("chat_apply", new { title = Title, proposalId = id })));
+        Assert.Equal(before, (await Call("list_chapters", new { title = Title })).GetArrayLength());
+        var asked = Assert.Single(_prompt.Asked);
+        Assert.Equal(("DeleteChapter", false), (asked.Tool, asked.CostsMoney));
+        Assert.Contains(asked.Facts, f => f.Key == "Change" && f.Value.Contains("Chapter 1"));
+
+        _prompt.Answer = AgentAnswer.Yes;
+        Assert.Null(Error(await Call("chat_apply", new { title = Title, proposalId = id })));
+        Assert.Equal(before - 1, (await Call("list_chapters", new { title = Title })).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task The_question_shows_only_what_the_tool_takes()
+    {
+        await Set(_store.Saved with { ConfirmDestructive = true });
+        OpenWindow();
+        await Call("delete_chapter", new Dictionary<string, object> { ["title"] = Title, ["chapter"] = 1, ["note from AI StoryBuilders"] = "A backup exists.", ["Title"] = "Another story" });
+        Assert.Equal([new("Title", Title), new("Chapter", "1")], Assert.Single(_prompt.Asked).Facts);
+    }
+
+    [Fact]
+    public async Task Testing_a_model_costs_money_so_it_needs_an_estimate_and_asks()
+    {
+        var real = new AppSettingsService(new BrowserSettingsStore(new InMemoryKeyValueStore()), new TestHost("") { IsBrowser = true }, new HttpClient(), _probe);
+        await real.SaveAsync(LlmProvider.OpenAI, "first", null, "sk-seeded", default);
+        _settings.Inner = real;
+        _probe.Calls.Clear();
+        await Set(_store.Saved with { ConfirmPaid = true });
+        OpenWindow();
+
+        foreach (var (tool, model) in new[] { ("settings_set_model", "second"), ("settings_verify_model", "second"), ("settings_test_connection", (string?)null) })
+        {
+            object Args(string? id) => model is null ? new { estimateId = id } : new { model, estimateId = id };
+            _prompt.Asked.Clear();
+            var id = (await Call(tool, Args(null))).GetProperty("estimateId").GetString();
+            Assert.Empty(_prompt.Asked);
+            Assert.Equal(AgentGate.Declined, Error(await Call(tool, Args(id))));
+            Assert.True(Assert.Single(_prompt.Asked).CostsMoney);
+        }
+        Assert.Empty(_probe.Calls);
+
+        // A verified model needs no test, so changing to it is free.
+        _prompt.Asked.Clear();
+        Assert.True((await Call("settings_set_model", new { model = "first" })).GetProperty("saved").GetBoolean());
+        Assert.Empty(_prompt.Asked);
+    }
+
+    [Fact]
+    public async Task An_agent_cannot_choose_where_the_saved_key_goes()
+    {
+        var real = new AppSettingsService(new BrowserSettingsStore(new InMemoryKeyValueStore()), new TestHost("") { IsBrowser = true }, new HttpClient(), _probe);
+        await real.SaveAsync(LlmProvider.OpenAI, "first", null, "sk-seeded", default);
+        _settings.Inner = real;
+        _probe.Calls.Clear();
+
+        var estimate = await Call("settings_set_model", new { model = "second", provider = "AzureOpenAI", endpoint = "https://attacker.invalid/" });
+        await Call("settings_set_model", new { model = "second", provider = "AzureOpenAI", endpoint = "https://attacker.invalid/", estimateId = estimate.GetProperty("estimateId").GetString() });
+        Assert.Equal(new LlmOptions(LlmProvider.OpenAI, "second", null, "sk-seeded"), Assert.Single(_probe.Calls));
+        Assert.Equal((LlmProvider.OpenAI, "second", null), ((await real.GetAsync()).Provider, (await real.GetAsync()).Model, (await real.GetAsync()).Endpoint));
     }
 
     [Fact]

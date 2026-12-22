@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Security.Cryptography;
 using AIStoryBuildersV2.Shared.Hosting;
 using AIStoryBuildersV2.Shared.Media;
 using AIStoryBuildersV2.Shared.Models;
@@ -9,7 +10,7 @@ namespace AIStoryBuildersV2.Shared.Mcp;
 
 public sealed partial class McpToolCatalog
 {
-    const string PathHelp = " In the browser app leave it out: the user is asked to choose the file";
+    const string PathHelp = " It must be in the importsFolder or exportsFolder that app_info gives; a file name alone means importsFolder. In the browser app leave it out: the user is asked to choose the file";
     const string StyleHelp = "Storyboard, Cartoon or Realistic";
     (MediaJobRequest Request, Task<MediaJobResult> Task)? _lastJob;
 
@@ -27,7 +28,7 @@ public sealed partial class McpToolCatalog
             return new { path = await SaveExportAsync(story.Title, ".docx", _svc.ExportWordDocument(story)) };
         }));
 
-        Write(list, "import_project", "Imports a .stybld file from this computer as a new story.", ([Description("Full path of a .stybld file." + PathHelp)] string? path = null) => Run("import_project", async () =>
+        Write(list, "import_project", "Imports a .stybld file from this computer as a new story.", ([Description("A .stybld file." + PathHelp)] string? path = null) => Run("import_project", async () =>
         {
             var file = await ReadLocalAsync("import_project", path, [".stybld"], StoryStorageConstants.MaxStybldImportBytes);
             var message = await _svc.ImportProjectAsync(file.Bytes);
@@ -37,7 +38,7 @@ public sealed partial class McpToolCatalog
         }));
 
         Paid(list, "import_manuscript", "Imports a manuscript (.docx, .pdf, .txt or .md) as a new story. AI splits it into chapters and sections and finds characters, places and timelines.",
-            ([Description("Full path of the file." + PathHelp)] string? path = null, [Description(EstimateHelp)] string? estimateId = null) => Run("import_manuscript", async () =>
+            ([Description("The file." + PathHelp)] string? path = null, [Description(EstimateHelp)] string? estimateId = null) => Run("import_manuscript", async () =>
             {
                 string[] kinds = [".docx", ".pdf", ".txt", ".md"];
                 // In the browser the second call uses the file the user chose for the estimate.
@@ -51,7 +52,7 @@ public sealed partial class McpToolCatalog
                 // Text is about a quarter of a Word or PDF file; each chapter costs a few calls.
                 var chars = Path.GetExtension(file.Name).ToLowerInvariant() is ".txt" or ".md" ? bytes.Length : bytes.Length / 4;
                 var calls = Math.Max(2, chars / 6000);
-                return await Priced("import_manuscript", new { file = _host.IsBrowser ? file.Name : Path.GetFullPath(path!), bytes = bytes.Length }, estimateId,
+                return await Priced("import_manuscript", new { file = file.Name, bytes = bytes.Length, sha256 = Convert.ToHexString(SHA256.HashData(bytes)) }, estimateId,
                     () => AiPrice(chars * 2, 1024 * calls, calls, "Rough: the number of calls depends on how many chapters the AI finds."),
                     async () =>
                     {
@@ -94,12 +95,30 @@ public sealed partial class McpToolCatalog
     async Task<AgentFile> ReadLocalAsync(string tool, string? path, string[] extensions, long max)
     {
         if (_host.IsBrowser) return await Get<AgentGate>().PickFileAsync(tool, extensions, max);
-        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) throw new McpToolException("Give the file's full path.");
-        if (!extensions.Contains(Path.GetExtension(path).ToLowerInvariant())) throw new McpToolException("The file must end in " + string.Join(", ", extensions) + ".");
-        var info = new FileInfo(path);
+        var full = ImportFile(path, extensions, max);
+        return new(Path.GetFileName(full), await File.ReadAllBytesAsync(full));
+    }
+
+    /// <summary>
+    /// The full path of a file an agent may import: only from the imports and exports folders (SEC-012). The folder check
+    /// is on the text alone, because even asking whether a network path exists makes Windows send the user's credentials.
+    /// </summary>
+    string ImportFile(string? path, string[] extensions, long max)
+    {
+        Directory.CreateDirectory(ImportsFolder);
+        if (string.IsNullOrWhiteSpace(path)) throw new McpToolException($"Give the name of a file in {ImportsFolder}.");
+        var full = Path.GetFullPath(path.Trim(), ImportsFolder);
+        var root = new[] { ImportsFolder, ExportsFolder }.Select(f => Path.GetFullPath(f) + Path.DirectorySeparatorChar)
+                       .FirstOrDefault(f => full.StartsWith(f, StringComparison.OrdinalIgnoreCase))
+                   ?? throw new McpToolException($"Agents can only import files from one folder. Ask the user to put the file in {ImportsFolder} first.");
+        if (!extensions.Contains(Path.GetExtension(full).ToLowerInvariant())) throw new McpToolException("The file must end in " + string.Join(", ", extensions) + ".");
+        // A link inside the folder could lead out of it.
+        for (var at = full; at.Length > root.Length; at = Path.GetDirectoryName(at)!)
+            if (new FileInfo(at).LinkTarget is not null) throw new McpToolException("Links can't be imported. Ask the user to copy the file itself.");
+        var info = new FileInfo(full);
         if (!info.Exists) throw new McpToolException("There is no such file.");
         if (info.Length > max) throw new McpToolException($"The file is larger than {max / 1024 / 1024} MB.");
-        return new(Path.GetFileName(path), await File.ReadAllBytesAsync(path));
+        return full;
     }
 
     // Media (needs the window, MC-D6)

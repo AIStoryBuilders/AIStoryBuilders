@@ -32,7 +32,7 @@ public sealed partial class McpToolCatalog
             }));
 
         Write(list, "set_fingerprint", "Uploads a writing style fingerprint (.json) from this computer. AI writing then follows it.",
-            ([Description(TitleHelp)] string title, [Description("Full path of a .json fingerprint file." + PathHelp)] string? path = null) =>
+            ([Description(TitleHelp)] string title, [Description("A .json fingerprint file." + PathHelp)] string? path = null) =>
             Edit("set_fingerprint", title, StoryChangeKind.Story, async story =>
             {
                 var file = await ReadLocalAsync("set_fingerprint", path, [".json"], LexicalFingerprintDefaults.MaxFileBytes);
@@ -140,6 +140,11 @@ public sealed partial class McpToolCatalog
             KbFolder("kb_move_folder", title, KbFolderEditKind.Move, path, destination));
     }
 
+    static Task<(object, IReadOnlyDictionary<string, long>)> ProbePrice(string model) => Task.FromResult(TestPrice(model, 3, "One more call if the provider refuses a required tool call."));
+
+    static (object, IReadOnlyDictionary<string, long>) TestPrice(string model, int calls, string? note) =>
+        (new AiEstimate(model, 500 * calls, ProbeConstants.MaxOutputTokens * calls, calls, note), new Dictionary<string, long> { ["calls"] = calls });
+
     void SettingsTools(List<McpTool> list)
     {
         Read(list, "settings_list_models", "The models the AI provider offers, and which are verified.", ([Description("Ask the provider again instead of using the saved list")] bool refresh = false) =>
@@ -151,27 +156,33 @@ public sealed partial class McpToolCatalog
                 return new { provider = s.Provider.ToString(), current = s.Model, models = r.Models, status = r.Status.ToString(), message = r.Message, verified = s.VerifiedModels.Select(v => v.Model) };
             }));
 
-        Write(list, "settings_set_model", "Changes the AI provider, model or endpoint, using the key already saved. A model not yet verified gets one short test call first. Keys can only be entered in the app.",
-            ([Description("The model's name")] string model, [Description("Leave out to keep the provider")] string? provider = null, [Description("For providers that need one; leave out to keep it")] string? endpoint = null) =>
+        Paid(list, "settings_set_model", "Changes the AI model. The provider, endpoint and key can only be changed in the app. A model already verified is free and set at once; another one gets a few short test calls first.",
+            ([Description("The model's name")] string model, [Description(EstimateHelp)] string? estimateId = null) =>
             Run("settings_set_model", async () =>
             {
                 var settings = Get<IAppSettingsService>();
                 var s = await settings.GetAsync();
-                var p = string.IsNullOrWhiteSpace(provider) ? s.Provider
-                    : Enum.TryParse<LlmProvider>(provider.Trim(), true, out var parsed) ? parsed : throw new McpToolException("provider is one of: " + string.Join(", ", Enum.GetNames<LlmProvider>()) + ".");
-                var r = await settings.SaveAsync(p, model, endpoint ?? s.Endpoint, null, CancellationToken.None);
-                return r.Saved ? new { saved = true, provider = p.ToString(), model = model.Trim() } : throw new McpToolException(r.Error ?? r.Probe?.Message ?? "The model didn't pass its test.");
+                var name = Clean(model);
+                return s.VerifiedModels.Any(v => v.Model == name) ? await SaveAsync() : await Priced("settings_set_model", new { model = name }, estimateId, () => ProbePrice(name), SaveAsync);
+
+                async Task<object?> SaveAsync()
+                {
+                    // An agent never chooses where the saved key goes (SEC-028).
+                    var r = await settings.SaveAsync(s.Provider, name, s.Endpoint, null, CancellationToken.None);
+                    return r.Saved ? new { saved = true, provider = s.Provider.ToString(), model = name } : throw new McpToolException(r.Error ?? r.Probe?.Message ?? "The model didn't pass its test.");
+                }
             }));
 
-        Write(list, "settings_test_connection", "Sends one short message to the AI provider to check the key and model.", () => Run("settings_test_connection", async () =>
-            await Get<IAppSettingsService>().TestConnectionAsync(CancellationToken.None) is { } error ? throw new McpToolException(error) : new { works = true }));
+        Paid(list, "settings_test_connection", "Sends one short message to the AI provider to check the key and model.", ([Description(EstimateHelp)] string? estimateId = null) => Run("settings_test_connection", async () =>
+            await Priced("settings_test_connection", new { }, estimateId, async () => TestPrice((await Get<IAppSettingsService>().GetAsync()).Model, 1, null), async () =>
+                await Get<IAppSettingsService>().TestConnectionAsync(CancellationToken.None) is { } error ? throw new McpToolException(error) : new { works = true })));
 
-        Write(list, "settings_verify_model", "Tests a model with a few short calls, as Verified models in Settings does, and adds it to the verified list if it passes.", (string model) =>
-            Run("settings_verify_model", async () =>
+        Paid(list, "settings_verify_model", "Tests a model with a few short calls, as Verified models in Settings does, and adds it to the verified list if it passes.", (string model, [Description(EstimateHelp)] string? estimateId = null) =>
+            Run("settings_verify_model", async () => await Priced("settings_verify_model", new { model = Clean(model) }, estimateId, () => ProbePrice(Clean(model)), async () =>
             {
-                var r = await Get<IAppSettingsService>().VerifyModelAsync(model, CancellationToken.None);
+                var r = await Get<IAppSettingsService>().VerifyModelAsync(Clean(model), CancellationToken.None);
                 return new { passed = r.Passed, failedAt = r.FailedAt?.ToString(), message = r.Message, seconds = Math.Round(r.Elapsed.TotalSeconds, 1) };
-            }));
+            })));
 
         Write(list, "settings_remove_verified_model", "Takes a model off the verified list.", (string model) => Run("settings_remove_verified_model", async () =>
         {
@@ -463,15 +474,13 @@ public sealed partial class McpToolCatalog
             }));
 
         Write(list, "media_import_package", "Imports a " + MediaConstants.PackageExtension + " file from this computer: a story with its media.",
-            ([Description("Full path of a " + MediaConstants.PackageExtension + " file." + PathHelp)] string? path = null) => Run("media_import_package", async () =>
+            ([Description("A " + MediaConstants.PackageExtension + " file." + PathHelp)] string? path = null) => Run("media_import_package", async () =>
             {
                 var picked = _host.IsBrowser ? await Get<AgentGate>().PickFileAsync("media_import_package", [MediaConstants.PackageExtension], MediaPackageService.Limits(isBrowser: true).MaxTotalBytes) : null;
-                if (picked is null && (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))) throw new McpToolException("Give the file's full path.");
-                if (picked is null && !string.Equals(Path.GetExtension(path), MediaConstants.PackageExtension, StringComparison.OrdinalIgnoreCase)) throw new McpToolException("The file must end in " + MediaConstants.PackageExtension + ".");
-                if (picked is null && !File.Exists(path)) throw new McpToolException("There is no such file.");
+                var full = picked is null ? ImportFile(path, [MediaConstants.PackageExtension], MediaPackageService.Limits(isBrowser: false).MaxTotalBytes) : null;
                 var r = await Ui(async sp =>
                 {
-                    await using Stream file = picked is null ? File.OpenRead(path!) : new MemoryStream(picked.Bytes);
+                    await using Stream file = picked is null ? File.OpenRead(full!) : new MemoryStream(picked.Bytes);
                     return await sp.GetRequiredService<MediaPackageService>().ImportAsync(file);
                 });
                 if (!r.Imported) throw new McpToolException(r.Message);

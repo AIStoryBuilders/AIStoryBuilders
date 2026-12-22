@@ -18,7 +18,7 @@
 
     <!-- Content / parsing (manuscript import, world facts, markdown knowledgebase) -->
     <PackageReference Include="Markdig" Version="1.5.1" />
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
 
     <!-- AI (multi-provider: OpenAI / Azure OpenAI / others via Microsoft.Extensions.AI) -->
     <PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />

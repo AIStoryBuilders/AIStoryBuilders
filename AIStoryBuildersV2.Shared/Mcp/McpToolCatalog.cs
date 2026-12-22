@@ -44,6 +44,9 @@ public sealed partial class McpToolCatalog
     /// <summary>Where exported files go: a fixed folder beside the stories root (§6.7).</summary>
     public string ExportsFolder => Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(_host.RootPath)) ?? _host.RootPath, "AIStoryBuildersExports");
 
+    /// <summary>Where the user puts files for agents to import (SEC-012).</summary>
+    public string ImportsFolder => Path.Combine(Path.GetDirectoryName(ExportsFolder)!, "AIStoryBuildersImports");
+
     IReadOnlyList<McpTool> Build()
     {
         var list = new List<McpTool>();

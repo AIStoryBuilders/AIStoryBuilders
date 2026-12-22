@@ -34,7 +34,7 @@
                         <RadzenButton Text="Replace" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Click="@(() => { prefilledKey = null; newKey = ""; ScheduleModelLoad(); })" />
                     </div>
                 }
-                else if (current.ApiKeyConfigured && !replacing && provider == current.Provider)
+                else if (SavedKeyFits && !replacing)
                 {
                     <div class="row">
                         <span class="bdg b-su"><span class="mi" aria-hidden="true">check</span>Configured</span>
@@ -45,7 +45,7 @@
                 else
                 {
                     <div class="row">
-                        @if (!current.ApiKeyConfigured || provider != current.Provider) { <span class="bdg b-ne"><span class="mi" aria-hidden="true">key_off</span>Not set</span> }
+                        @if (!SavedKeyFits) { <span class="bdg b-ne"><span class="mi" aria-hidden="true">key_off</span>Not set</span> }
                         <RadzenPassword id="asb-key" Value="@newKey" @oninput="@(e => { newKey = e.Value?.ToString() ?? ""; ScheduleModelLoad(); })" Style="flex:1" AutoComplete="false" Placeholder="Paste the key" />
                         @if (replacing) { <RadzenButton Text="Cancel" Size="ButtonSize.Small" Variant="Variant.Text" Click="@(() => { replacing = false; newKey = ""; ScheduleModelLoad(); })" /> }
                     </div>
@@ -236,7 +236,9 @@
 
     bool Dirty => current is not null && (provider != current.Provider || model != current.Model || (endpoint ?? "") != (current.Endpoint ?? "") || newKey.Length > 0);
 
-    bool KeyAvailable => newKey.Length > 0 || (current?.ApiKeyConfigured == true && provider == current.Provider);
+    bool SavedKeyFits => current is { ApiKeyConfigured: true } && LlmDefaults.SavedKeyFits(current.Provider, current.Endpoint, provider, endpoint);
+
+    bool KeyAvailable => newKey.Length > 0 || SavedKeyFits;
 
     string ModelLabel => provider switch
     {
@@ -292,7 +294,10 @@
             // Only OpenAI keys have a fixed prefix to check; DataExchange keys start with dx_, the others vary.
             if (provider == LlmProvider.OpenAI && newKey.Length > 0 && !newKey.Trim().StartsWith("sk-", StringComparison.Ordinal))
                 return "Invalid API Key - must start with: sk-";
-            return showValidation && !KeyAvailable ? "Enter an API key." : null;
+            if (KeyAvailable) return null;
+            // A changed endpoint needs its own key, so say why the saved one is gone.
+            if (current?.ApiKeyConfigured == true && provider == current.Provider && EndpointError is null) return AppSettingsService.KeyForEndpointReason;
+            return showValidation ? "Enter an API key." : null;
         }
     }
 

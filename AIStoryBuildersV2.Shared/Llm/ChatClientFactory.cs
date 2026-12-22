@@ -65,6 +65,15 @@ public static class LlmDefaults
         _ => null,
     };
 
+    /// <summary>
+    /// Whether a key saved for one provider and endpoint may be sent to another: only to the same provider at the same
+    /// scheme, host and port (SEC-013, SEC-028).
+    /// </summary>
+    public static bool SavedKeyFits(LlmProvider savedFor, string? savedEndpoint, LlmProvider provider, string? endpoint) =>
+        provider == savedFor && (!RequiresEndpoint(provider) || (Origin(endpoint) is { } origin && origin == Origin(savedEndpoint)));
+
+    static string? Origin(string? endpoint) => Uri.TryCreate(endpoint?.Trim(), UriKind.Absolute, out var u) ? u.GetLeftPart(UriPartial.Authority) : null;
+
     /// <summary>In the Settings dropdown's order (UI-Behavior-Spec §6.1).</summary>
     public static IEnumerable<LlmProvider> Available()
     {

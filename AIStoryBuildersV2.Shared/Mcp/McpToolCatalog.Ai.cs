@@ -145,9 +145,17 @@ public sealed partial class McpToolCatalog
             Run("chat_proposals", async () => Proposals((await FindAsync(title)).Title)));
 
         Write(list, "chat_apply", "Applies one change that MCP Story Chat proposed.", ([Description(TitleHelp)] string title, [Description("The id from chat_send or chat_proposals")] string proposalId) =>
-            Edit("chat_apply", title, StoryChangeKind.Story, async story =>
+            Run("chat_apply", async () =>
             {
-                var result = await Chat.ApplyPendingAsync(story.Title, proposalId) ?? throw new McpToolException("There is no such proposal. Call chat_proposals.");
+                const string none = "There is no such proposal. Call chat_proposals.";
+                var story = await FindAsync(title);
+                var proposal = Chat.PendingChanges(story.Title).FirstOrDefault(p => p.Id == proposalId) ?? throw new McpToolException(none);
+                // Before the lock: an unanswered question mustn't keep the story busy.
+                await Get<AgentGate>().CheckProposalAsync(proposal);
+                MutationResult result;
+                using (await _locks.TakeAsync(story.Title))
+                    result = await Chat.ApplyPendingAsync(story.Title, proposalId) ?? throw new McpToolException(none);
+                _svc.RaiseStoryChanged(story.Title, StoryChangeKind.Story);
                 return Done(result);
             }));
 

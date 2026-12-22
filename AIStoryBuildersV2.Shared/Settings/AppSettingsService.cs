@@ -60,6 +60,8 @@ public sealed class AppSettingsService(ISettingsStore store, IHostCapabilities h
         return new AppSettings(host.RootDisplay, provider, s.Model, s.Endpoint, !string.IsNullOrWhiteSpace(s.ApiKey), verified);
     }
 
+    public const string KeyForEndpointReason = "Enter the API key for this provider and endpoint. A saved key is only sent where it was saved for.";
+
     public async Task<SettingsSaveResult> SaveAsync(LlmProvider provider, string model, string? endpoint, string? newApiKey, CancellationToken ct)
     {
         model = (model ?? "").Trim();
@@ -70,8 +72,10 @@ public sealed class AppSettingsService(ISettingsStore store, IHostCapabilities h
         if (!LlmDefaults.RequiresEndpoint(provider)) endpoint = null;
 
         var current = await LoadAsync();
-        var key = string.IsNullOrWhiteSpace(newApiKey) ? current.ApiKey : newApiKey.Trim();
-        if (LlmDefaults.RequiresKey(provider) && string.IsNullOrWhiteSpace(key)) return new SettingsSaveResult(false, null, "Enter an API key.");
+        var fits = LlmDefaults.SavedKeyFits(current.ProviderValue, current.Endpoint, provider, endpoint);
+        var key = !string.IsNullOrWhiteSpace(newApiKey) ? newApiKey.Trim() : fits ? current.ApiKey : null;
+        if (LlmDefaults.RequiresKey(provider) && string.IsNullOrWhiteSpace(key))
+            return new SettingsSaveResult(false, null, fits || string.IsNullOrWhiteSpace(current.ApiKey) ? "Enter an API key." : KeyForEndpointReason);
 
         // A changed provider or host keeps only the entries that match it; a changed key keeps the list (plan §5.9).
         var verified = Matching(current.VerifiedModels, provider, endpoint);
@@ -178,7 +182,7 @@ public sealed class AppSettingsService(ISettingsStore store, IHostCapabilities h
         var key = string.IsNullOrWhiteSpace(newApiKey) ? s.ApiKey : newApiKey.Trim();
         // A saved key goes only to the host it was saved for, so a changed endpoint needs the key typed again.
         if (string.IsNullOrWhiteSpace(newApiKey) && LlmDefaults.RequiresKey(provider) && !string.IsNullOrWhiteSpace(key) &&
-            (provider != s.ProviderValue || LlmDefaults.HostFor(provider, endpoint) != LlmDefaults.HostFor(s.ProviderValue, s.Endpoint)))
+            !LlmDefaults.SavedKeyFits(s.ProviderValue, s.Endpoint, provider, endpoint))
             return ModelListResult.NotConfigured("Enter the API key for this provider to list its models.");
 
         var options = new LlmOptions(provider, "", endpoint, key);

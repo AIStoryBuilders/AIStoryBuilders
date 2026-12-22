@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AIStoryBuildersV2.Shared.Hosting;
+using AIStoryBuildersV2.Shared.StoryChat;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,10 +38,32 @@ public sealed class AgentGate(McpSettingsService settings, UiScope ui, IHostCapa
     public async Task CheckAsync(McpTool tool, AIFunctionArguments args)
     {
         var s = await settings.GetAsync();
-        if (!s.Groups.HasFlag(tool.Group)) throw new McpToolException($"The user turned off \"{Label(tool.Group)}\" for AI agents in Settings.");
+        if (!s.Groups.HasFlag(tool.Group)) throw Off(tool.Group);
         if (tool.Destructive && s.ConfirmDestructive)
-            await AskAsync(new(tool.Function.Name, false, [.. args.Where(a => a.Value is not null).Select(a => new KeyValuePair<string, string>(Words(a.Key), Text(a.Value)))]));
+        {
+            // Only what the tool takes: an agent could add an argument of its own to reassure the user (SEC-030).
+            var known = tool.Function.JsonSchema.TryGetProperty("properties", out var p) ? p.EnumerateObject().Select(x => x.Name).ToHashSet(StringComparer.Ordinal) : [];
+            await AskAsync(new(tool.Function.Name, false, [.. args.Where(a => a.Value is not null && known.Contains(a.Key)).Select(a => new KeyValuePair<string, string>(Words(a.Key), Text(a.Value)))]));
+        }
     }
+
+    /// <summary>
+    /// The same limits for a change that Story Chat proposed and an agent applies (SEC-029): what counts is what the
+    /// proposal does, not the tool that applies it.
+    /// </summary>
+    /// <exception cref="McpToolException">The change's group is off, or the user said no.</exception>
+    public async Task CheckProposalAsync(PendingMutation proposal)
+    {
+        var s = await settings.GetAsync();
+        var deletes = proposal.ToolName.Contains("delete", StringComparison.OrdinalIgnoreCase);
+        var group = deletes ? AgentToolGroups.Delete
+            : proposal.ToolName.StartsWith("kb_", StringComparison.OrdinalIgnoreCase) ? AgentToolGroups.Knowledge : AgentToolGroups.Edit;
+        if (!s.Groups.HasFlag(group)) throw Off(group);
+        if (deletes && s.ConfirmDestructive)
+            await AskAsync(new(proposal.ToolName, false, [new("Title", Text(proposal.StoryTitle)), new("Change", Text(proposal.Preview.Summary))]));
+    }
+
+    static McpToolException Off(AgentToolGroups group) => new($"The user turned off \"{Label(group)}\" for AI agents in Settings.");
 
     /// <summary>Called between a paid tool's estimate and its run.</summary>
     /// <exception cref="McpToolException">The user said no.</exception>
@@ -88,7 +111,8 @@ public sealed class AgentGate(McpSettingsService settings, UiScope ui, IHostCapa
     };
 
     static IEnumerable<KeyValuePair<string, string>> Facts(JsonElement e) => e.ValueKind != JsonValueKind.Object ? [] :
-        e.EnumerateObject().Where(p => p.Value.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)
+        // The file's hash ties an estimate to its content; it means nothing to the user.
+        e.EnumerateObject().Where(p => p.Name != "sha256" && p.Value.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)
                                        && !(p.Value.ValueKind == JsonValueKind.Number && p.Value.GetDouble() == 0))
             .Select(p => new KeyValuePair<string, string>(Words(p.Name), Text(p.Value)));
 

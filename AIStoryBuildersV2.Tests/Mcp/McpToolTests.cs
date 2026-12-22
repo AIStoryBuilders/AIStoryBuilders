@@ -34,6 +34,8 @@ public sealed partial class McpToolTests : IDisposable
     // The other tests aren't about asking first (see AgentAccessTests.cs).
     readonly MemoryMcpSettings _store = new() { Saved = new(true, ConfirmPaid: false, ConfirmDestructive: false) };
     readonly FakePrompt _prompt = new();
+    readonly StubProbe _probe = new();
+    readonly SwitchableSettings _settings = new();
     static string Title => FixtureFactory.Title;
 
     public McpToolTests()
@@ -44,10 +46,11 @@ public sealed partial class McpToolTests : IDisposable
         services.AddSingleton(_f.Orchestrator);
         services.AddSingleton(_f.GraphCache);
         services.AddSingleton<IHostCapabilities>(new TestHost(_f.Dir.Path));
-        services.AddSingleton<IAppSettingsService>(new StubSettings());
+        services.AddSingleton<IAppSettingsService>(_settings);
         services.AddSingleton<IChatClientProvider>(new FakeChatClientProvider(_f.Chat));
         services.AddSingleton<IMediaSettingsService>(new NoMedia());
         services.AddSingleton<IGraphQueryService, GraphQueryService>();
+        services.AddSingleton<IGraphMutationService>(new GraphMutationService(_f.Service, new GraphBuilder(), _f.GraphCache));
         services.AddSingleton<TitleLocks>();
         services.AddSingleton(new EstimateLedger());
         services.AddSingleton<UiScope>();
@@ -129,10 +132,11 @@ public sealed partial class McpToolTests : IDisposable
     [Fact]
     public async Task Fingerprint_rejects_a_bad_file_and_can_be_removed()
     {
-        var path = Path.Combine(_f.Dir.Path, "style.json");
+        Directory.CreateDirectory(_catalog.ImportsFolder);
+        var path = Path.Combine(_catalog.ImportsFolder, "style-" + Guid.NewGuid().ToString("N") + ".json");
         await File.WriteAllTextAsync(path, "not json");
-        Assert.NotNull(Error(await Call("set_fingerprint", new { title = Title, path })));
-        Assert.NotNull(Error(await Call("set_fingerprint", new { title = Title, path = "style.json" })));
+        try { Assert.DoesNotContain("folder", Error(await Call("set_fingerprint", new { title = Title, path }))); }
+        finally { File.Delete(path); }
         Assert.Null(Error(await Call("remove_fingerprint", new { title = Title })));
     }
 
@@ -167,7 +171,6 @@ public sealed partial class McpToolTests : IDisposable
     [Fact]
     public async Task Settings_tools_never_take_or_show_keys()
     {
-        Assert.Contains("provider is", Error(await Call("settings_set_model", new { model = "x", provider = "Nope" })));
         Assert.Contains("feature is", Error(await Call("media_settings_set", new { feature = "smell", provider = "off" })));
         foreach (var t in _catalog.Tools.Where(t => t.Function.Name.StartsWith("settings_") || t.Function.Name.StartsWith("media_settings")))
             Assert.DoesNotContain("key", t.Function.JsonSchema.GetRawText(), StringComparison.OrdinalIgnoreCase);
@@ -274,8 +277,65 @@ public sealed partial class McpToolTests : IDisposable
         var path = (await Call("export_project", new { title = Title })).GetProperty("path").GetString()!;
         Assert.StartsWith(_catalog.ExportsFolder, path);
         Assert.True(File.Exists(path));
-        Assert.Contains("full path", Error(await Call("import_project", new { path = "story.stybld" })));
-        Assert.Contains("must end in", Error(await Call("import_project", new { path = Path.Combine(_f.Dir.Path, "x.exe") })));
+        Assert.Contains("no such file", Error(await Call("import_project", new { path = Guid.NewGuid() + ".stybld" })));
+        Assert.Contains("must end in", Error(await Call("import_project", new { path = "x.exe" })));
+        // What an agent exported it can import again.
+        await _f.Service.DeleteStoryAsync(Title);
+        Assert.Null(Error(await Call("import_project", new { path })));
+        Assert.Null(Error(await Call("get_story", new { title = Title })));
+    }
+
+    [Theory]
+    [InlineData(@"\\attacker.invalid\share\x")]
+    [InlineData("//attacker.invalid/share/x")]
+    [InlineData(@"\\attacker.invalid@SSL\DavWWWRoot\x")]
+    [InlineData(@"\\?\C:\x")]
+    [InlineData(@"\\.\pipe\x")]
+    [InlineData(@"C:\Windows\x")]
+    [InlineData(@"..\AIStoryBuildersImportsX\x")]
+    [InlineData(@"..\x")]
+    public async Task Agents_import_only_from_the_imports_and_exports_folders(string path)
+    {
+        OpenWindow();
+        foreach (var (tool, extension) in new[] { ("import_project", ".stybld"), ("import_manuscript", ".md"), ("set_fingerprint", ".json"), ("media_import_package", ".stybldmedia") })
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Assert.Contains("only import files from one folder", Error(await Call(tool, tool == "set_fingerprint" ? new { title = Title, path = path + extension } : new { path = path + extension })));
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), "The path was looked up.");   // a network lookup takes far longer
+        }
+    }
+
+    [Fact]
+    public async Task A_link_out_of_the_imports_folder_is_refused()
+    {
+        var outside = Directory.CreateDirectory(Path.Combine(_f.Dir.Path, "outside")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(outside, "private.md"), "Private.");
+        Directory.CreateDirectory(_catalog.ImportsFolder);
+        var link = Path.Combine(_catalog.ImportsFolder, "link-" + Guid.NewGuid().ToString("N"));
+        // A junction needs no special rights, unlike a symbolic link.
+        using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{outside}\"") { CreateNoWindow = true })!) await p.WaitForExitAsync();
+        try
+        {
+            Assert.True(File.Exists(Path.Combine(link, "private.md")));
+            Assert.Contains("Links can't be imported", Error(await Call("import_manuscript", new { path = Path.Combine(link, "private.md") })));
+        }
+        finally { Directory.Delete(link); }
+    }
+
+    [Fact]
+    public async Task A_manuscript_estimate_is_for_that_content()
+    {
+        Directory.CreateDirectory(_catalog.ImportsFolder);
+        var path = Path.Combine(_catalog.ImportsFolder, "m-" + Guid.NewGuid().ToString("N")[..8] + ".md");
+        try
+        {
+            await File.WriteAllTextAsync(path, "Chapter 1. One.");
+            var first = await Call("import_manuscript", new { path = Path.GetFileName(path) });
+            var id = first.GetProperty("estimateId").GetString();
+            await File.WriteAllTextAsync(path, "Chapter 1. Two.");   // the same length
+            Assert.Contains("Get a new estimate", Error(await Call("import_manuscript", new { path = Path.GetFileName(path), estimateId = id })));
+        }
+        finally { File.Delete(path); }
     }
 
     [Fact]

@@ -140,4 +140,14 @@ public class EditorSanitizerTests
     {
         Assert.Equal(expected, EditorSanitizer.UnescapeWikiLinks(input));
     }
+
+    /// <summary>SEC-032: a stack overflow would end the app, so an imported page must never cause one.</summary>
+    [Fact]
+    public void Hostile_yaml_does_not_crash()
+    {
+        Assert.Equal("Safe", FrontMatter.Parse("title: Safe\n? &a [*a]\n: v\n", out var error).Title);
+        Assert.Null(error);
+        FrontMatter.Parse("title: " + new string('[', 5000), out error);
+        Assert.NotNull(error);
+    }
 }

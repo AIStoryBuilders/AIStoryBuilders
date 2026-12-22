@@ -85,9 +85,42 @@ public class SettingsTests
         Assert.Equal(2, (await service.GetAsync()).VerifiedModels.Count);
 
         // Another host: the old entries no longer match.
-        await service.SaveAsync(LlmProvider.AzureOpenAI, "dep-a", "https://b.openai.azure.com/", null, default);
+        await service.SaveAsync(LlmProvider.AzureOpenAI, "dep-a", "https://b.openai.azure.com/", "k3", default);
         Assert.Equal(["dep-a"], (await service.GetAsync()).VerifiedModels.Select(v => v.Model));
         Assert.Equal("b.openai.azure.com", (await service.GetAsync()).VerifiedModels[0].Host);
+    }
+
+    [Theory]
+    [InlineData(LlmProvider.AzureOpenAI, "https://b.openai.azure.com/")]
+    [InlineData(LlmProvider.AzureOpenAI, "http://a.openai.azure.com/")]
+    [InlineData(LlmProvider.AzureOpenAI, "https://a.openai.azure.com:8443/")]
+    [InlineData(LlmProvider.DataExchange, "https://a.openai.azure.com/")]
+    [InlineData(LlmProvider.OpenAI, null)]
+    public async Task A_saved_key_is_never_sent_to_another_provider_or_endpoint(LlmProvider provider, string? endpoint)
+    {
+        var service = Service();
+        await service.SaveAsync(LlmProvider.AzureOpenAI, "dep", "https://a.openai.azure.com/", "k1", default);
+        var stored = _kv.Items["asb2:settings"];
+        _probe.Calls.Clear();
+
+        var result = await service.SaveAsync(provider, "dep", endpoint, null, default);
+        Assert.Equal((false, AppSettingsService.KeyForEndpointReason), (result.Saved, result.Error));
+        Assert.Empty(_probe.Calls);
+        Assert.Equal(stored, _kv.Items["asb2:settings"]);
+
+        // The same place written differently still uses it.
+        Assert.True((await service.SaveAsync(LlmProvider.AzureOpenAI, "dep-2", "https://A.openai.azure.com", null, default)).Saved);
+        Assert.Equal("k1", Assert.Single(_probe.Calls).ApiKey);
+    }
+
+    [Fact]
+    public async Task A_provider_without_keys_does_not_keep_the_old_one()
+    {
+        var service = Service();
+        await service.SaveAsync(LlmProvider.OpenAI, "gpt", null, "sk-1", default);
+        await service.SaveAsync(LlmProvider.Ollama, "llama", "http://localhost:11434/", null, default);
+        Assert.Null(_probe.Calls[^1].ApiKey);
+        Assert.False((await service.GetAsync()).ApiKeyConfigured);
     }
 
     [Fact]
