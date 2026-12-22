@@ -46,14 +46,13 @@ The task lists (§12), acceptance criteria (§13) and file-by-file change lists 
 | `Shared/KnowledgeAssist/**` | New | [V2 §6.4](Contracts.md#v2-64-knowledge-base-sharedknowledge-sharedknowledgeassist) |
 | `Shared/Layout/MainLayout.razor` | Modified | Logo, the Get a Developmental Edit Report pill (Q24), `RadzenMenu` (Home, Logs, Settings, Help), footer with the version |
 | `Shared/Pages/Home.razor` | Deleted | Replaced by `Library.razor` |
-| `Shared/Pages/Library.razor`, `Logs.razor`, `Settings.razor`, `Help.razor`, `StoryWorkspace.razor`, `ConnectDataExchange.razor` | New | [V2 §5.6](Architecture.md#v2-56-ui-composition), Q18, D34 (`Utility.razor` was removed, D23) |
+| `Shared/Pages/Library.razor`, `Logs.razor`, `Settings.razor`, `Help.razor`, `StoryWorkspace.razor`, `ConnectDataExchange.razor` | New | [V2 §5.6](Architecture.md#v2-56-ui-composition), Q18, D34 |
 | `Shared/Components/Library/*` | New | `StoryCard`, `NewStoryDialog`, `ImportStoryButton`, `ImportManuscriptDialog` |
 | `Shared/Components/Workspace/*` | New | `DetailsTab`, `TimelinesTab`, `LocationsTab`, `CharactersTab`, `TimelineDialog`, `LocationDialog`, `CharacterDialog`, `SaveStateIndicator` |
 | `Shared/Components/Manuscript/*` | New | `ManuscriptEditor`, `ChapterOutline`, `ParagraphEditorDialog`, `ParagraphPromptView`, `CharacterSelector`, `LocationSelector`, `TimelineSelector`, `CharacterAttributesDialog` |
 | `Shared/Components/Chat/StoryChatTab.razor`, `ChatMessageRenderer.razor` | New | [V2 §5.6](Architecture.md#v2-56-ui-composition). The renderer comes from V1 with KGB's `SafeMarkdown.ForChat` (no images, inert external links). |
 | `Shared/Components/Knowledge/*` | New | `KnowledgeBaseTab`, plus KGB `ExplorerPane`, `EditorPane`, `LinksPanel`, `Common/*` dialogs, and `KnowledgeGraphView` (refactored from `GraphPage`) |
 | `Shared/Components/Settings/LlmSettingsForm.razor`, `VerifiedModelsPanel.razor`, `StorageUsagePanel.razor` | New | KGB form plus [V2 §5.9](Architecture.md#v2-59-model-capability-probe-feature-10) |
-| `Shared/Components/Utility/*` | Removed (D23) | — |
 | `Shared/wwwroot/app.css` | Modified | Component styles from the artboards |
 | `Shared/wwwroot/asb.js` | New | From `kgb.js` ([V2 §5.7](Architecture.md#v2-57-knowledge-base-per-story)) plus `saveAsFile`, `visibilitychange` and the `storage` listener |
 | `AIStoryBuildersV2.AppHost/*.csproj` | Modified | net11.0 (R2) |
@@ -81,8 +80,8 @@ Every *done when* below can be checked with what earlier tasks have built. UI ch
 
 - [x] **T0: Retarget to .NET 11.** Update `global.json`, every TFM (with `IncludeMobileTargets`) and the package versions ([V2 §6.6](Contracts.md#v2-66-apphost-and-build-configuration)). Update the workloads ([V2 §6.6](Contracts.md#v2-66-apphost-and-build-configuration), R5). Update `copilot-instructions.md`, the README and layout text that say ".NET 10".
   - *Done when:* the three commands above pass, `aspire run` lists `aistorybuildersv2-windows` and `web`, `web` starts and the Windows app starts from the dashboard (or R2 is applied and noted), and the workload versions are recorded in the PR.
-- [x] **T1: Host contracts and shells.** [V2 §6.1](Contracts.md#v2-61-host-contracts-sharedhostinghostcontractscs) and [V2 §6.2](Contracts.md#v2-62-stories-sharedstories) contracts. Host implementations of `IHostCapabilities` and `IFileExportService`. `DiskStoryPersistence` and a no-op `ZipStoryPersistence` stub. `asb.js` with `saveAsFile`. MainLayout with the menu, and empty `/`, `/logs`, `/utility`, `/settings` and `/story/{title}` pages.
-  - *Done when:* both apps show the menu and navigate between the pages, and a temporary button on `/utility` exports a text file in each app.
+- [x] **T1: Host contracts and shells.** [V2 §6.1](Contracts.md#v2-61-host-contracts-sharedhostinghostcontractscs) and [V2 §6.2](Contracts.md#v2-62-stories-sharedstories) contracts. Host implementations of `IHostCapabilities` and `IFileExportService`. `DiskStoryPersistence` and a no-op `ZipStoryPersistence` stub. `asb.js` with `saveAsFile`. MainLayout with the menu, and empty `/`, `/logs`, `/settings` and `/story/{title}` pages.
+  - *Done when:* both apps show the menu and navigate between the pages, and a temporary button exports a text file in each app.
 - [x] **T2a: Models, read paths and stores.** Port `Models/`, `Parsers`, the read methods (`GetStorysAsync`, `GetTimelines`, `GetLocations`, `GetCharacters`, `GetChapters`, `GetParagraphs`), `LogService` (sync `WriteToLog`, buffered, D25) and `DatabaseService`. Add `CsvStoryLibraryStore`, `FileAppDataStore`, `LocalStorageStoryLibraryStore`, `LocalStorageAppDataStore`, `StoryTitle`, and the `before/` fixture. Port `GraphBuilder` now. Port `OrchestratorMethods` as a compile-only skeleton whose AI methods throw `NotImplementedException` until T7b, and add `StoryGraphCache` as an empty class that T8 fills in, so the [V2 §6.2](Contracts.md#v2-62-stories-sharedstories) constructor compiles.
   - *Done when:* the fixture read tests, the store tests and the `StoryTitle` tests pass.
 - [ ] **T2b: Golden fixtures.** Make the V1 `after-<operation>/` fixtures ([V2 §10](Development-And-Testing.md#v2-10-test-plan-core-app)), add `FakeEmbeddingGenerator`, and add the vector-agnostic comparer.
@@ -92,7 +91,7 @@ Every *done when* below can be checked with what earlier tasks have built. UI ch
 - [ ] **T2d: Story, chapter and paragraph mutations and restructure**: `AddStory` file writes, `UpdateStoryAsync`, `DeleteStoryAsync`, chapter and paragraph CRUD, `RestructureChapters` and `RestructureParagraphs`.
   - *Done when:* the add-paragraph and delete-chapter golden tests pass, and `MarkDirtyCoverageTests` passes for these methods.
 - [x] **T3: WASM persistence.** The full `ZipStoryPersistence`, the quota mapping, `StorageEventBridge`, `LocalStorageKeyValueStore` and the usage meter on `/settings`.
-  - *Done when:* the `ZipStoryPersistence` tests pass. In the browser, a temporary dev button on `/utility` creates a fixture story, the `asb2:*` keys show in DevTools, and the story survives a reload.
+  - *Done when:* the `ZipStoryPersistence` tests pass. In the browser, a temporary dev button creates a fixture story, the `asb2:*` keys show in DevTools, and the story survives a reload.
 - [ ] **T4: Embeddings.** The `Embeddings.Onnx` library with V1's `LocalEmbeddingGenerator` and the reference-vector test. WASM `BrowserEmbeddingGenerator` with vendored onnxruntime-web, base-relative URLs, and the DEBUG self-test button.
   - *Done when:* the self-test reports cosine ≥ 0.98 for all 5 sentences, and DevTools shows no request to any CDN, including under a non-root `<base href>`.
 - [ ] **T5: LLM layer and Settings page.** Port KGB `Llm/` and `Settings/` (using the `IHostCapabilities` defined in T1 per [V2 §6.1](Contracts.md#v2-61-host-contracts-sharedhostinghostcontractscs), not KGB's copy in `SettingsContracts.cs`), the `GoogleAI` branches (D8), `MauiSettingsStore` and `BrowserSettingsStore` with `asb` keys, and `LlmSettingsForm` without the probe.
@@ -139,8 +138,8 @@ Every *done when* below can be checked with what earlier tasks have built. UI ch
     - switching tabs 20 times leaves no extra document listeners (checked in DevTools)
 - [ ] **T16: Search knowledgebase.** `KnowledgeBaseTools`, `KnowledgeContextRetriever`, the chat and paragraph checkboxes (D16), the prompt addendum and the `TrimToFit` priority.
   - *Done when:* the [V2 §10](Development-And-Testing.md#v2-10-test-plan-core-app) tests pass. With a KB page about "the Necklace", checked chat cites `[[…]]` and unchecked chat cannot see it (no `kb_` read calls in the log; since Q21 only the two delete tools are offered). A checked Generate includes a fact found only in the KB.
-- [x] **T17: Utility.** ~~Fine-tuned models, training data and the JSONL utility.~~ **Removed by the owner (D23):** the Utility page, its route, menu item, services, tests and Excel packages are gone.
-  - *Done when:* no Utility menu item, `/utility` route or fine-tuning code remains in either app.
+- [x] **T17: No fine-tuning (D23).** V1's Utility screens are not part of V2.
+  - *Done when:* neither app has a Utility menu item, a `/utility` route or fine-tuning code.
 - [ ] **T18: Final pass.** README, publish WASM, serve it statically and smoke-test it (R11). Run a coexistence test with V1 on the same machine.
   - *Done when:* every item in [V2 §13](Implementation-Tasks.md#v2-13-acceptance-criteria) passes.
 
@@ -164,7 +163,7 @@ The lexical fingerprint (D33) follows T18. Each task's scope and *done when* che
 3. The MAUI and Web projects contain no `.razor` files.
 4. **MAUI:** the Library shows the existing V1 stories in `Documents\AIStoryBuilders`. A story edited in V2 opens and works in V1, and the reverse.
 5. **WASM:** the published static files work from a plain static server. Stories are stored as `asb2:story:{Title}` and survive a reload. Hitting the quota shows an error and loses no in-session data.
-6. Every feature F1–F19 in [V2 §4.2](Architecture.md#v2-42-v1-feature-inventory-what-all-current-functionality-means) except F18 (removed, D23) works in both apps.
+6. Every feature F1–F17 and F19 in [V2 §4.2](Architecture.md#v2-42-v1-feature-inventory-what-all-current-functionality-means) works in both apps.
 7. The Library, Story Workspace tabs, Manuscript Editor and paragraph editor match the artboards in `Docs/Design`, except where UI-Behavior-Spec §19 or §14 records a change (for example, the tab order puts Chat last, Q19).
 8. Every story has its own Knowledge Base, with explorer, editor, links and graph. It is stored under `{Title}/KnowledgeBase/` and carried in `.stybld` exports.
 9. Settings accepts a model only after it passes the connect, tool-call and graph-parse probes. Every model dropdown lists only verified models.
@@ -325,7 +324,7 @@ Add these to [V2 §12](Implementation-Tasks.md#v2-12-implementation-tasks) as **
 - [x] **T21b: Settings and capabilities.** [SM §6.1](Contracts.md#sm-61-constants), [SM §6.2](Contracts.md#sm-62-settings), both stores, `SupportsMedia`, `Redact`.
   - *Done when:* `MediaSettingsTests` and `MediaCapabilityTests` pass.
 - [x] **T21c: Settings panel.** `MediaSettingsPanel` and `CheckKeyAsync` for the three providers.
-  - *Done when:* a wrong key shows an error, a right key shows as Configured, and the panel is absent in the browser. (Superseded: the panel now shows in the browser too, Q8.)
+  - *Done when:* a wrong key shows an error, a right key shows as Configured, and the panel shows in both apps (Q8).
 - [x] **T21d: Index and disk store.** [SM §6.3](File-Formats.md#sm-63-media-index-mediajson), `DiskMediaStore`, side files, `MediaIndexService` without reconciling. Docs: D35, non-goals, AGENTS.md.
   - *Done when:* `DiskMediaStoreTests`, `MediaIndexServiceTests` and `MediaIsolationTests` pass.
 - [x] **T21e: Reconciler.** [SM §5.3](Architecture.md#sm-53-matching-media-to-paragraphs), including unreadable files.
@@ -406,8 +405,7 @@ Add these to [V2 §12](Implementation-Tasks.md#v2-12-implementation-tasks) as **
 | `S/Mcp/TitleLocks.cs` | New | Per-title `SemaphoreSlim` |
 | [S/Stories/AIStoryBuildersService.cs](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.cs) | Modified | `StoryChanged` event ([MC §6.8](Contracts.md#mc-68-storychanged)) |
 | [S/Pages/StoryWorkspace.razor](../AIStoryBuildersV2.Shared/Pages/StoryWorkspace.razor), [S/Pages/Library.razor](../AIStoryBuildersV2.Shared/Pages/Library.razor) | Modified | Reload on `StoryChanged` |
-| `S/Components/Settings/McpSettingsPanel.razor` | New | Switch, port, status, copy client settings |
-| [S/Pages/Settings.razor](../AIStoryBuildersV2.Shared/Pages/Settings.razor) | Modified | Show panel when `Host.SupportsMcpServer` |
+| [S/Pages/Settings.razor](../AIStoryBuildersV2.Shared/Pages/Settings.razor) | Modified | Show the panel when `Host.SupportsMcpServer` or `SupportsWebMcp` |
 | [S/Hosting/ServiceCollectionExtensions.cs](../AIStoryBuildersV2.Shared/Hosting/ServiceCollectionExtensions.cs) | Modified | Register `McpSettingsService`, `McpToolCatalog`, `EstimateLedger`, `TitleLocks` (singletons), `UiScope` (singleton holder) |
 | [AIStoryBuildersV2/AIStoryBuildersV2.csproj](../AIStoryBuildersV2/AIStoryBuildersV2.csproj) | Modified | Windows TFM only: `FrameworkReference Microsoft.AspNetCore.App`, `PackageReference ModelContextProtocol.AspNetCore` (version pinned in M1) |
 | `AIStoryBuildersV2/Services/McpServerHost.cs` | New | Kestrel + MCP, Host/Origin middleware, start/stop, implements `IMcpServerStatus` |
@@ -437,7 +435,7 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 **MCP server**
 
 - [x] **M1 Spike: Kestrel + MCP SDK in the Windows app.** Add the references for the Windows TFM only; serve one `ping` tool on `127.0.0.1:<port>`. Pin the package version. *Done when:* an MCP client lists and calls `ping`, and the Web project's publish output has no MCP or Kestrel assembly.
-- [x] **M2 Settings.** `McpSettings`, stores, `SupportsMcpServer`, `McpSettingsPanel`, `IMcpServerStatus`. *Done when:* the panel shows only in the Windows app and toggling starts and stops the listener.
+- [x] **M2 Settings.** `McpSettings`, stores, `SupportsMcpServer`, `AgentSettingsPanel`, `IMcpServerStatus`. *Done when:* toggling the switch in the Windows app starts and stops the listener.
 - [ ] **M3 Guards.** Host, Origin and Content-Type checks; loopback-only bind; logging. *Done when:* the MCP guard tests pass, including an MSIX build.
 - [x] **M4a Catalog, locks, UiScope.** `McpToolCatalog`, `TitleLocks`, `UiScope` and registrar, `app_info`, `settings_summary`. *Done when:* both tools answer through the server and the Lock test passes.
 - [x] **M4b Read tools.** Stories, chapters, sections, entities, graph, KB reads. *Done when:* each returns the fixture story's data.
@@ -458,7 +456,7 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 | A4 | Only missing makes nothing that is current; Recreate all remakes everything in scope; a failure never removes a file that existed. |
 | A5 | A1–A4 hold in the browser app. |
 | A6 | With the setting on, the Windows app serves MCP on `127.0.0.1:<port>/mcp`; with it off, nothing listens. |
-| A7 | The browser app shows no MCP server setting (no address or port). Since WM it has its own AI agents panel. |
+| A7 | The browser app has no MCP server, and its AI agents panel shows no address or port. |
 | A8 | Every feature in [MC §6.5](Contracts.md#mc-65-mcp-tools) works through MCP; paid tools need a fresh estimate id. |
 | A9 | No MCP result or log line contains an API key. |
 | A10 | Requests with a foreign Origin or Host are refused. |
@@ -466,4 +464,66 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 
 ## WebMCP in the browser app (WM)
 
-The files, tasks and acceptance criteria are in [WebMCP-Plan.md](WebMCP-Plan.md#wm-8-file-by-file-changes) (WM 8, WM 12 and WM 13), ticked there. Two checks still need a person: Edge, and a real AI agent in a browser.
+### WM 8. File-by-file changes
+| File | New/Modified | Change |
+|---|---|---|
+| `S/Mcp/McpSettings.cs` | Modified | Tool groups, confirmations, `Unsupported`, `ToolCount`, `CheckAsync` |
+| `S/Mcp/AgentGate.cs`, `S/Mcp/AgentToolBridge.cs` | New | The user's limits; list and call tools |
+| `S/Mcp/McpToolCatalog*.cs` | Modified | A group per tool, the gate around every tool, browser downloads and file picking |
+| `S/Components/Settings/AgentSettingsPanel.razor` | New | The one Settings panel for both apps |
+| `S/Components/Agents/*` | New | Confirmation and file dialogs |
+| `S/Layout/WorkspaceLayout.razor` | Modified | Agents can reach the window while a story is open |
+| `S/Stories/Storage/ZipStoryPersistence.cs` | Modified | `OpenForAgentAsync` |
+| `S/StoryGraph/StoryGraphCache.cs`, `S/Stories/AIStoryBuildersService.ReEmbed.cs` | Modified | Graph tools never answer from an old graph |
+| `S/Hosting/*`, `S/Pages/Settings.razor`, `S/wwwroot/app.css` | Modified | Capabilities, registration, panel, styles |
+| `AIStoryBuildersV2.Web/Services/BrowserWebMcpHost.cs`, `wwwroot/js/webmcp-bridge.js` | New | Host, settings store and bridge |
+| `AIStoryBuildersV2.Web/Program.cs`, `Services/BrowserHostCapabilities.cs`, `wwwroot/appsettings.json` | Modified | Registration, capability, empty trial tokens |
+| `AIStoryBuildersV2/Services/McpServerHost.cs`, `MauiMcpSettingsStore.cs`, `MauiHostCapabilities.cs` | Modified | Groups, check, taskbar flash |
+| `AIStoryBuildersV2.Tests/Mcp/AgentAccessTests.cs`, `ZipStoryPersistenceTests.cs` | New, modified | [WM §9](Development-And-Testing.md#wm-9-test-plan-webmcp-and-the-shared-agent-limits) |
+
+### WM 10. Documentation and screenshots
+Every document and screenshot covers both apps. Where the two apps look different, the guide shows both, labeled **Windows app** and **Browser app**. Screenshots use the sample stories only: no keys, no account names, no personal data.
+
+| Document | Covers |
+|---|---|
+| [User-Guide.md](User-Guide.md), which is also the in-app Help page | "Connect an AI agent" for the Windows app (MCP server) and the browser app (WebMCP), tool groups, confirmations, the unsupported-browser message, the error table |
+| [UI-Behavior-Spec.md](UI-Behavior-Spec.md) | The panel, status lines, check button and dialogs |
+| [Architecture.md](Architecture.md), [Contracts.md](Contracts.md), [Decisions.md](Decisions.md) | The WM parts |
+| [Development-And-Testing.md](Development-And-Testing.md) | The tests and the browser check |
+| [SecurityReview.md](SecurityReview.md) and its infographic | Accepted risks E-9 and E-10 |
+| [README.md](../README.md), [Docs/README.md](README.md), [AGENTS.md](../AGENTS.md) | Feature list, document map, rules |
+
+Screenshots in [images/user-guide](images/user-guide):
+
+| Files | State |
+|---|---|
+| `01` to `04` | Checked and kept: the agent panel is below the part they show |
+| `59-logs.png`, `64-help.png` | Retaken |
+| `65-settings-mcp-server-windows.png`, `66-settings-webmcp-browser.png`, `67-webmcp-unsupported.png`, `68-agent-confirm-paid.png`, `69-agent-edit-refreshes.png` | Added |
+| Help video | Not re-recorded: its Settings scene shows only the provider list |
+
+### WM 12. Implementation tasks
+Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before ticking.
+
+- [ ] **WM-T1 Spike.** Confirm the current WebMCP API and which browsers support it; register a single `app_info` tool from the browser app and call it from an agent. *Done when:* the call works and the choices it settles are written into [Decisions.md](Decisions.md#webmcp-in-the-browser-app-wm). **Open:** the API was checked and all tools were called through it in Chrome 159 from a script. Nobody has called them from a real AI agent yet.
+- [x] **WM-T2 Shared bridge.** `AgentToolBridge`, tool groups in the catalog, settings and status contracts, no-op defaults. *Done when:* the Same list, Same result and Groups tests pass.
+- [x] **WM-T3 Browser host.** `webmcp-bridge.js`, `BrowserWebMcpHost`, settings store, capability flags. *Done when:* every tool registers in a supporting browser, and the status is `Unsupported` elsewhere.
+- [x] **WM-T4 Settings panel.** Switch, status, groups, safety options, test button, first-time hint. *Done when:* the switch registers and unregisters tools at once, and both apps show the same panel.
+- [x] **WM-T5 Confirmation.** `AgentConfirmDialog`, enforced in Shared. *Done when:* the Confirmation and Estimate id tests pass.
+- [x] **WM-T6 Security.** Keys test over the bridge, logging rules, SecurityReview entry. *Done when:* tests pass and the entry is merged.
+- [ ] **WM-T7 Browser check.** The scripted manual check in [WM §9](Development-And-Testing.md#wm-9-test-plan-webmcp-and-the-shared-agent-limits) with simulated providers. *Done when:* it passes in a supporting browser; others noted as unsupported. **Open:** passed in Chrome 159; not run in Edge.
+- [ ] **WM-T8 Documentation and screenshots.** Everything in [WM §10](#wm-10-documentation-and-screenshots), for both the Windows app and the browser app. *Done when:* every listed doc is updated, every listed screenshot is retaken or added in both apps, and no doc says the browser version lacks agent access. **Open:** the docs are done. Screenshots 59 and 64 were retaken and 65 to 69 added. `01` to `04` were checked and kept: the agent panel is below the part they show. 59, 64, 68 and 69 look the same in both apps, so there is one of each, from the browser app. The help video was not re-recorded: its Settings scene shows only the provider list.
+
+### WM 13. Acceptance criteria
+| # | Criterion |
+|---|---|
+| WA1 | The browser app's Settings has a WebMCP panel; it is off by default. |
+| WA2 | Turning it on registers the tools at once in a supporting browser; turning it off removes them. |
+| WA3 | In a browser without WebMCP, the panel says so and nothing fails. |
+| WA4 | Tool groups limit what agents can list and call. |
+| WA5 | Paid and destructive tools ask the user first by default; paid tools still need a fresh estimate id. |
+| WA6 | Tool results match the Windows MCP server for the same story and input. |
+| WA7 | No result or log line contains an API key. |
+| WA8 | Changes made by an agent appear on the open page without reloading. |
+| WA9 | The Windows app's MCP server still passes its tests, and its Settings panel matches the browser app's. |
+| WA10 | All documentation and screenshots are updated for both the Windows app and the browser app. |

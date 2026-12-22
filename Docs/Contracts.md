@@ -38,7 +38,7 @@ public interface IFileExportService
     Task<bool> SaveAsync(string suggestedFileName, Stream content, string contentType, CancellationToken ct = default);
 }
 
-public enum AppDataFile { Log }   // Database removed with fine-tuning (D23)
+public enum AppDataFile { Log }
 public interface IAppDataStore
 {
     Task<string?> ReadAsync(AppDataFile file, CancellationToken ct = default);
@@ -352,7 +352,7 @@ builder.AddProject<Projects.AIStoryBuildersV2_Web>("web");
 | Shared | `net11.0` | Components.Web 11.0.0. Add DocX 5.0.0, PdfPig 0.1.14, Newtonsoft.Json 13.0.4, OllamaSharp 5.5.0, DiffPlex 1.9.0 (KB conflict diff). Keep Radzen `[12.1.9]` and the others at their current versions. |
 | AppHost, ServiceDefaults, Tests | `net11.0` | AppHost falls back to `net10.0` if the Aspire SDK refuses net11 (R2). Tests reference Shared and `Embeddings.Onnx`. |
 
-**Workloads.** Before T0 the MAUI workloads were managed by Visual Studio (18.11) at the `11.0.100-preview.6` manifest. From T0 until 2026-11-13 they were a CLI-managed `maui-windows` workload, `11.0.0-rc.2.26505.5/11.0.100-rc.2`, with SDK 11.0.100-rc.3. Workloads belong to an SDK band, so the move to SDK `11.0.100` needed `maui-windows` installed again. It is now `11.0.0/11.0.100`, which matches `$(MauiVersion)` above ([DE §2](Development-And-Testing.md#de-2-workloads-t0)).
+**Workloads.** Workloads belong to an SDK band. SDK `11.0.100` uses the CLI-managed `maui-windows` workload `11.0.0/11.0.100`, which matches `$(MauiVersion)` above. A new band needs it installed again ([DE §2](Development-And-Testing.md#de-2-workloads-t0)).
 
 **Publishing WASM:** `dotnet publish AIStoryBuildersV2.Web -c Release` writes static files to `bin/Release/net11.0/publish/wwwroot`. The host must fall back to `index.html` and serve `.onnx` and `.wasm` with the right MIME types.
 
@@ -670,7 +670,7 @@ Moved to [File-Formats.md](File-Formats.md) (SM [SM §6.3](File-Formats.md#sm-63
 | Sheet image | `sheet`, provider, model, style, kind, description |
 | Paragraph image | `image`, provider, model, style, prompt text, ordered sheet asset IDs, overflow sheet text |
 | Speech | `speech`, provider, model, then each part's voice ID and text |
-| Motion clip | `clip`, provider, model, image asset ID, clip seconds, prompt text |
+| Motion clip | `clip`, provider, model, image asset ID, clip seconds, prompt text. When a paragraph has several clips, also the part (`n/m`), that part's text and the previous clip's asset ID. |
 
 The paragraph text is not an input to the image, only to the prompt. So after a text edit the badge is **Text changed** (`prompt.textHash != textHash`), and recreating first refreshes a guessed prompt. A prompt with `origin: user` is never overwritten.
 
@@ -1026,21 +1026,18 @@ void RequestAttention();                 // Windows: flashes the taskbar button.
 
 #### MC 6.5 MCP tools
 
-All tools take and return JSON. Story-scoped tools take `title`. Section addresses are `chapter` (1-based sequence) and `section` (1-based sequence). Errors return `{ "error": "<message>" }` with MCP `isError: true`.
+All tools take and return JSON. Story-scoped tools take `title`. Section addresses are `chapter` (1-based sequence) and `section` (1-based sequence). Errors return `{ "error": "<message>" }` with MCP `isError: true`. There are 109 tools, in the groups the user can turn off (`AgentToolGroups`). **Bold** tools cost money and need an estimate id. Tools in the Delete group ask the user first by default.
 
-| Group | Tools | Paid | Notes |
-|---|---|---|---|
-| Stories | `list_stories`, `get_story`, `create_story`, `update_story`, `delete_story` | no | `create_story` validates with `StoryTitle.Validate`; `delete_story` stops a media job first |
-| Chapters | `list_chapters`, `add_chapter`, `insert_chapter`, `update_chapter`, `delete_chapter` | no | |
-| Sections | `list_sections`, `get_section`, `add_section`, `update_section`, `delete_section` | no | |
-| Characters, locations, timelines | `list_*`, `add_*`, `update_*`, `rename_*`, `delete_*` | no | Renames use `RenameTarget` (refuses names in use) |
-| Graph | `graph_summary`, `character_relationships`, `character_arc`, `timeline_context` | no | Wrap `IGraphQueryService` |
-| Knowledge base | `kb_search`, `kb_read_page`, `kb_list_folder`, `kb_create_page`, `kb_update_page`, `kb_delete_page`, `kb_create_folder`, `kb_rename_folder`, `kb_delete_folder` | no | Use the singleton `IStoryKnowledgeBaseProvider.OpenAsync(title)` ([ServiceCollectionExtensions.cs:60](../AIStoryBuildersV2.Shared/Hosting/ServiceCollectionExtensions.cs#L60)), so no `UiScope` needed |
-| AI writing | `ai_write_section`, `ai_detect_characters`, `ai_story_beats`, `ai_create_story` | yes | Uses `IChatClientProvider`; `ai_create_story` does what New Story does (Q8) |
-| Story chat | `chat_send`, `chat_proposals`, `chat_apply`, `chat_discard`, `chat_clear` | `chat_send` only | MCP chat runs on its own `StoryChatService`: one MCP conversation per story, separate from the app's and not shown in it (Q7). `chat_apply` applies one proposal by `proposalId`. The chat model still can't apply its own proposals (SEC-001 holds); the MCP caller does, which MC-D4 allows. Record this in SecurityReview (M9). |
-| Import and export | `export_project`, `export_word`, `import_project`, `import_manuscript` | `import_manuscript` only | File paths: see [MC §6.7](Contracts.md#mc-67-file-paths-in-tools) |
-| Media | `media_status`, `media_estimate`, `media_create`, `media_create_all`, `media_cancel`, `media_list_outputs` | create tools | One job at a time |
-| App | `app_info`, `settings_summary` | no | `settings_summary`: provider, model, `ApiKeyConfigured`, media capabilities. Never keys. |
+| Group | Tools | Notes |
+|---|---|---|
+| Read stories (22) | `app_info`, `list_stories`, `get_story`, `list_chapters`, `list_sections`, `get_section`, `list_characters`, `list_locations`, `list_timelines`, `get_fingerprint`, `graph_summary`, `graph_orphans`, `character_arc`, `character_relationships`, `character_appearances`, `character_interactions`, `chapter_characters`, `location_usage`, `location_timeline`, `timeline_context`, `timeline_chapters`, `entity_attributes` | The graph tools wrap `IGraphQueryService` |
+| Edit stories (17) | `create_story`, `update_story`, `add_chapter`, `insert_chapter`, `update_chapter`, `add_section`, `update_section`, `add_character`, `update_character`, `rename_character`, `add_location`, `update_location`, `rename_location`, `add_timeline`, `update_timeline`, `rename_timeline`, `set_fingerprint` | `create_story` validates with `StoryTitle.Validate`. Renames use `RenameTarget` (refuses names in use). |
+| AI writing (11) | **`ai_write_section`**, **`ai_detect_characters`**, **`ai_detect_character_attributes`**, **`ai_story_beats`**, **`ai_create_story`**, **`reload_story`**, **`chat_send`**, `chat_proposals`, `chat_apply`, `chat_discard`, `chat_clear` | Uses `IChatClientProvider`. `ai_create_story` does what New Story does (Q8). Agent chat runs on its own `StoryChatService`: one conversation per story, separate from the app's and not shown in it (Q7). `chat_apply` applies one proposal by `proposalId`, with the limits of what it does: a proposed delete needs the Delete group and asks first by default (SEC-029). The chat model still can't apply its own proposals (SEC-001 holds); the calling agent does, which MC-D4 allows. |
+| Media (20) | `media_status`, `media_estimate`, **`media_create`**, **`media_create_all`**, `media_cancel`, `media_list_outputs`, `media_get_section`, `media_set_prompt`, **`media_suggest_prompt`**, `media_set_style`, `media_list_sheets`, `media_set_sheet`, **`media_guess_sheets`**, `media_list_voices`, `media_set_voice`, **`media_guess_voices`**, `media_set_speakers`, `media_storage`, `media_list_unplaced`, `media_reattach` | One job at a time |
+| Knowledge base (12) | `kb_search`, `kb_read_page`, `kb_list_folder`, `kb_links`, `kb_stats`, `kb_unresolved_links`, `kb_neighborhood`, `kb_create_page`, `kb_update_page`, `kb_create_folder`, `kb_rename_folder`, `kb_move_folder` | Use the singleton `IStoryKnowledgeBaseProvider.OpenAsync(title)`, so no `UiScope` is needed |
+| Settings (9) | `app_log`, `settings_summary`, `settings_list_models`, `settings_set_model`, `settings_test_connection`, `settings_verify_model`, `settings_remove_verified_model`, `media_settings`, `media_settings_set` | `settings_summary`: provider, model, `ApiKeyConfigured`, media capabilities. Never keys. `settings_set_model` takes only `model`; the provider, endpoint and key are changed in the app (SEC-028). |
+| Import and export (6) | `export_project`, `export_word`, `import_project`, **`import_manuscript`**, `media_export_package`, `media_import_package` | File paths: see [MC §6.7](Contracts.md#mc-67-file-paths-in-tools) |
+| Delete (12) | `delete_story`, `delete_chapter`, `delete_section`, `delete_character`, `delete_location`, `delete_timeline`, `remove_fingerprint`, `kb_delete_page`, `kb_delete_folder`, `media_delete_output`, `media_delete_unused`, `media_delete_unplaced` | `delete_story` stops a media job and exports the story first |
 
 Example, paid two-step:
 
@@ -1084,7 +1081,7 @@ public sealed record AiEstimate(string Model, int InputTokens, int MaxOutputToke
 
 | Tool | How it is counted |
 |---|---|
-| `ai_write_section`, `ai_story_beats`, `ai_new_chapters`, `ai_detect_characters` | Build the same prompt the UI builds; `InputTokens = TokenEstimator.EstimateTokens(messages)` ([TokenEstimator.cs:37](../AIStoryBuildersV2.Shared/AI/TokenEstimator.cs#L37)); `MaxOutputTokens` = the call's output cap; `Calls = 1` |
+| `ai_write_section`, `ai_story_beats`, `ai_create_story`, `ai_detect_characters` | Build the same prompt the UI builds; `InputTokens = TokenEstimator.EstimateTokens(messages)` ([TokenEstimator.cs:37](../AIStoryBuildersV2.Shared/AI/TokenEstimator.cs#L37)); `MaxOutputTokens` = the call's output cap; `Calls = 1` |
 | `chat_send` | Per turn: history plus the new message; `Calls` = 1 (tool calls inside the turn are not counted, noted in the result) |
 | `import_manuscript` | Text length of the file / chunk size = `Calls`; tokens summed per chunk |
 
@@ -1136,6 +1133,7 @@ public sealed class AgentGate            // singleton in Shared
 {
     Task<string?> CheckAsync(...);       // access on? group on? delete confirmed? null = go ahead
     Task<string?> ConfirmPaidAsync(...); // after the estimate id is redeemed, before the run
+    Task CheckProposalAsync(PendingMutation proposal);   // chat_apply: the same limits, by what the proposal does
 }
 
 public enum AgentAnswer { No, Yes, TimedOut }

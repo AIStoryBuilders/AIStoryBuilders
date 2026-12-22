@@ -1,7 +1,7 @@
 # Architecture and design
 
 What AI StoryBuilders V2 is, what each feature set out to do, how it is built, how it behaves at run time, and its risks.
-Each part keeps the section numbers of the plan it came from, prefixed with the part code: **V2** (core app), **LF** (lexical fingerprint), **SM** (story media) and **MC** (create all media and the MCP server). Decisions are in [Decisions.md](Decisions.md), contracts in [Contracts.md](Contracts.md), tasks in [Implementation-Tasks.md](Implementation-Tasks.md). See [README.md](README.md) for the full map.
+Each part keeps the section numbers of the plan it came from, prefixed with the part code: **V2** (core app), **LF** (lexical fingerprint), **SM** (story media), **MC** (create all media and the MCP server) and **WM** (WebMCP in the browser app). Decisions are in [Decisions.md](Decisions.md), contracts in [Contracts.md](Contracts.md), tasks in [Implementation-Tasks.md](Implementation-Tasks.md). See [README.md](README.md) for the full map.
 
 | Part | Code |
 |---|---|
@@ -23,16 +23,16 @@ Each part keeps the section numbers of the plan it came from, prefixed with the 
 | Audience | A developer or agent session that has not seen the planning conversation |
 
 ### V2 1. Summary
-The scaffold already has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an AppHost, ServiceDefaults and Tests. This plan:
+The solution has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an AppHost, ServiceDefaults and Tests. V2:
 
-1. **Retargets everything to .NET 11.** It started on the release-candidate packages and moved to .NET 11 GA (SDK `11.0.100`, packages `11.0.0`) on 2026-11-13 (D1).
+1. **Runs on .NET 11 GA** (SDK `11.0.100`, packages `11.0.0`; D1).
 2. **Ports all of V1** into `AIStoryBuildersV2.Shared`:
    - stories, chapters, paragraphs, characters, locations and timelines
    - AI story generation and AI paragraph writing
    - manuscript import, `.stybld` import and export, and Word export
    - the story knowledge graph and Story Chat with tools
    - local embeddings
-   - Logs (V1's Utility screens for fine-tuning, training data and JSONL were removed, D23)
+   - Logs
 3. **Implements the redesigned UI** from [Docs/Design/DESIGN.md](Design/DESIGN.md): the Library, a full-page Story Workspace, and the Manuscript Editor as the Chapters tab.
 4. **Adds a Knowledge Base per story.** It is KGB's Markdown wiki, with a page explorer, an editor, a links panel and a graph. It is **independent** of the story's characters, locations, timelines and chapters, and AI writing and chat can query it.
 5. **Uses KGB's AI Settings code** and adds a **live capability probe**. A model is accepted only after it makes a tool call and correctly reads a small knowledge graph.
@@ -74,27 +74,6 @@ The scaffold already has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an A
 | Cloud embeddings | Embeddings stay local, as in V1 |
 
 ### V2 4. Current state
-#### V2 4.1 This repo (the scaffold before T0, 2026-11-04)
-
-| Area | Fact | Proof |
-|---|---|---|
-| SDK | `global.json` pins `10.0.403` with `rollForward: latestFeature`. Installed SDKs: 10.0.100-rc.1, 10.0.403, 11.0.100-rc.3. | [global.json](../global.json) |
-| Workloads (SDK 11) | `maui-windows` `11.0.0-preview.6.26360.8` (manifest band `11.0.100-preview.6`), which is older than the rc.3 SDK | `dotnet workload list`, run outside the repo |
-| Solution | AppHost, ServiceDefaults, Shared, Tests, Web and MAUI | [AIStoryBuildersV2.slnx](../AIStoryBuildersV2.slnx) |
-| MAUI | `net10.0-android`, plus `-ios`/`-maccatalyst`, plus `net10.0-windows10.0.19041.0`. `WindowsPackageType=None` by default; the Store build passes `MSIX` (Q25). References Shared. | [AIStoryBuildersV2.csproj:4-6,42,76](../AIStoryBuildersV2/AIStoryBuildersV2.csproj) |
-| MAUI DI | `AddMauiBlazorWebView`, a 5-minute `HttpClient`, `AddAIStoryBuildersV2Shared()` | [MauiProgram.cs:22-24](../AIStoryBuildersV2/MauiProgram.cs) |
-| MAUI root | `components:Routes` from the Shared assembly | [MainPage.xaml:5-10](../AIStoryBuildersV2/MainPage.xaml) |
-| Windows hook | `WindowsShell.Configure` is a no-op | [WindowsShell.cs:10-13](../AIStoryBuildersV2/Platforms/Windows/WindowsShell.cs) |
-| Web | Standalone WASM on net10.0 with `Blazored.LocalStorage` 4.5.0, and `TrimmerRootAssembly` for YamlDotNet and MEAI | [AIStoryBuildersV2.Web.csproj](../AIStoryBuildersV2.Web/AIStoryBuildersV2.Web.csproj) |
-| Web DI | `Routes`, `HeadOutlet`, a scoped `HttpClient` and `AddAIStoryBuildersV2Shared()` | [Program.cs:6-13](../AIStoryBuildersV2.Web/Program.cs) |
-| Shared | net10.0 RCL with `SupportedPlatform browser`. Radzen.Blazor `[12.1.9]`, Markdig 1.5.1, YamlDotNet 18.1.0, Microsoft.Extensions.AI and .OpenAI 10.11.0, OpenAI 2.14.0, Azure.AI.OpenAI 2.1.0 | [AIStoryBuildersV2.Shared.csproj](../AIStoryBuildersV2.Shared/AIStoryBuildersV2.Shared.csproj) |
-| Shared DI | Only `AddRadzenComponents()` | [ServiceCollectionExtensions.cs:13-17](../AIStoryBuildersV2.Shared/Hosting/ServiceCollectionExtensions.cs) |
-| Shared UI | `MainLayout` (header, `RadzenTheme material`), a placeholder `Home`, `NotFound`, `Routes` with `AppAssembly=typeof(Routes).Assembly` | [MainLayout.razor](../AIStoryBuildersV2.Shared/Layout/MainLayout.razor), `Home.razor` (removed in T1), [Routes.razor](../AIStoryBuildersV2.Shared/Routes.razor) |
-| AppHost | `Aspire.AppHost.Sdk/13.6.4`, `Aspire.Hosting.Maui 13.6.4-preview.1.26523.11`, `AddMauiProject(...).AddWindowsDevice()`, `AddProject<Projects.AIStoryBuildersV2_Web>("web")` | [AppHost.csproj](../AIStoryBuildersV2.AppHost/AIStoryBuildersV2.AppHost.csproj), [AppHost.cs:4-6](../AIStoryBuildersV2.AppHost/AppHost.cs) |
-| Tests | xUnit 2.9.3 and MockHttp 7.1.0. One placeholder test. | [ScaffoldTests.cs](../AIStoryBuildersV2.Tests/ScaffoldTests.cs) |
-| Agent guidance | Use Radzen and Material icons. Shared services go in `ServiceCollectionExtensions`, host services in `MauiProgram`/`Program.cs`. Build the Windows TFM and Web on Windows. | [copilot-instructions.md](../.github/copilot-instructions.md) |
-| Design | Library, Story Workspace (7 tabs) and Manuscript Editor artboards, plus design tokens | [DESIGN.md](Design/DESIGN.md) |
-
 #### V2 4.2 V1 feature inventory (what "all current functionality" means)
 
 | # | Feature | V1 entry | V1 service calls |
@@ -116,7 +95,6 @@ The scaffold already has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an A
 | F15 | Paragraph RAG: cosine similarity over earlier paragraphs (same timeline weighted 1.0, others 0.7, top 10), plus a timeline summary | — | [MasterStory.cs](../../../ADefWebserver/AIStoryBuilders/Services/AIStoryBuildersService.MasterStory.cs) |
 | F16 | Settings: provider, key, Azure endpoint and version, model list with refresh, test access | [Settings.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Settings.razor) | `SettingsService`, `AIModelService` ([AIModelService.cs](../../../ADefWebserver/AIStoryBuilders/AI/AIModelService.cs)) |
 | F17 | Logs: view, export and clear (newest first; V1 keeps the 1000 newest old lines plus the new one) | [Logs.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Logs.razor) | `LogService` |
-| F18 | **Removed (D23).** Utility: fine-tuned models (list, rename alias, delete), create training data (Excel export or OpenAI upload), and the JSONL utility (xls template to JSONL) | [UtilityClass.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/UtilityClass.razor), [ModelEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/EditControls/ModelEdit.razor) | `CreateTrainingDataAsync`, `ExportTrainingData` ([ExportImport.cs:17,379](../../../ADefWebserver/AIStoryBuilders/Services/AIStoryBuildersService.ExportImport.cs)). EPPlus uses `LicenseContext.NonCommercial` (`:395`). |
 | F19 | Local embeddings (all-MiniLM-L6-v2, 384 dimensions) | — | [LocalEmbeddingGenerator.cs:12-49](../../../ADefWebserver/AIStoryBuilders/AI/LocalEmbeddingGenerator.cs) |
 
 **V1 on-disk layout** (under `Documents\AIStoryBuilders`; `BasePath` is set in [AIStoryBuildersService.cs:23](../../../ADefWebserver/AIStoryBuilders/Services/AIStoryBuildersService.cs)). V2 must keep it byte-compatible (D4).
@@ -125,7 +103,7 @@ The scaffold already has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an A
 |---|---|
 | `AIStoryBuildersStories.csv` | `Id\|Title\|Style\|Theme\|Synopsis\|WorldFacts` |
 | `AIStoryBuildersSettings.config` | V1 settings JSON with a plaintext key. **V2 never touches it** (D7). |
-| `AIStoryBuildersDatabase.json` | Fine-tuned model id → alias. V1 only; V2 ignores it (D23). |
+| `AIStoryBuildersDatabase.json` | Fine-tuned model id → alias. V1 only; V2 ignores it. |
 | `AIStoryBuildersLog.csv` | Newest line first, at most 1,001 lines (V1 keeps the 1000 newest old lines plus the new one) |
 | `{Title}/Timelines.csv` | `Name\|Description\|Start\|Stop` |
 | `{Title}/Characters/{Name}.csv` | `Type\|Timeline\|Description\|[vector]` per line |
@@ -258,7 +236,7 @@ Implementations marked **(Shared)** live in Shared so tests can reach them (D27)
 | `IHostCapabilities` (KGB's interface, extended, [V2 §6.1](Contracts.md#v2-61-host-contracts-sharedhostinghostcontractscs)) | `MauiHostCapabilities` (`IsBrowser=false`, `RootPath=<Documents>\AIStoryBuilders`) | `BrowserHostCapabilities` (`IsBrowser=true`, `RootPath` = MEMFS `MyDocuments/AIStoryBuilders`) |
 | `IStoryPersistence` | `DiskStoryPersistence` (Shared): no-op. The files *are* the store. | `ZipStoryPersistence` (Shared, over `IKeyValueStore`): zip in `localStorage`, debounced ([V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence)) |
 | `IStoryLibraryStore` | `CsvStoryLibraryStore` (Shared) over `AIStoryBuildersStories.csv` (V1 format) | `LocalStorageStoryLibraryStore` (Shared): key `asb2:stories` |
-| `IAppDataStore` | `FileAppDataStore` (Shared): `AIStoryBuildersLog.csv`, shared with V1 (`AIStoryBuildersDatabase.json` is not read, D23) | `LocalStorageAppDataStore` (Shared): key `asb2:log` (`asb2:db` is no longer used, D23) |
+| `IAppDataStore` | `FileAppDataStore` (Shared): `AIStoryBuildersLog.csv`, shared with V1 | `LocalStorageAppDataStore` (Shared): key `asb2:log` |
 | `IFileExportService` | `MauiFileExportService` (CommunityToolkit.Maui `FileSaver`) | `BrowserFileExportService` (`asb.saveAsFile` and `DotNetStreamReference`) |
 | `IEmbeddingGenerator<string, Embedding<float>>` | `LocalEmbeddingGenerator` (V1, in `AIStoryBuildersV2.Embeddings.Onnx`, D28) | `BrowserEmbeddingGenerator` (Online, vendored onnxruntime-web) |
 | `ISettingsStore` | `MauiSettingsStore`: Preferences `asb.llm.*`, SecureStorage `asb.llm.apiKey` | `BrowserSettingsStore` (Shared, KGB): `asb2:settings` |
@@ -281,7 +259,7 @@ Every other service is a **singleton**. `BrowserInterop` and `ICurrentStoryKnowl
 |---|---|
 | Same files | V2 reads and writes V1's formats exactly. Format tests use V1 fixture folders (T2a). |
 | No V1 settings | V2 stores its own settings in Preferences and SecureStorage. The first run starts at Settings. |
-| Shared app files | The log file is shared (the fine-tune alias file is not used, D23). V2 writes V1's layout with an invariant `yyyy-MM-dd HH:mm:ss ` prefix that V1 still reads as text (UI-Behavior-Spec §7): newest log line first, keeping the 1000 newest old lines plus the new one (1,001 lines), as V1 does. |
+| Shared app files | The log file is shared. V2 writes V1's layout with an invariant `yyyy-MM-dd HH:mm:ss ` prefix that V1 still reads as text (UI-Behavior-Spec §7): newest log line first, keeping the 1000 newest old lines plus the new one (1,001 lines), as V1 does. |
 | KB folder | V1 ignores `{Title}/KnowledgeBase/`. V1's `ExportProject` copies it and `ImportProject` restores it ([V2 §4.2](Architecture.md#v2-42-v1-feature-inventory-what-all-current-functionality-means)), so a round trip through V1 keeps it. V1's `DeleteStory` deletes it along with the story. |
 | Fingerprint file | V1 ignores `{Title}/LexicalFingerprint.json` the same way: its export copies every file and its import restores every file, so a V2 → V1 → V2 round trip keeps it. V1's delete removes it. A V1 user who edits or deletes it gets Invalid or None in V2, never an error (LF11). |
 | Concurrent edits | No locking. If V1 and V2 edit the same story at once, the last writer wins **(accepted, R3)**. The README says to run one app at a time. |
@@ -295,7 +273,6 @@ Every other service is a **singleton**. `BrowserInterop` and `ICurrentStoryKnowl
 | `asb2:stories` | JSON `StoryIndex { Version: 1, Stories: [StoryIndexEntry] }`, serialized camelCase (`StoryIndexEntry` and a sample are in [V2 §6.2](Contracts.md#v2-62-stories-sharedstories)) |
 | `asb2:story:{Title}` | Base64 of the zipped `{StoriesRoot}/{Title}/` folder, the same layout as `.stybld` minus `Manifest.config` |
 | `asb2:log` | Log text, newest first, same cap as the MAUI log file (1,001 lines) |
-| `asb2:db` | Not used since D23 (was the JSON alias map) |
 | `asb2:settings` | `StoredSettings` JSON, including the API key and `VerifiedModels` |
 
 All values are written with `SetItemAsStringAsync`, so they are raw strings, not JSON-quoted.
@@ -605,8 +582,7 @@ The plan contains no real hosts, keys or personal data.
 | R2 | The Aspire 13.6 AppHost or `Aspire.Hosting.Maui` rejects net11 | Medium | Keep the AppHost on `net10.0`, since it is dev-time only. If it still fails, launch with `dotnet run`. Neither app depends on Aspire. |
 | R3 | V1 and V2 editing the same MAUI story at the same time | Low | Documented. Last writer wins. |
 | R4 | WASM edits are lost if the tab closes within the debounce | Medium | A 1.5 s window, the `visibilitychange` flush, and a dirty indicator |
-| R5 | MAUI 11 RC workload mismatch: before T0 the manifests were at preview.6 and managed by Visual Studio | ~~High~~ Resolved in T0 | The CLI-managed `maui-windows` 11.0.0/11.0.100 workload is installed ([V2 §6.6](Contracts.md#v2-66-apphost-and-build-configuration), [DE §1](Development-And-Testing.md#de-1-toolchain)). `IncludeMobileTargets=false` avoids needing the mobile workloads. Any new SDK band needs `maui-windows` installed again; without it the build fails with `NETSDK1147` asking for `maui-tizen` ([DE §2](Development-And-Testing.md#de-2-workloads-t0)). |
-| R6 | RC to GA breaking changes | ~~Medium~~ Resolved 2026-11-13 | Moved to GA in one step (D1). |
+| R5 | A new .NET SDK band has no `maui-windows` workload, so the MAUI build fails with `NETSDK1147` asking for `maui-tizen` | Medium | Install `maui-windows` again for the new band ([DE §2](Development-And-Testing.md#de-2-workloads-t0)). `IncludeMobileTargets=false` avoids needing the mobile workloads. |
 | R7 | Some providers or models reject `ToolMode.RequireAny` | Medium | Retry with `Auto` ([V2 §5.9](Architecture.md#v2-59-model-capability-probe-feature-10)) |
 | R8 | The 2,040-line `Story.cs` port causes regressions | Medium | Port it mechanically first (T2a–T2d), then cover it with V1 fixture byte tests |
 | R9 | `RadzenSpeechToTextButton` (Web Speech API) does not work in WebView2 | Medium | Capability flag; hide the button on MAUI if the T12b check fails |
@@ -614,7 +590,7 @@ The plan contains no real hosts, keys or personal data.
 | R11 | Trimming breaks DocX, PdfPig, Newtonsoft or MEAI in a Release WASM build | Medium | `TrimmerRootAssembly` and a published smoke test (T18) |
 | R12 | Vendored onnxruntime-web plus the model add about 35 MB to the WASM download | Medium | Lazy-load on first embed, rely on browser caching, and show progress on the first Re-load Story |
 | R13 | The probe costs tokens and latency on every Save | Low | Probe only unverified models, and cache the result per provider, host and model |
-| R14 | Library licensing changes. V1 uses EPPlus 7.3.2 (`LicenseContext.NonCommercial`) and DocX 3.0.1. V2 moves to DocX 5, as Online does, and its license terms differ. EPPlus was dropped with the Utility screens (D23). | Medium | Check the DocX 5 license before T9c. The README records the license. |
+| R14 | Library licensing changes. V1 uses DocX 3.0.1. V2 moves to DocX 5, as Online does, and its license terms differ. | Medium | Check the DocX 5 license before T9c. The README records the license. |
 | R17 | Gemini multi-turn tool calls may need "thought signatures", which Online's REST client does not send | Medium | Probe stage B exercises a multi-turn tool exchange. If Gemini fails it, the model is refused with a clear message, and the client fix is a follow-up. |
 | R18 | Title threading through `AsyncLocal` is lost if code starts work with `Task.Run` or a captured `ExecutionContext` is suppressed | Low | `StoryGraphContext` test with `FunctionInvokingChatClient`. Graph services throw `InvalidOperationException("No story in StoryGraphContext")` instead of guessing. |
 | R15 | KGB's Radzen Markdown editor wiki-link handling was verified only on 12.1.9 | Low | Keep the exact pin |
@@ -681,7 +657,7 @@ The plan contains no real hosts, keys or personal data.
 |---|---|
 | The route is `/story/{Title}`, and the tabs are rendered with a `@switch`, so a tab component is mounted fresh each time it is shown | [StoryWorkspace.razor:85-88](../AIStoryBuildersV2.Shared/Pages/StoryWorkspace.razor) |
 | The default tab is **Chapters**, not Details | [StoryWorkspace.razor](../AIStoryBuildersV2.Shared/Pages/StoryWorkspace.razor) (unknown `?tab=` falls back to `chapters`); [UI-Behavior-Spec.md [LF §9.4](Architecture.md#lf-9-security-and-privacy)](UI-Behavior-Spec.md) |
-| Details layout, top to bottom: heading, read-only title, Style dropdown, Synopsis, collapsed System Message, collapsed World Facts, button row (Save, Save Word Doc, Export Project, Delete, Re-load Story) | [DetailsTab.razor:10-43](../AIStoryBuildersV2.Shared/Components/Workspace/DetailsTab.razor) |
+| Details layout, top to bottom: heading, read-only title, Style dropdown, Synopsis, collapsed System Message, collapsed World Facts, button row (Save, Save Word Doc, Export Project, **Export with media** when the story has media, Delete, Re-load Story), Writing voice | [DetailsTab.razor:10-43](../AIStoryBuildersV2.Shared/Components/Workspace/DetailsTab.razor) |
 | `Story` is an `[EditorRequired]` parameter. Errors go through `RunAsync` / `Fail`, which handles `StorageQuotaExceededException` with its own toast. | [DetailsTab.razor:46, 59-78](../AIStoryBuildersV2.Shared/Components/Workspace/DetailsTab.razor) |
 | Destructive actions use `Dialogs.Confirm(..., new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" })` | [DetailsTab.razor:104](../AIStoryBuildersV2.Shared/Components/Workspace/DetailsTab.razor) |
 | File pick pattern: a `<label class="rz-button … asb-file-button">` wrapping `<InputFile @key=… accept=…>`; size check first; read into a `MemoryStream` before re-render; bump the key afterwards | [Library.razor:24-27, 244-282](../AIStoryBuildersV2.Shared/Pages/Library.razor); CSS [app.css:207-209](../AIStoryBuildersV2.Shared/wwwroot/app.css) |
@@ -690,9 +666,9 @@ The plan contains no real hosts, keys or personal data.
 
 #### LF 4.2 AI prose paths
 
-| Path | Where | How style reaches it today |
+| Path | Where | How style reaches it |
 |---|---|---|
-| Paragraph Generate | `ParagraphEditorDialog` → [ParagraphAiHelper.GenerateAsync:22-33](../AIStoryBuildersV2.Shared/Stories/ParagraphAiHelper.cs) → [CreateMasterStory](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.MasterStory.cs) → [WriteParagraph:21-93](../AIStoryBuildersV2.Shared/AI/OrchestratorMethods.WriteParagraph.cs) | `Story.Style` (a genre name) becomes `<story_style>`. The only style wording is the constraint "Write in the writing style of the provided content." ([PromptTemplateService.cs:22-45](../AIStoryBuildersV2.Shared/AI/PromptTemplateService.cs)) |
+| Paragraph Generate | `ParagraphEditorDialog` → [ParagraphAiHelper.GenerateAsync:22-33](../AIStoryBuildersV2.Shared/Stories/ParagraphAiHelper.cs) → [CreateMasterStory](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.MasterStory.cs) → [WriteParagraph:21-93](../AIStoryBuildersV2.Shared/AI/OrchestratorMethods.WriteParagraph.cs) | `Story.Style` (a genre name) becomes `<story_style>`. The constraint is "Write in the writing style of the provided content." ([PromptTemplateService.cs:22-45](../AIStoryBuildersV2.Shared/AI/PromptTemplateService.cs)) |
 | Precedent for optional context | `KnowledgeBaseNotes` on [JSONMasterStory](../AIStoryBuildersV2.Shared/Models/JSON/JSONMasterStory.cs), appended after the template in [WriteParagraph.cs:73-79](../AIStoryBuildersV2.Shared/AI/OrchestratorMethods.WriteParagraph.cs) and dropped first by [MasterStoryBuilder.TrimToFit:34-44](../AIStoryBuildersV2.Shared/Stories/MasterStoryBuilder.cs) | — |
 | Token budget | [MasterStoryBuilder.EstimateBaseTokens:92-115](../AIStoryBuildersV2.Shared/Stories/MasterStoryBuilder.cs) counts the fixed fields, which are never trimmed | — |
 | Story Chat | [StoryChatService.RunTurnAsync:323-412](../AIStoryBuildersV2.Shared/StoryChat/StoryChatService.cs): `SystemPrompt` plus `KnowledgeBasePrompt` or `KnowledgeBaseDeletePrompt` | Style only through the `GetStoryStyle` / `GetStoryDetails` tools. The service gets `AIStoryBuildersService storyService` in its constructor ([:40-48](../AIStoryBuildersV2.Shared/StoryChat/StoryChatService.cs)). |
@@ -966,7 +942,7 @@ flowchart LR
 | Anthropic images, speech or video | Its API returns text only ([SM §4.5](Architecture.md#sm-45-provider-capabilities-read-from-each-providers-public-docs-on-2026-12-19)) |
 | Captions, background music, sound effects | Not requested |
 | Portrait video | 16:9 only in this release |
-| Lip sync, or several motion clips per paragraph | One clip per paragraph keeps cost predictable |
+| Lip sync | Not needed for narrated video |
 | Voice cloning or uploaded voices | Consent and abuse questions; provider preset voices only |
 | Reading `.stybldmedia` in AIStoryBuilders Pro | Separate product |
 | Images in Word export | Not requested |
@@ -993,7 +969,7 @@ flowchart LR
 | Export writes `Manifest.config` with `StybldFormatVersion = "03.62.00"` and then every file in the story folder | [ExportImport.cs:55-90](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.ExportImport.cs), [StoryContracts.cs:60](../AIStoryBuildersV2.Shared/Stories/StoryContracts.cs) |
 | `IsSupportedVersion` accepts at most 3 numeric segments, `n1*10000 + n2*100 + n3 <= 36200` | [ExportImport.cs:152-165](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.ExportImport.cs) |
 | V1 has the same kind of gate, comparing with its own app version (`03.62.00` in its last release) | V1 at git tag `v1-final`, `Services/AIStoryBuildersService.ExportImport.cs` |
-| The only `.stybld` entry point is the Library page's `InputFile accept=".stybld"`. The handler checks size (50 MB), not the extension. | [Library.razor:26, 244-259](../AIStoryBuildersV2.Shared/Pages/Library.razor) |
+| The Library page imports `.stybld` and `.stybldmedia`. The extension only sets the size limit; the content decides which kind it is. | [Library.razor](../AIStoryBuildersV2.Shared/Pages/Library.razor) |
 | Import is `Task<string> ImportProjectAsync(byte[])`. It returns a message, and success equals `ImportMessages.Success(title)`. | [ExportImport.cs:97-149](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.ExportImport.cs) |
 | Zip entries are validated for path and size by `SafeZip` | [SafeZip.cs](../AIStoryBuildersV2.Shared/Stories/Storage/SafeZip.cs) |
 | Stories are deleted from two places | [Library.razor:210](../AIStoryBuildersV2.Shared/Pages/Library.razor), [DetailsTab.razor:256](../AIStoryBuildersV2.Shared/Components/Workspace/DetailsTab.razor) |
@@ -1003,11 +979,10 @@ flowchart LR
 | Fact | Proof |
 |---|---|
 | Browser stories are one base64 zip each in `localStorage`, about 5 MB for everything, rewritten whole after each edit | [StoryContracts.cs:53-54](../AIStoryBuildersV2.Shared/Stories/StoryContracts.cs), [ZipStoryPersistence.cs:180-204](../AIStoryBuildersV2.Shared/Stories/Storage/ZipStoryPersistence.cs) |
-| Opening another story in the browser deletes the previous story's in-memory folder | [ZipStoryPersistence.cs:77-93](../AIStoryBuildersV2.Shared/Stories/Storage/ZipStoryPersistence.cs) |
+| Opening another story in the browser deletes the previous story's in-memory folder. A story an AI agent uses is unpacked beside the open one instead (WM-D8). | [ZipStoryPersistence.cs](../AIStoryBuildersV2.Shared/Stories/Storage/ZipStoryPersistence.cs) |
 | The paragraph list renders one chapter, with no `@key`, single selection, and a 720 px page | [ManuscriptEditor.razor:87-100, 118](../AIStoryBuildersV2.Shared/Components/Manuscript/ManuscriptEditor.razor), [app.css:282](../AIStoryBuildersV2.Shared/wwwroot/app.css) |
 | Tabs are a static array. Only the active tab is mounted, so switching tabs disposes the component. | [StoryWorkspace.razor:79-112, 127-131](../AIStoryBuildersV2.Shared/Pages/StoryWorkspace.razor) |
 | Leaving a story runs `OnLocationChangingAsync`, which can cancel the navigation | [StoryWorkspace.razor:289-321](../AIStoryBuildersV2.Shared/Pages/StoryWorkspace.razor) |
-| Nothing displays local binary files today, and the MAUI page hosts a plain `BlazorWebView` | [MainPage.xaml](../AIStoryBuildersV2/MainPage.xaml) |
 | Saving a file: `IFileExportService.SaveAsync(name, Stream, contentType)`. The browser version reads the whole file into memory. | [HostContracts.cs:31-35](../AIStoryBuildersV2.Shared/Hosting/HostContracts.cs), [asb.js:84-95](../AIStoryBuildersV2.Shared/wwwroot/asb.js) |
 | `HttpClient`: 5 minute timeout on MAUI, default (100 s) in the browser | [MauiProgram.cs:37](../AIStoryBuildersV2/MauiProgram.cs), [Web Program.cs:26](../AIStoryBuildersV2.Web/Program.cs) |
 | There are no bUnit or browser tests. Testable logic must sit in Shared. | [AIStoryBuildersV2.Tests.csproj](../AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj) |
@@ -1016,7 +991,7 @@ flowchart LR
 
 | Fact | Proof |
 |---|---|
-| Settings hold one chat provider and one key | [SettingsContracts.cs:11](../AIStoryBuildersV2.Shared/Settings/SettingsContracts.cs) |
+| Settings hold one chat provider and its key. Media providers and keys are stored separately ([SM §6](Contracts.md#sm-6-contracts)). | [SettingsContracts.cs](../AIStoryBuildersV2.Shared/Settings/SettingsContracts.cs) |
 | Keys: SecureStorage on MAUI; plaintext `localStorage` in the browser | [MauiSettingsStore.cs](../AIStoryBuildersV2/Services/MauiSettingsStore.cs), `BrowserSettingsStore` in [AppSettingsService.cs](../AIStoryBuildersV2.Shared/Settings/AppSettingsService.cs) |
 | The "AI guesses X" pattern: `PromptTemplateService.BuildMessages` → `ChatOptionsFactory.CreateJsonOptions` → `LlmCallHelper.CallLlmWithRetry<T>` with a mapper that drops unknown names | [DetectCharacterAttributes.cs:19-48](../AIStoryBuildersV2.Shared/AI/OrchestratorMethods.DetectCharacterAttributes.cs), [LlmCallHelper.cs:88](../AIStoryBuildersV2.Shared/AI/LlmCallHelper.cs) |
 | That pattern returns `null` when its attempts run out, throws `LlmCallException` on an auth failure, and takes no `CancellationToken` | [LlmCallHelper.cs:88-150](../AIStoryBuildersV2.Shared/AI/LlmCallHelper.cs) |
@@ -1177,7 +1152,7 @@ Trim the common prefix and suffix first. A full table on a 3,000-paragraph story
 | Paragraph length with narration | Narration length + 0.4 s |
 | Without narration | Words ÷ 2.5 seconds, between 4 and 20 s |
 | Stills motion | Zoom from 1.00 to 1.08, alternating in and out, with a 0.5 s cross-fade |
-| Motion clip | One clip per paragraph, first frame = the paragraph image, length = paragraph length limited to 3–10 s. If narration is longer, hold the last frame with the stills zoom. The clip's own sound is dropped. |
+| Motion clip | One clip per paragraph, or up to 6 equal clips (`MaxClipParts`) when the paragraph is longer than 10 s ([MC §6.1](Contracts.md#mc-61-media-job-changes-smediajobsmediajobcontractscs)). Each is 3–10 s. The first starts from the paragraph image and each later one from the previous clip's last frame. If narration is still longer, hold the last clip's last frame with the stills zoom. The clip's own sound is dropped. |
 | Missing image (refused) | Hold the previous image. If there is none, show the chapter title on a plain background. |
 | Chapter card | 2.5 s with the chapter name, when the scope covers more than one chapter |
 | Video file | MP4, H.264 and AAC, 1920×1080, 30 fps. If H.264 can't be encoded: WebM, VP9 and Opus. |
@@ -1391,7 +1366,7 @@ flowchart LR
 | | |
 |---|---|
 | Status | Built 2026-12-20; B4 (scripted browser run) and the MSIX check in M3 not yet done |
-| Product version | 5.1 ([AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs); 5.0 was the story media release) |
+| Product version | 5.1 ([AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs)) |
 | Tasks | B1–B5 (create all media), M1–M9 (MCP server) |
 | Builds on | [Architecture.md (SM)](Architecture.md#story-media-sm) (SM decisions, `.stybldmedia`), [Architecture.md (V2)](Architecture.md#core-app-v2) (D decisions), [SecurityReview.md](SecurityReview.md) (SEC-001) |
 
@@ -1411,7 +1386,7 @@ flowchart LR
 Two features in one plan:
 
 1. **Create all media.** A **Create all media** button on each chapter and one for the whole story. A dialog asks for the **style** (Storyboard, Cartoon or Realistic) and **Missing only** or **Recreate all**. One job then makes reference sheets, section images, narration, AI motion clips (when a motion key is set), one audiobook per chapter and one video. It works in both the Windows app and the browser app.
-2. **MCP server.** The Windows app can run a local MCP server on `http://127.0.0.1:<port>/mcp` that exposes the app's features as tools: stories, chapters, sections, characters, locations, timelines, knowledge base, AI writing, story chat, import and export, and media (including create all media). No authentication, because it listens on loopback only. A setting turns it on and off; it is **off by default**. The browser app has no MCP server, because a web page can't listen on a port. It hides the setting.
+2. **MCP server.** The Windows app can run a local MCP server on `http://127.0.0.1:<port>/mcp` that exposes the app's features as tools: stories, chapters, sections, characters, locations, timelines, knowledge base, AI writing, story chat, import and export, and media (including create all media). No authentication, because it listens on loopback only. A setting turns it on and off; it is **off by default**. The browser app has no MCP server, because a web page can't listen on a port. It offers the same tools through WebMCP instead ([WM](#webmcp-in-the-browser-app-wm)).
 
 ### MC 2. Goals and non-goals
 #### Goals
@@ -1439,52 +1414,7 @@ Two features in one plan:
 | Changing V1 file formats or `.stybldmedia` | Not needed. Media still goes through `IMediaStore` (AGENTS.md hard rules). |
 | MCP resources, prompts or sampling | Tools only. |
 
-### MC 4. Current state (before this plan)
-#### MC 4.1 Media jobs
-
-| Fact | Proof |
-|---|---|
-| Job kinds are `Sheets, Images, Audiobook, Video`; video modes `NarratedStills, MotionClips` | [MediaJobContracts.cs:3-4](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobContracts.cs#L3) |
-| `MediaScope(Sections, Chapters)`; both null is the whole story | [MediaJobContracts.cs:7-12](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobContracts.cs#L7) |
-| `MediaJobRequest(Title, Kind, Scope, Mode, Recreate, Sheets)` has no style | [MediaJobContracts.cs:16-17](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobContracts.cs#L16) |
-| `IMediaJobService`: `Current`, `EstimateAsync`, `RunAsync` (throws if a job runs), `CancelAsync`, `Changed` | [MediaJobContracts.cs:32-46](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobContracts.cs#L32) |
-| `EstimateAsync` saves the story, then counts sheets, images, speech characters and clips | [MediaJobService.cs:21-67](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L21) |
-| A run does images (unless Audiobook), then speech (Audiobook or Video), then clips (Video + MotionClips), then the file | [MediaJobService.cs:232-269](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L232) |
-| Recreate is honored only for `Images` and `Sheets` | [MediaJobService.cs:308](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L308), [:325](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L325), [:370](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L370), [:406](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L406) |
-| `ShouldMake(slot, hash, recreate)`: make when recreating, or when not current and not declined with the same inputs | [MediaWork.cs:172-173](../AIStoryBuildersV2.Shared/Media/Jobs/MediaWork.cs#L172) |
-| `MediaWork.Style => Index.ActiveStyle` | [MediaWork.cs:12](../AIStoryBuildersV2.Shared/Media/Jobs/MediaWork.cs#L12) |
-| Audiobook files: one per chapter; refused if any section lacks speech. Video: one file for the scope, with notes for silent or imageless sections | [MediaJobService.cs:419-446](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L419) |
-| Outputs are always added, never replaced | [MediaJobService.cs:486-490](../AIStoryBuildersV2.Shared/Media/Jobs/MediaJobService.cs#L486) |
-| Images and clips are kept per style; speech has one slot | [MediaIndex.cs](../AIStoryBuildersV2.Shared/Media/Index/MediaIndex.cs) (`MediaSheet.Images`, `ParagraphMedia.Images`, `Clips`, `Speech`) |
-| `ActiveStyle` defaults to `Sketch` | [MediaIndex.cs:19](../AIStoryBuildersV2.Shared/Media/Index/MediaIndex.cs#L19) |
-| Style names: Sketch shows as "Storyboard" | [MediaUi.cs:15](../AIStoryBuildersV2.Shared/Components/StoryMedia/MediaUi.cs#L15) |
-
-#### MC 4.2 Media UI
-
-| Fact | Proof |
-|---|---|
-| `MediaUi.CreateAsync(request, confirm)`: estimate, confirm dialog, run, notify; "Nothing to create" only for Images and Sheets | [MediaUi.cs:18-43](../AIStoryBuildersV2.Shared/Components/StoryMedia/MediaUi.cs#L18) |
-| Media tab Create panel: kind (Images, Audiobook, Video), From (selected, each chapter, Complete story), video mode, **Review and create** | [MediaTab.razor:35-61](../AIStoryBuildersV2.Shared/Components/StoryMedia/MediaTab.razor#L35) |
-| Style picker in the Media tab header changes `ActiveStyle` | [MediaTab.razor:15-18](../AIStoryBuildersV2.Shared/Components/StoryMedia/MediaTab.razor#L15) |
-| Encode check before Audiobook or Video | [MediaTab.razor:262](../AIStoryBuildersV2.Shared/Components/StoryMedia/MediaTab.razor#L262) |
-| Chapter header buttons: New Chapter, Save, Insert, Delete | [ManuscriptEditor.razor:64-76](../AIStoryBuildersV2.Shared/Components/Manuscript/ManuscriptEditor.razor#L64) |
-| Selected-sections bar: Images, Audiobook, Video | [ManuscriptEditor.razor:129-139](../AIStoryBuildersV2.Shared/Components/Manuscript/ManuscriptEditor.razor#L129) |
-| Capabilities: `MediaCapabilities(Images, Speech, Motion)` | [MediaSettingsContracts.cs:51](../AIStoryBuildersV2.Shared/Media/Settings/MediaSettingsContracts.cs#L51) |
-| Progress bar with Stop, under the workspace tabs | [MediaProgressBar.razor](../AIStoryBuildersV2.Shared/Components/StoryMedia/MediaProgressBar.razor) |
-
-#### MC 4.3 Hosts
-
-| Fact | Proof |
-|---|---|
-| Windows host registers host services, then `AddAIStoryBuildersV2Shared()`; no web server | [MauiProgram.cs:42-70](../AIStoryBuildersV2/MauiProgram.cs#L42) |
-| The Windows app is unpackaged day to day; the Store build is MSIX with `runFullTrust` | [AIStoryBuildersV2.csproj:44-46](../AIStoryBuildersV2/AIStoryBuildersV2.csproj#L44), [Package.appxmanifest:53](../AIStoryBuildersV2/Platforms/Windows/Package.appxmanifest#L53) |
-| The browser app is static files (`Microsoft.NET.Sdk.BlazorWebAssembly`) | [AIStoryBuildersV2.Web.csproj](../AIStoryBuildersV2.Web/AIStoryBuildersV2.Web.csproj) |
-| `IHostCapabilities` has `IsBrowser`, `SupportsMedia` | [HostContracts.cs](../AIStoryBuildersV2.Shared/Hosting/HostContracts.cs) |
-| Media job services are scoped (web view) | [ServiceCollectionExtensions.cs:71-76](../AIStoryBuildersV2.Shared/Hosting/ServiceCollectionExtensions.cs#L71) |
-| Settings page stacks panels; media panel only when `Host.SupportsMedia` | [Settings.razor:9-19](../AIStoryBuildersV2.Shared/Pages/Settings.razor#L9) |
-| Media choices in `Preferences`, keys in `SecureStorage` | [MauiMediaSettingsStore.cs](../AIStoryBuildersV2/Services/MauiMediaSettingsStore.cs) |
-| Before M1, no `ModelContextProtocol` or Kestrel reference in any project. Now only the Windows TFM references `ModelContextProtocol.AspNetCore` `[2.5.0]` and `Microsoft.AspNetCore.App` (MC-D5). | [AIStoryBuildersV2.csproj:89-94](../AIStoryBuildersV2/AIStoryBuildersV2.csproj#L89), [AIStoryBuildersV2.Shared.csproj](../AIStoryBuildersV2.Shared/AIStoryBuildersV2.Shared.csproj) |
-
+### MC 4. Existing services
 #### MC 4.4 Services an MCP server wraps
 
 | Area | Where |
@@ -1494,7 +1424,6 @@ Two features in one plan:
 | Story chat; edits only proposed, applied by the UI's Apply | [StoryChatService.cs](../AIStoryBuildersV2.Shared/StoryChat/StoryChatService.cs) (`ProposeAsync` :484, `BuildTools` :510) |
 | Knowledge base tools (`AIFunctionFactory.Create`) | [KnowledgeBaseTools.cs](../AIStoryBuildersV2.Shared/KnowledgeAssist/KnowledgeBaseTools.cs) |
 | AI writing | `OrchestratorMethods` in [S/AI/](../AIStoryBuildersV2.Shared/AI/), [ParagraphAiHelper.cs](../AIStoryBuildersV2.Shared/Stories/ParagraphAiHelper.cs) |
-| Change notices: only `TextEvent`, `EntityRenamed`, persistence `Changed`, KB `Changed`, `MediaIndex.Changed`; no general "story changed" event | [AIStoryBuildersService.cs](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.cs) |
 | SEC-001: chat edits must not be confirmed by the model | [SecurityReview.md](SecurityReview.md) |
 
 ### MC 5. Design
@@ -1568,11 +1497,11 @@ Nothing in scope to make and Missing only: the Create button reads **Make files 
 
 | Piece | Role |
 |---|---|
-| `McpServerHost` (Windows) | Starts Kestrel on `127.0.0.1:<port>` with `AddMcpServer().WithHttpTransport()`, maps `/mcp`, runs the Host/Origin check middleware, registers each catalog `AIFunction` as an MCP tool. Starts or stops when `McpSettings` changes. |
+| `McpServerHost` (Windows) | Starts Kestrel on `127.0.0.1:<port>` with `AddMcpServer().WithHttpTransport()`, maps `/mcp`, runs the Host/Origin check middleware, registers each catalog `AIFunction` in the ticked groups as an MCP tool. Restarts only when the switch, port or groups change. |
 | `McpToolCatalog` (Shared) | Builds the `AIFunction` list ([MC §6.5](Contracts.md#mc-65-mcp-tools)). Each tool: validates arguments, takes the per-title lock (MC-D9), sets `StoryGraphContext`, calls services, raises `StoryChanged`, returns JSON. |
 | `EstimateLedger` (Shared) | Issues `estimateId`s for paid tools; each is bound to the tool name and a hash of its arguments, used once, valid for 10 minutes. |
 | `UiScope` (Shared) | `UiScopeRegistrar`, rendered once in `MainLayout`, registers its injected `IServiceProvider` and its `ComponentBase.InvokeAsync` (the Blazor renderer's dispatcher, not MAUI `MainThread`). It unregisters in `Dispose`. Media tools run through it. Null when no window is open; if the scope is disposed mid-call (window reload), the tool returns "Window closed; call again". |
-| `McpSettingsService` (Shared) + `IMcpSettingsStore` (host) | `Enabled`, `Port`. Windows store: `Preferences` key `asb.mcp.settings`. |
+| `McpSettingsService` (Shared) + `IMcpSettingsStore` (host) | `Enabled`, `Port`, `Groups`, `ConfirmPaid`, `ConfirmDestructive` ([MC §6.4](Contracts.md#mc-64-mcp-settings)). Windows store: `Preferences` key `asb.mcp.settings`. Browser store: `localStorage` key `asb2:agents`. |
 | `AgentSettingsPanel.razor` (Shared) | Shown when `IHostCapabilities.SupportsMcpServer` or `SupportsWebMcp`. |
 
 ### MC 7. Flows
@@ -1664,14 +1593,18 @@ flowchart TD
   F -- "unknown, used, expired or args differ" --> G["Error: get a new estimate"]
   F -- ok --> H{"Key configured?"}
   H -- no --> I["Error: add a key in Settings"]
-  H -- yes --> J["Run and return result"]
+  H -- yes --> K{"Counts rose?"}
+  K -- yes --> G
+  K -- no --> L{"Ask first is on: does the user allow it?"}
+  L -- "no, or no answer in 2 minutes" --> M["Error: declined or not answered"]
+  L -- "yes, or asking is off" --> J["Run and return result"]
 ```
 
 #### MC 7.5 Turning the server on and off
 
 ```mermaid
 flowchart TD
-  A["Settings: switch on, Save"] --> B["McpSettingsService.Changed"]
+  A["Settings: switch, port or groups changed (saved at once)"] --> B["McpSettingsService.Changed"]
   B --> C["McpServerHost: stop old listener"]
   C --> D{"Enabled?"}
   D -- no --> E["State Off"]
@@ -1688,8 +1621,8 @@ flowchart TD
 | A web page in the user's browser calls `http://127.0.0.1:<port>` (CSRF, DNS rebinding) | Reject wrong `Host`; reject any `Origin` other than the server's own; for **POST** only, reject `Content-Type` other than `application/json`, which forces a CORS preflight that the server never approves. GET (event stream) and DELETE (end session) are allowed without a body. |
 | Another program on the same computer calls it | Accepted risk of "no auth" (owner's choice). Off by default; the panel says what agents can do. |
 | API keys leak | No tool returns `StoredSettings`, `ISettingsStore` or `IMediaSettingsStore` data; `settings_summary` returns booleans. Errors pass through the existing key redaction. Test M9 greps all tool results for a seeded fake key. |
-| An agent spends money in a loop | Paid tools need a single-use estimate id (MC-D4); one media job at a time; existing no-retry-except-429 rule. |
-| Story text tells the agent to do harm (prompt injection, like SEC-001) | The agent is outside the app; reads return story text as data. Docs tell users to have their agent confirm deletes. `delete_*` tools carry MCP `destructiveHint: true` (confirm the SDK supports it in M1). |
+| An agent spends money in a loop | Paid tools need a single-use estimate id (MC-D4), and the app asks the user first by default (WM-D2); one media job at a time; existing no-retry-except-429 rule. |
+| Story text tells the agent to do harm (prompt injection, like SEC-001) | The agent is outside the app; reads return story text as data. The app asks the user before each delete by default (WM-D2). `delete_*` tools carry MCP `destructiveHint: true` (confirm the SDK supports it in M1). |
 | Path traversal through import/export tools | Exports go only to the fixed exports folder with `StoryTitle`-validated names; imports check extension and size, then use the existing Zip Slip-safe importer. |
 | Logs | Each call logs `MCP|<tool>|<ok/error>|<ms>` with no arguments, because arguments hold story text. |
 | Personal data in docs | Docs use `<port>` and `127.0.0.1` only. |
@@ -1701,12 +1634,43 @@ flowchart TD
 | A whole-story run costs a lot | Estimate before Create; defaults are Missing only and the chapter; motion warning. |
 | Long runs: an MCP call stays open for many minutes | Settled: `media_create_all` returns at once with the job id; the agent polls `media_status` until the job ends, so no call stays open for minutes. |
 | UI and MCP edit the same section | Per-title lock for MCP; UI saves last-write-wins as today; `StoryChanged` refreshes the view. An open section editor dialog keeps its text; on Save it overwrites (documented). |
-| Agent deletes a story by mistake | Story deletes are permanent: `DeleteStoryAsync` deletes the folder's files directly ([AIStoryBuildersService.Edit.cs:151-155](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.Edit.cs#L151)). `delete_story` therefore first writes an export to the exports folder ([MC §6.7](Contracts.md#mc-67-file-paths-in-tools)) and returns its path. Users are told in the panel text. |
+| Agent deletes a story by mistake | Story deletes are permanent: `DeleteStoryAsync` deletes the folder's files directly ([AIStoryBuildersService.Edit.cs:151-155](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.Edit.cs#L151)). `delete_story` therefore first writes an export to the exports folder ([MC §6.7](Contracts.md#mc-67-file-paths-in-tools)) and returns its path. The app also asks before each delete by default (WM-D2). |
 | No window open (app minimized to tray?) | The app has one window **(assumed)**; tools needing `UiScope` return a clear error. |
 | Port collides with another program | Port field; clear Failed state. |
 | Store (MSIX) build blocks listening | `runFullTrust` apps can listen on loopback **(assumed)**; verify in M3 with an MSIX build. |
 
 ## WebMCP in the browser app (WM)
+
+| | |
+|---|---|
+| Status | Built 2026-12-21. WM-T1, WM-T7 and WM-T8 have open checks ([WM §12](Implementation-Tasks.md#wm-12-implementation-tasks)) |
+| Tasks | WM-T1–WM-T8 |
+| Decisions | [WM-D1–WM-D11](Decisions.md#webmcp-in-the-browser-app-wm) |
+| Builds on | [MC](#create-all-media-and-the-mcp-server-mc): the tool catalog, estimate ids and `StoryChanged` |
+
+### WM 1. Goal
+The browser app gives AI agents the same access that the Windows app gives through its MCP server. It uses **WebMCP**, so no server is needed: the page registers the tools with the browser, and an agent running in that browser can call them while the tab is open. The user turns it on with one switch in Settings and can choose which groups of tools agents may use. It is off by default. The Windows app has the same panel, tool groups and confirmations (WM-D1, WM-D2).
+
+### WM 2. Background
+- WebMCP is a proposed web standard from the W3C Web Machine Learning Community Group. Tools run in the page, with the page's own data and sign-ins.
+- Browser support is early and may sit behind a flag, and the API's name has changed twice: `navigator.modelContext`, then `document.modelContext` in the Chrome and Edge trials, then `window.toolManager` in the newest draft. The bridge handles all three (WM-D4).
+- Agents that can call the tools include a browser's built-in assistant, or an extension that bridges WebMCP to an MCP client. Desktop MCP clients can't reach a browser tab directly; the Windows app's MCP server is for them.
+
+### WM 3. Scope
+In scope: every tool in `McpToolCatalog`; one Settings panel with the switch, tool groups, confirmations and status; saying plainly when the browser doesn't support WebMCP.
+
+Out of scope:
+- WebMCP in the Windows app. Its web view would only reach agents inside that web view, and it already has the MCP server.
+- New tools made only for WebMCP. Both apps use one catalog ([MC §6.5](Contracts.md#mc-65-mcp-tools)).
+- Shipping or recommending a particular browser extension.
+
+### WM 4. Rules carried over
+The rules in [AGENTS.md](../AGENTS.md) and the MC part apply unchanged. The ones that shape this feature:
+- The logic goes in Shared. The browser host adds only the JavaScript bridge, the settings store and capability flags.
+- No tool reads, sets or returns an API key (MC-D7).
+- Paid tools need a fresh estimate id (valid 600 s, used once). Paid calls are never retried except on HTTP 429.
+- The bridge is a local file in `wwwroot/js`. No CDN scripts.
+- Every call from JavaScript to .NET is async.
 
 ### WM 5. Design
 
@@ -1722,6 +1686,8 @@ flowchart LR
   P["AgentSettingsPanel"] --> M["McpSettingsService"] --> G
 ```
 
+#### WM 5.1 Pieces
+
 | Piece | Where | Job |
 |---|---|---|
 | `McpToolCatalog` | Shared | The tools, each with a group and flags. Wraps every tool in the gate. |
@@ -1731,15 +1697,41 @@ flowchart LR
 | `McpServerHost` | Windows | Serves the ticked groups; restarts only when the switch, port or groups change |
 | `BrowserWebMcpHost`, `webmcp-bridge.js` | Web | Registers and unregisters the tools and passes calls to .NET |
 
+#### WM 5.2 Flow
+1. At startup and after each settings change, `BrowserWebMcpHost` asks the bridge whether WebMCP is available. If not, the state is `Unsupported` and nothing else happens.
+2. If the switch is on, it gets the tools in the ticked groups from `AgentToolBridge`, and the bridge registers them. Only a change to the switch or the groups changes what is registered; the other settings are read at each call.
+3. A call goes from the bridge to `[JSInvokable] InvokeToolAsync(name, json)`, which runs the same `AIFunction` as the Windows MCP server and returns the same JSON.
+4. If the tool costs money or deletes, and asking is on, the app shows its own dialog first. A no returns "The user declined."
+5. Turning the switch off unregisters every tool. Closing or reloading the tab removes them; they are registered again on load if the switch is on.
+6. Changes made by tools raise `StoryChanged`, so the open page refreshes ([MC §6.8](Contracts.md#mc-68-storychanged)).
+7. Media tools never report a closed window in the browser, because the page is the window.
+
 A paid call: the first call returns an estimate and an id. The second call redeems the id, counts again, asks the user, and only then runs.
+
+#### WM 5.3 Settings panel
+One panel for both apps, last on the Settings page. Its text and behavior are in [UI-Behavior-Spec §21](UI-Behavior-Spec.md#21-ai-agents-both-apps).
+
+The choices the plan left open (one-by-one registration, the app's own dialog, file picking for imports) are settled in WM-D5, WM-D6 and WM-D9. Export and media tools return names, paths and counts, not file bytes.
 
 ### WM 7. Security and privacy
 
+Any agent that the browser lets use the page can call the tools. That is wider than the Windows server's loopback-only access, so the panel and the User Guide say so.
+
 | Threat | Control |
 |---|---|
-| An agent acts without the user knowing | Off by default. Spending and deleting ask first by default. Groups that are off can't be listed or called. |
+| An agent acts without the user knowing | Off by default. Spending and deleting ask first by default. Groups that are off can't be listed or called. `chat_apply` is checked by what the proposal does (SEC-029). |
 | A browser agent or extension the user didn't expect | The browser decides which agents reach a page. The panel and the User Guide say so. The tools go away with the tab. |
-| API keys leak | No tool returns one (MC-D7), and the same test covers the bridge. |
+| API keys leak | No tool returns one (MC-D7), and the same test covers the bridge. An agent can change the model, but not the provider or endpoint, and a saved key is only sent where it was saved for (SEC-028). |
 | Another site calls the tools | They are registered without `exposedTo`, so only this origin's page offers them. |
 | Script injection | The bridge is a local file, with no `eval` and no remote code. |
 | Logs | Tool name, result and time only |
+| An agent spends money or deletes by mistake | Asking first is on by default and is added on top of estimate ids, not used instead of them. A deleted story is exported first. |
+
+### WM 11. Risks
+| Risk | Mitigation |
+|---|---|
+| The WebMCP API changes or ships late. | The bridge is one small file; WM-D4 covers three shapes of the API; the feature stays off by default and says when it's unsupported. |
+| Few users have an agent that can call WebMCP. | The Settings note and User Guide explain which agents can; the Windows MCP server stays available. |
+| Wider exposure than loopback. | Off by default, tool groups, confirmations enforced in Shared, keys never exposed. |
+| Large results (exports, media lists). | Return paths and counts only, as today. |
+| Long media jobs outlive the call. | Same pattern as MCP: start returns at once; the agent polls `media_status`. |

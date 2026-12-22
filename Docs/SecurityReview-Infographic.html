@@ -62,22 +62,22 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
 </head>
 <body>
 <header><div class="in">
-  <small>AI StoryBuilders V2 · version 5.1 · commit 0b80dbe · reviewed 2026-12-20</small>
+  <small>AI StoryBuilders V2 · version 5.1 · commit 639978f · reviewed 2026-12-22</small>
   <h1>Security review at a glance</h1>
-  <p>A single-user app that runs on the user's own device, now with story media and a local MCP server. 27 findings tracked: 23 open, none Critical or High. Four Medium findings need work, two of them before the browser app goes public.</p>
+  <p>A single-user app that runs on the user's own device, with story media and AI agent access. 32 findings tracked: 21 open, none Critical or High. The new findings about AI agents are fixed, including the one High: an agent sending the saved API key to any server.</p>
 </div></header>
 
 <section><div class="in">
-  <div class="head"><h2>The numbers</h2><p class="m">Open findings by severity, plus the four from the last review that are now fixed or resolved.</p></div>
+  <div class="head"><h2>The numbers</h2><p class="m">Open findings by severity, plus the eleven that are fixed or resolved.</p></div>
   <div class="g4">
-    <div class="c"><div class="stat zero">0</div><b>Critical or High open</b><small>SEC-001 (High) is fixed</small></div>
-    <div class="c med"><div class="stat med">4</div><b>Medium</b><small>SEC-003, 004, 011, 012</small></div>
-    <div class="c hl"><div class="stat low">14</div><b>Low</b><small>SEC-006 to 008, 013 to 023</small></div>
+    <div class="c"><div class="stat zero">0</div><b>Critical or High open</b><small>SEC-001 and SEC-028 (High) are fixed</small></div>
+    <div class="c med"><div class="stat med">3</div><b>Medium</b><small>SEC-003, 004, 011</small></div>
+    <div class="c hl"><div class="stat low">13</div><b>Low</b><small>SEC-006 to 008, 014 to 023</small></div>
     <div class="c"><div class="stat info">5</div><b>Informational</b><small>SEC-010, 024 to 027</small></div>
-    <div class="c ok"><div class="stat ok">4</div><b>Fixed or resolved</b><small>SEC-001, 002, 005, 009</small></div>
+    <div class="c ok"><div class="stat ok">11</div><b>Fixed or resolved</b><small>SEC-001, 002, 005, 009, 012, 013, 028 to 032</small></div>
   </div>
-  <div class="bar" role="img" aria-label="27 findings: 4 Medium open, 14 Low open, 5 Informational open, 4 fixed">
-    <span class="b-med" style="flex:4">4 Medium</span><span class="b-low" style="flex:14">14 Low</span><span class="b-info" style="flex:5">5 Info</span><span class="b-ok" style="flex:4">4 fixed</span>
+  <div class="bar" role="img" aria-label="32 findings: 3 Medium open, 13 Low open, 5 Informational open, 11 fixed">
+    <span class="b-med" style="flex:3">3 Medium</span><span class="b-low" style="flex:13">13 Low</span><span class="b-info" style="flex:5">5 Info</span><span class="b-ok" style="flex:11">11 fixed</span>
   </div>
 </div></section>
 
@@ -85,15 +85,15 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
   <div class="head"><h2>Where the findings are</h2><p class="m">Findings per review area. Bar length is the number of findings; colors are severity.</p></div>
   <div class="legend"><span><b class="i-med"></b>Medium</span><span><b class="i-low"></b>Low</span><span><b class="i-info"></b>Informational</span><span><b class="i-ok"></b>Fixed</span></div>
   <div class="c" style="gap:12px">
-    <div class="hbar"><span>AI and prompt injection</span><div class="track" style="width:calc(4/6*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:2"></i><i class="i-ok" style="flex:1"></i></div><b>4</b></div>
-    <div class="hbar"><span>Files and paths</span><div class="track" style="width:calc(5/6*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:3"></i><i class="i-ok" style="flex:1"></i></div><b>5</b></div>
-    <div class="hbar"><span>XSS and client code</span><div class="track" style="width:calc(3/6*100%)"><i class="i-low" style="flex:2"></i><i class="i-ok" style="flex:1"></i></div><b>3</b></div>
-    <div class="hbar"><span>Secrets and credentials</span><div class="track" style="width:calc(5/6*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:3"></i><i class="i-info" style="flex:1"></i></div><b>5</b></div>
-    <div class="hbar"><span>HTTP and MCP server</span><div class="track" style="width:calc(3/6*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:2"></i></div><b>3</b></div>
-    <div class="hbar"><span>Logging</span><div class="track" style="width:calc(1/6*100%)"><i class="i-low" style="flex:1"></i></div><b>1</b></div>
-    <div class="hbar"><span>DoS and robustness</span><div class="track" style="width:calc(2/6*100%)"><i class="i-info" style="flex:1"></i></div><b>2</b></div>
-    <div class="hbar"><span>Dependencies</span><div class="track" style="width:calc(3/6*100%)"><i class="i-low" style="flex:1"></i><i class="i-info" style="flex:1"></i><i class="i-ok" style="flex:1"></i></div><b>3</b></div>
-    <div class="hbar"><span>Privacy</span><div class="track" style="width:calc(1/6*100%)"><i class="i-info" style="flex:1"></i></div><b>1</b></div>
+    <div class="hbar"><span>AI, agents, prompt injection</span><div class="track" style="width:100%"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:2"></i><i class="i-ok" style="flex:5"></i></div><b>8</b></div>
+    <div class="hbar"><span>Files and paths</span><div class="track" style="width:calc(5/8*100%)"><i class="i-low" style="flex:3"></i><i class="i-ok" style="flex:2"></i></div><b>5</b></div>
+    <div class="hbar"><span>XSS and client code</span><div class="track" style="width:calc(3/8*100%)"><i class="i-low" style="flex:2"></i><i class="i-ok" style="flex:1"></i></div><b>3</b></div>
+    <div class="hbar"><span>Secrets and credentials</span><div class="track" style="width:calc(5/8*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:2"></i><i class="i-info" style="flex:1"></i><i class="i-ok" style="flex:1"></i></div><b>5</b></div>
+    <div class="hbar"><span>HTTP and MCP server</span><div class="track" style="width:calc(3/8*100%)"><i class="i-med" style="flex:1"></i><i class="i-low" style="flex:2"></i></div><b>3</b></div>
+    <div class="hbar"><span>Logging</span><div class="track" style="width:calc(1/8*100%)"><i class="i-low" style="flex:1"></i></div><b>1</b></div>
+    <div class="hbar"><span>DoS and robustness</span><div class="track" style="width:calc(2/8*100%)"><i class="i-info" style="flex:1"></i></div><b>2</b></div>
+    <div class="hbar"><span>Dependencies</span><div class="track" style="width:calc(4/8*100%)"><i class="i-low" style="flex:1"></i><i class="i-info" style="flex:1"></i><i class="i-ok" style="flex:2"></i></div><b>4</b></div>
+    <div class="hbar"><span>Privacy</span><div class="track" style="width:calc(1/8*100%)"><i class="i-info" style="flex:1"></i></div><b>1</b></div>
   </div>
 </div></section>
 
@@ -103,12 +103,12 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
     <div class="zone trust"><h3>User's device (trusted)</h3>
       <div><span class="chip">Windows app (MAUI)</span><span class="chip">Browser app (WASM)</span><span class="chip">Shared library</span></div>
       <div><span class="chip">SecureStorage (DPAPI) keys</span><span class="chip warn">localStorage keys, plaintext</span></div>
-      <div><span class="chip warn">Local MCP server · 127.0.0.1 · off by default · no auth</span></div>
+      <div><span class="chip warn">Local MCP server · 127.0.0.1 · off by default · no auth</span><span class="chip warn">WebMCP tools in the browser · off by default</span></div>
       <small>Stories in Documents (shared with V1), media outside the story folder, OPFS in the browser.</small>
     </div>
     <div class="zone untrust"><h3>Untrusted inputs</h3>
       <div><span class="chip">.stybld</span><span class="chip">.stybldmedia</span><span class="chip">Manuscripts</span><span class="chip">KB pages</span><span class="chip">Fingerprints</span></div>
-      <div><span class="chip">LLM responses and tool calls</span><span class="chip">Local MCP callers</span></div>
+      <div><span class="chip">LLM responses and tool calls</span><span class="chip">AI agents (MCP and WebMCP)</span></div>
       <small>All imports go through Zip Slip guards, size limits and title validation.</small>
     </div>
     <div class="zone ext"><h3>External services (HTTPS)</h3>
@@ -120,14 +120,11 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
 </div></section>
 
 <section><div class="in">
-  <div class="head"><h2>The four Medium findings</h2><p class="m">How each one would be exploited, step by step.</p></div>
+  <div class="head"><h2>The three Medium findings</h2><p class="m">How each one would be exploited, step by step.</p></div>
   <div class="g2">
     <div class="c med"><span><span class="sev Medium">Medium</span> <b>SEC-011</b></span><h3>Story Chat proposals are not checked</h3>
       <ol class="flow"><li>Imported text steers the model</li><li>Model proposes <code>DeleteChapter(0)</code></li><li>Preview always says OK</li><li>User clicks Apply</li><li>Every chapter folder renumbered</li></ol>
       <small>Fix: validate targets, stamp the target and re-check it at Apply, show full text.</small></div>
-    <div class="c med"><span><span class="sev Medium">Medium</span> <b>SEC-012</b></span><h3>MCP imports accept UNC paths</h3>
-      <ol class="flow"><li>Agent reads a shared story</li><li>Calls <code>import_manuscript</code> with <code>\\host\share</code></li><li>Guard passes (local caller)</li><li>Windows opens SMB</li><li>NTLM response leaks</li></ol>
-      <small>Fix: refuse UNC, WebDAV and device paths; import only from one folder.</small></div>
     <div class="c med"><span><span class="sev Medium">Medium</span> <b>SEC-003</b></span><h3>Browser keys in plaintext</h3>
       <ol class="flow"><li>User saves up to four keys</li><li>Stored in <code>localStorage</code></li><li>Any same-origin script</li><li>Reads them</li><li>Bills the user's accounts</li></ol>
       <small>Fix: "Remember keys" off by default with <code>sessionStorage</code>; own origin.</small></div>
@@ -153,8 +150,8 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
       <tr><td>SEC-009</td><td>Pre-release .NET 11 toolchain</td><td><span class="sev Info">Info</span></td><td>Dependencies</td><td class="st fixed">Resolved</td></tr>
       <tr><td>SEC-010</td><td>Outdated parsers and untracked vendored libraries</td><td><span class="sev Info">Info</span></td><td>Dependencies</td><td class="st open">Open</td></tr>
       <tr><td>SEC-011</td><td>Story Chat proposals are not checked against the story</td><td><span class="sev Medium">Medium</span></td><td>AI</td><td class="st open">Open</td></tr>
-      <tr><td>SEC-012</td><td>MCP import tools accept UNC, WebDAV and device paths</td><td><span class="sev Medium">Medium</span></td><td>Files</td><td class="st open">Open</td></tr>
-      <tr><td>SEC-013</td><td>A saved key is sent to a changed endpoint</td><td><span class="sev Low">Low</span></td><td>Secrets</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-012</td><td>MCP import tools accept UNC, WebDAV and device paths</td><td><span class="sev Medium">Medium</span></td><td>Files</td><td class="st fixed">Fixed</td></tr>
+      <tr><td>SEC-013</td><td>A saved key is sent to a changed endpoint</td><td><span class="sev Low">Low</span></td><td>Secrets</td><td class="st fixed">Fixed</td></tr>
       <tr><td>SEC-014</td><td>DataExchange connect link replaces settings without asking</td><td><span class="sev Low">Low</span></td><td>Secrets</td><td class="st open">Open</td></tr>
       <tr><td>SEC-015</td><td>Paid text calls resent after transport and server errors</td><td><span class="sev Low">Low</span></td><td>AI</td><td class="st open">Open</td></tr>
       <tr><td>SEC-016</td><td>KB editor loads remote images from imported pages</td><td><span class="sev Low">Low</span></td><td>XSS</td><td class="st open">Open</td></tr>
@@ -169,6 +166,11 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
       <tr><td>SEC-025</td><td>AI responses, downloads and tool loops not size-bounded</td><td><span class="sev Info">Info</span></td><td>DoS</td><td class="st open">Open</td></tr>
       <tr><td>SEC-026</td><td>Update check sends a persistent install id</td><td><span class="sev Info">Info</span></td><td>Privacy</td><td class="st open">Open</td></tr>
       <tr><td>SEC-027</td><td>Windows host error paths can hang or crash a request</td><td><span class="sev Info">Info</span></td><td>DoS</td><td class="st open">Open</td></tr>
+      <tr><td>SEC-028</td><td>An agent can send the saved API key to any server</td><td><span class="sev High">High</span></td><td>AI</td><td class="st fixed">Fixed</td></tr>
+      <tr><td>SEC-029</td><td><code>chat_apply</code> runs deletes that the user blocked</td><td><span class="sev Medium">Medium</span></td><td>AI</td><td class="st fixed">Fixed</td></tr>
+      <tr><td>SEC-030</td><td>An agent can add its own text to the confirmation dialog</td><td><span class="sev Low">Low</span></td><td>AI</td><td class="st fixed">Fixed</td></tr>
+      <tr><td>SEC-031</td><td>Settings tools spend without an estimate or a question</td><td><span class="sev Low">Low</span></td><td>AI</td><td class="st fixed">Fixed</td></tr>
+      <tr><td>SEC-032</td><td>YamlDotNet 18.1.0 had a High advisory (not reachable here)</td><td><span class="sev Low">Low</span></td><td>Dependencies</td><td class="st fixed">Fixed</td></tr>
     </tbody>
   </table></div>
 </div></section>
@@ -177,12 +179,10 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
   <div class="head"><h2>Remediation roadmap</h2><p class="m">Three phases. Every fix stays in the Shared library, the two hosts or <code>web.config</code>; none changes V1's file formats.</p></div>
   <div class="road">
     <div class="phase p1"><h3><span>Phase 1</span>Immediate, this release</h3><ul>
-      <li><b>SEC-012</b> Refuse UNC and device paths; one imports folder</li>
       <li><b>SEC-011</b> Validate and re-check chat proposals</li>
       <li><b>SEC-017</b> Contain story paths; reject <code>:</code></li>
       <li><b>SEC-019</b> Never overwrite backups</li>
-      <li><b>SEC-020</b> MCP limits and production errors</li>
-      <li><b>SEC-013</b> Keys stay with their host</li></ul></div>
+      <li><b>SEC-020</b> MCP limits and production errors</li></ul></div>
     <div class="phase p2"><h3><span>Phase 2</span>Short-term, before public hosting</h3><ul>
       <li><b>SEC-004</b> CSP and security headers</li>
       <li><b>SEC-003</b> Session-only keys by default</li>
@@ -210,6 +210,8 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
       <li>Single-use, CSPRNG estimate ids bound to tool and arguments</li>
       <li>Paid media never retried except after HTTP 429</li>
       <li>No CDN, no third-party scripts, no unsafe deserializers</li>
+      <li>Agent groups and confirmations enforced in Shared, around every tool</li>
+      <li>A saved key goes only to the provider and address it was saved for</li>
       <li>No known vulnerable package in any shipped project</li></ul></div>
     <div class="c hl"><h3>Accepted by the owner (not findings)</h3><ul class="tick">
       <li>Secrets in configuration files (private repository)</li>
@@ -222,6 +224,6 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line)}
   </div>
 </div></section>
 
-<footer><div class="in"><small>Source: <a href="SecurityReview.md">SecurityReview.md</a>. Package data from <code>dotnet list package --vulnerable --include-transitive</code> on 2026-12-20. Only the dev-time AppHost has a known advisory.</small></div></footer>
+<footer><div class="in"><small>Source: <a href="SecurityReview.md">SecurityReview.md</a>. Package data from <code>dotnet list package --vulnerable --include-transitive</code> on 2026-12-22. Only the dev-time AppHost has a known advisory.</small></div></footer>
 </body>
 </html>

@@ -5,12 +5,12 @@ Blazor WebAssembly app that share one Razor class library. **Read these before w
 
 | Read | For |
 |---|---|
-| [Docs/README.md](Docs/README.md) | **Start here.** What each document holds, the part codes (V2, LF, SM, MC, V1F, DE, TD) and how to cite a section. If this file and the docs disagree, the docs win. |
+| [Docs/README.md](Docs/README.md) | **Start here.** What each document holds, the part codes (V2, LF, SM, MC, WM, V1F, DE, TD) and how to cite a section. If this file and the docs disagree, the docs win. |
 | [Docs/Architecture.md](Docs/Architecture.md) | Summary, goals, design, flows, security design and risks of the core app and each feature |
-| [Docs/Decisions.md](Docs/Decisions.md) | Every decision (D1–D35, LF, SM, BM-D, MC-D) and open question |
+| [Docs/Decisions.md](Docs/Decisions.md) | Every decision (D1–D35, LF, SM, BM-D, MC-D, WM-D) and open question |
 | [Docs/Contracts.md](Docs/Contracts.md) | Types, interfaces, settings, prompts and UI strings code must match |
 | [Docs/File-Formats.md](Docs/File-Formats.md) | The exact story file formats. V2 must stay byte-compatible with them. Also `LexicalFingerprint.json`, `media.json` and `.stybldmedia` |
-| [Docs/Implementation-Tasks.md](Docs/Implementation-Tasks.md) | The task lists (T0–T21, T19a–T19f, T21a–T21x, B1–B5, M1–M9), their *done when* checks and acceptance criteria |
+| [Docs/Implementation-Tasks.md](Docs/Implementation-Tasks.md) | The task lists (T0–T21, T19a–T19f, T21a–T21x, B1–B5, M1–M9, WM-T1–WM-T8), their *done when* checks and acceptance criteria |
 | [Docs/UI-Behavior-Spec.md](Docs/UI-Behavior-Spec.md) | What every button, dialog and message does |
 | [Docs/Design/DESIGN.md](Docs/Design/DESIGN.md) and `Docs/Design/*.dc.html` | Layout, tokens and styling |
 | [Docs/Development-And-Testing.md](Docs/Development-And-Testing.md) | SDK, workloads, environment variables, how to run each app, steps that need a person, fixtures and expected results |
@@ -64,7 +64,7 @@ dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj
 | Never put API keys, passwords, real hostnames or personal data in code, tests, logs, docs or commits. The one exception: code may hold public, user-clicked links and public AI-provider endpoints (for example `LexicalFingerprintDefaults.ToolUrl`), never docs. | §9, LF15 |
 | Use Radzen.Blazor components (pinned at `[12.1.9]`), Material icon names and the `--asb-*` tokens in `Shared/wwwroot/app.css` | DESIGN.md |
 | MCP tools live in `Shared/Mcp` as `AIFunction`s. Only the Windows project references `ModelContextProtocol.AspNetCore` and ASP.NET Core; Shared and the browser app never do. No MCP tool reads or returns an API key, and paid tools go through `EstimateLedger`. | MC-D5, MC-D7, MC-D4 |
-| The browser app offers the same tools through WebMCP ([plan](Docs/WebMCP-Plan.md)). Agent access is off by default in both apps. Give every new tool a group. Groups and confirmations are enforced in Shared (`AgentGate`), never in a host or in JavaScript. All WebMCP API code stays in `webmcp-bridge.js`. | WM-D1–WM-D4 |
+| The browser app offers the same tools through WebMCP ([WM](Docs/Architecture.md#webmcp-in-the-browser-app-wm)). Agent access is off by default in both apps. Give every new tool a group. Groups and confirmations are enforced in Shared (`AgentGate`), never in a host or in JavaScript. All WebMCP API code stays in `webmcp-bridge.js`. | WM-D1–WM-D4 |
 | Register shared services in `Shared/Hosting/ServiceCollectionExtensions.cs`, and host services in `MauiProgram.cs` or `AIStoryBuildersV2.Web/Program.cs` | §5.3 |
 
 ## Reference code (read-only, outside this repo)

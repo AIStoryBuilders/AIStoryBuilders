@@ -222,8 +222,7 @@ Most packages are MIT, Apache-2.0 or BSD. One is not, and it allows only non-com
 unmodified in `AIStoryBuildersV2.Shared/wwwroot/media/vendor`, with its license.
 
 Copyright © Xceed Software Inc. (DocX). Commercial use of AI StoryBuilders V2 needs a commercial license for
-DocX. EPPlus and ExcelDataReader were used only by the Utility screens, which were removed (plan D23), so
-they are no longer included. Others: Radzen.Blazor, Markdig, YamlDotNet, Newtonsoft.Json,
+DocX. Others: Radzen.Blazor, Markdig, YamlDotNet, Newtonsoft.Json,
 Blazored.LocalStorage, OllamaSharp, Microsoft.Extensions.AI, OpenAI and Azure.AI.OpenAI (MIT); DiffPlex
 (Apache-2.0); PdfPig and onnxruntime-web (Apache-2.0 / MIT); Microsoft.ML.OnnxRuntime (MIT).
 

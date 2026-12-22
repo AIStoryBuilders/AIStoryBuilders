@@ -54,9 +54,9 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
 <body>
 
 <header><div class="in">
-  <span class="pill">Plan · WM · Docs/WebMCP-Plan.md</span>
+  <span class="pill">Built · WM · Docs/Architecture.md</span>
   <h1 style="margin-top:14px">Let AI agents in the browser use the WebAssembly app, with no server</h1>
-  <p>The Windows app already lets AI agents work with it through a local <b>MCP server</b>. This plan gives the browser app the same 109 tools through <b>WebMCP</b>: the page hands its tools to the browser, and an agent in that browser calls them while the tab is open. There's one switch to turn it on, it's off by default, and every doc and screenshot gets updated for <b>both</b> apps.</p>
+  <p>The Windows app already lets AI agents work with it through a local <b>MCP server</b>. The browser app offers the same 109 tools through <b>WebMCP</b>: the page hands its tools to the browser, and an agent in that browser calls them while the tab is open. There's one switch to turn it on, it's off by default, and the docs and screenshots cover <b>both</b> apps.</p>
 </div></header>
 
 <section><div class="in">
@@ -64,12 +64,12 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
   <div class="tw"><table>
     <thead><tr><th></th><th>Windows app</th><th>Browser app</th></tr></thead>
     <tbody>
-      <tr><td>How agents connect</td><td>MCP server on <code>127.0.0.1:&lt;port&gt;/mcp</code></td><td>WebMCP: <code>document.modelContext</code> in the page</td></tr>
+      <tr><td>How agents connect</td><td>MCP server on <code>127.0.0.1:&lt;port&gt;/mcp</code></td><td>WebMCP, in the page</td></tr>
       <tr><td>Server needed</td><td class="y">Yes, built into the app</td><td class="y">None</td></tr>
       <tr><td>Who can call the tools</td><td>MCP clients on this computer (Claude Code, VS Code, …)</td><td>Agents running in the same browser (built-in assistant or a bridge extension)</td></tr>
       <tr><td>Tools</td><td>109, from <code>McpToolCatalog</code></td><td>The same 109, same names, schemas and results</td></tr>
       <tr><td>Media tools</td><td>Need the app window open</td><td class="y">Always ready, because the page is the window</td></tr>
-      <tr><td>Turned on with</td><td>Settings → MCP server switch and port</td><td>Settings → AI agents in this browser switch</td></tr>
+      <tr><td>Turned on with</td><td>Settings → AI agents on this computer switch</td><td>Settings → AI agents in this browser switch</td></tr>
       <tr><td>Default</td><td>Off</td><td>Off</td></tr>
       <tr><td>Keys shown to agents</td><td class="x">Never</td><td class="x">Never</td></tr>
     </tbody>
@@ -83,7 +83,7 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
     <div class="arrow" aria-hidden="true">→</div>
     <div class="c hl"><h3><code>webmcp-bridge.js</code></h3><p class="m">A local script, no CDN. It registers the tools, and each tool's <code>execute</code> calls <code>DotNet.invokeMethodAsync</code>.</p></div>
     <div class="arrow" aria-hidden="true">→</div>
-    <div class="c hl"><h3><code>AgentToolBridgeService</code> (Shared)</h3><p class="m">Checks tool groups, asks the user to confirm when needed, and runs the same <code>AIFunction</code> from <code>McpToolCatalog</code>.</p></div>
+    <div class="c hl"><h3><code>AgentToolBridge</code> (Shared)</h3><p class="m">Checks tool groups, asks the user to confirm when needed, and runs the same <code>AIFunction</code> from <code>McpToolCatalog</code>.</p></div>
   </div>
   <ol class="flow">
     <li><b>Load</b>If the switch is on, check that the browser supports WebMCP.</li>
@@ -96,7 +96,7 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
 </div></section>
 
 <section><div class="in">
-  <div class="head"><h2>Easy to turn on and set up</h2><p class="m">A new panel on the Settings page of the browser app (the Windows app keeps its MCP server panel). One switch turns it on, with no Save step.</p></div>
+  <div class="head"><h2>Easy to turn on and set up</h2><p class="m">One panel on the Settings page, the same in both apps. One switch turns it on, with no Save step.</p></div>
   <div class="g2">
     <div class="dlg" role="img" aria-label="Sketch of the AI agents in this browser settings panel">
       <h3>AI agents in this browser <span class="pill">Optional</span></h3>
@@ -112,8 +112,8 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
     <div style="display:grid;gap:12px;align-content:start">
       <h3>The status line always says where things stand</h3>
       <div class="status">Ready: 109 tools available to agents in this browser.</div>
-      <div class="status of">Off.</div>
-      <div class="status wa">This browser doesn't support WebMCP yet. See the User Guide for which browsers do.</div>
+      <div class="status of">Off. Agents can't see or use any tools.</div>
+      <div class="status wa">This browser doesn't support WebMCP yet. See which browsers do and how to turn it on.</div>
       <div class="status da">Couldn't register tools: &lt;error&gt;</div>
       <div class="c"><h3>Why it's easy</h3><ul>
         <li>One switch, on at once, and off again just as fast</li>
@@ -127,7 +127,7 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
 </div></section>
 
 <section><div class="in">
-  <div class="head"><h2>Safety</h2><p class="m">More agents can reach a browser tab than the Windows server's loopback-only port, so the plan adds limits on top of the existing rules.</p></div>
+  <div class="head"><h2>Safety</h2><p class="m">More agents can reach a browser tab than the Windows server's loopback-only port, so there are limits on top of the existing rules.</p></div>
   <div class="g3">
     <div class="c ok"><h3>Off by default</h3><p class="m">Nothing is registered until the user turns the switch on.</p></div>
     <div class="c ok"><h3>Keys never exposed</h3><p class="m">No tool reads, sets or returns an API key (MC-D7). The same Keys test runs through the bridge.</p></div>
@@ -142,7 +142,7 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
   <div class="head"><h2>What changes, where</h2></div>
   <div class="g3">
     <div class="c hl"><h3>Shared</h3><ul>
-      <li><code>AgentToolBridgeService</code>, new</li>
+      <li><code>AgentToolBridge</code>, new</li>
       <li><code>McpSettings</code> and status, shared by both apps</li>
       <li><code>AgentSettingsPanel.razor</code>, one panel for both apps</li>
       <li><code>AgentConfirmDialog.razor</code>, new</li>
@@ -167,7 +167,7 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
 <section><div class="in">
   <div class="head"><h2>All documentation and screenshots, for both apps</h2><p class="m">Every doc now covers both apps. Where the two apps look different, the guide shows both screens, labeled <b>Windows app</b> and <b>Browser app</b>.</p></div>
   <div class="g2">
-    <div class="c w"><h3>Documents to update</h3><ul>
+    <div class="c w"><h3>Documents</h3><ul>
       <li><b>User-Guide.md:</b> "Connect an AI agent" in two parts, MCP server (Windows) and WebMCP (browser)</li>
       <li><b>UI-Behavior-Spec.md:</b> the panel, status lines, test button and confirmation dialog</li>
       <li><b>Architecture, Contracts, Decisions</b></li>
@@ -175,15 +175,11 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
       <li><b>SecurityReview</b> and its infographic</li>
       <li><b>README.md</b>, <b>Docs/README.md</b>, <b>AGENTS.md</b></li>
       <li>The <b>in-app Help</b> page</li>
-      <li>The <b>help videos</b> that show Settings or agents</li>
     </ul></div>
     <div style="display:grid;gap:10px;align-content:start">
-      <h3>Screenshots: retake (dashed) and add (solid)</h3>
+      <h3>Screenshots: retaken (dashed) and added (solid)</h3>
       <div class="shots">
-        <div class="shot"><b>01-settings-first-run</b>Both apps</div>
-        <div class="shot"><b>02-settings-providers</b>Both apps</div>
-        <div class="shot"><b>04-settings-saved</b>Both apps</div>
-        <div class="shot"><b>59-logs</b>If tool calls are logged</div>
+        <div class="shot"><b>59-logs</b>Shows tool calls</div>
         <div class="shot"><b>64-help</b>Updated Help page</div>
         <div class="shot new"><b>65-settings-mcp-server-windows</b>Windows app</div>
         <div class="shot new"><b>66-settings-webmcp-browser</b>Browser app</div>
@@ -238,12 +234,12 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
 <section><div class="in">
   <div class="head"><h2>Risks</h2></div>
   <div class="g3">
-    <div class="c w"><h3>The API changes or ships late</h3><p class="m">The script is one small file, T1 pins the API's shape, and the feature stays off and says when it isn't supported.</p></div>
+    <div class="c w"><h3>The API changes or ships late</h3><p class="m">The script is one small file, it handles three shapes of the API, and the feature stays off and says when it isn't supported.</p></div>
     <div class="c w"><h3>Few agents call WebMCP yet</h3><p class="m">The docs explain which agents can, and the Windows MCP server stays available.</p></div>
     <div class="c w"><h3>Wider reach than loopback</h3><p class="m">Off by default, tool groups, confirmations enforced in Shared, and keys never exposed.</p></div>
   </div>
 </div></section>
 
-<footer><div class="in"><small>Source: <code>Docs/WebMCP-Plan.md</code>. Browser support for WebMCP is early and is checked in task T1. Names in this plan may change to match the API that ships.</small></div></footer>
+<footer><div class="in"><small>Source: <a href="Architecture.md#webmcp-in-the-browser-app-wm">Architecture.md</a> (WM). Browser support for WebMCP is early.</small></div></footer>
 </body>
 </html>

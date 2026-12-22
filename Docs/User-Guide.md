@@ -556,6 +556,7 @@ Good to know:
 - Anything that costs money returns an estimate first. The agent has to call again with that estimate to go ahead.
 - Agents never see your API keys.
 - A story an agent deletes is exported first: to the `AIStoryBuildersExports` folder in your Documents (Windows), or to your browser's downloads.
+- **Windows version:** to let an agent import a file, put it in the `AIStoryBuildersImports` folder in your Documents. Agents can't open files anywhere else, except stories they exported. The app makes the folder the first time an agent imports something; you can also make it yourself.
 - In the browser version an agent can't open files on your computer. When it wants to import one, the app asks you to choose the file.
 
 ## 15. Build a knowledge base
@@ -647,6 +648,7 @@ Most problems show a message in the top-right corner, like this one:
 | The app opens on **Settings**, or the library says "Connect an AI provider and verify a model before you create or write stories." | No provider is set up, or no model is verified. | Follow [1. Connect an AI provider](#1-connect-an-ai-provider). |
 | A model list says "No verified models. Verify a model in Settings." | There's no verified model. | Save a model in **Settings** so it's verified. |
 | "Invalid API Key - must start with: sk-" | The OpenAI key is incomplete or isn't an OpenAI key. | Copy the full key again. |
+| "Enter the API key for this provider and endpoint. A saved key is only sent where it was saved for." | You changed the provider or the endpoint address. | Paste the key for the new address and click **Save**. |
 | "Enter an API key.", "Enter the endpoint URL." or "Pick or type a model name." | A required field is empty. | Fill in the field and click **Save**. |
 | "Enter a full URL that starts with https:// or http://." | The endpoint isn't a full web address. | Enter it like `https://<resource>.openai.azure.com/`. |
 | "`<model>` did not pass the `<stage>` check: `<message>` Nothing was saved." | The model couldn't connect, call a tool, or read a small story graph correctly. | Check the key and endpoint. If the stage is the tool call or knowledge graph check, pick a larger, newer model. |

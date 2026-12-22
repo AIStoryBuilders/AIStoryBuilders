@@ -157,6 +157,7 @@ $env:ASB_LIVE_PROVIDER = 'Anthropic'; $env:ASB_LIVE_KEY = '<api-key>'; $env:ASB_
 | Media | `Documents\AIStoryBuildersMedia\{Title}` (desktop), OPFS `media/{Title}` (browser) | Delete the story, or clear site data in the browser |
 | AI agent settings | Windows: Preferences `asb.mcp.settings`. Browser: `localStorage` `asb2:agents`. | Settings → AI agents |
 | MCP and media exports | `Documents\AIStoryBuildersExports` | Delete the files |
+| Files for agents to import | `Documents\AIStoryBuildersImports` | Delete the files |
 
 ---
 
@@ -587,6 +588,9 @@ Run all of them with `dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Test
 | Same list, same result | `AgentToolBridge` lists the catalog's tools with the same schemas and flags, and returns the same JSON as the MCP path | Unit (`AgentAccessTests`) |
 | Groups | A group that is off is not listed, and is refused through the bridge and the MCP path | Unit |
 | Confirmation | No window, declined, timed out and allowed, for a delete; declined and allowed for a paid call; an estimate never asks | Unit |
+| Estimate ids | A paid tool without a fresh id only estimates, whatever the confirmation setting | Unit |
+| Keys | No result or log line contains a key. The bridge runs the same tools as the MCP path, so the MC Keys test applies. | Unit |
+| Unsupported browser | With no WebMCP API the state is `Unsupported` and no error is logged | Scripted browser |
 | Settings | Settings saved by version 5.1 get the safe defaults | Unit (`McpSettingsJsonTests`) |
 | Side-by-side stories | An agent's story opens beside the open one; a late save keeps every file; a newer copy from another tab never replaces the open story | Unit (`ZipStoryPersistenceTests`) |
 | Browser | Below | Scripted browser |

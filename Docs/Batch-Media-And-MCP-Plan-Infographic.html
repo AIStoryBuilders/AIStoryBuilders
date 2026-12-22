@@ -92,7 +92,7 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
   <div class="head"><h2>Feature 2: MCP server (Windows app)</h2><p class="m">An AI agent on your computer connects to <code>http://127.0.0.1:&lt;port&gt;/mcp</code>. No password, because only this computer can reach it. Off until you switch it on in Settings.</p></div>
   <div class="g3">
     <div class="c hl"><h3>Every feature, as tools</h3><p>Stories, chapters, sections, characters, locations, timelines, knowledge base, AI writing, story chat, import and export, and media, including <i>create all media</i>.</p></div>
-    <div class="c w"><h3>Paid work needs two calls</h3><p>The first call returns an estimate and an id. The agent repeats the call with the id to run it. Ids are single-use, expire in 10 minutes, and are refused if costs went up.</p></div>
+    <div class="c w"><h3>Paid work needs two calls</h3><p>The first call returns an estimate and an id. The agent repeats the call with the id to run it. Ids are single-use, expire in 10 minutes, and are refused if costs went up. The app also asks the user first, by default.</p></div>
     <div class="c"><h3>The app stays in sync</h3><p>A new <code>StoryChanged</code> event makes the open story reload after an agent edits it.</p></div>
   </div>
   <div class="tw"><table>
@@ -109,7 +109,7 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
     <thead><tr><th></th><th>Windows app</th><th>Browser app</th></tr></thead>
     <tbody>
       <tr><td>Create all media</td><td class="y">Yes</td><td class="y">Yes</td></tr>
-      <tr><td>MCP server</td><td class="y">Yes, off by default</td><td class="n">No: a web page can't listen on a port. The setting is hidden.</td></tr>
+      <tr><td>MCP server</td><td class="y">Yes, off by default</td><td class="n">No: a web page can't listen on a port. It offers the same tools through WebMCP.</td></tr>
     </tbody>
   </table></div>
 </div></section>
@@ -138,9 +138,8 @@ footer{padding:26px 0 50px;border-top:1px solid var(--line)}
       <li><b>M9</b>Key leak test, security review, docs</li>
     </ul></div>
     <div class="c w"><h3>Still open</h3><ul>
-      <li>Should <i>create all media</i> through MCP return at once and let the agent poll? Default: wait until done.</li>
-      <li>Should Recreate all also re-guess sheet descriptions and voices? Default: no.</li>
-      <li>Kestrel in the Windows app is proven in M1 before anything else.</li>
+      <li>B4: Edge and Chrome check of create all media</li>
+      <li>M3: MCP header guards in a Store (MSIX) build</li>
     </ul></div>
   </div>
 </div></section>

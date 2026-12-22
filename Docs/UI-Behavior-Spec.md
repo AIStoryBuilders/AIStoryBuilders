@@ -49,7 +49,7 @@
 | Route | Page | Source |
 |---|---|---|
 | `/` | Library | D20 |
-| `/logs`, `/settings` | Logs, Settings (`/utility` was removed with fine-tuning, D23) | D20 |
+| `/logs`, `/settings` | Logs, Settings | D20 |
 | `/help` | Help: the user guide (§7a) **(new, Plan Q18)** | — |
 | `/connect/dataexchange#code=<one-time code>` | Connect Blazor DataExchange (§6.5) **(new, Plan D34)**. The code is in the fragment, never the query; the page removes it from the address bar at once. | D34 |
 | `/story/{title}?tab=<tab>&p=<kbPath>` | Story Workspace. `title` is `Uri.EscapeDataString`. | D20, D29 |
@@ -71,7 +71,7 @@ Layout: [Library.dc.html](Design/Library.dc.html) top bar. Logo, wordmark "AI St
 | Help **(new, Plan Q18)** | menu · `help_outline` | always | navigate `/help` | — | selected state | — |
 
 - Icons are V1's ([Index.razor:20-32](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor)).
-- V1 hides Home, Logs and Utility until a key is set. V2 always shows Home, Logs, Settings and Help ([V2 §5.6](Architecture.md#v2-56-ui-composition), Q18); V1's Utility is removed (D23). **First run:** when `Settings.GetAsync()` returns `ApiKeyConfigured == false` for a provider that needs a key, the first navigation to `/` redirects to `/settings` once per app start ([V2 §5.4](Architecture.md#v2-54-maui-coexistence-with-v1-d4) "The first run starts at Settings").
+- V1 hides its menu until a key is set. V2 always shows Home, Logs, Settings and Help ([V2 §5.6](Architecture.md#v2-56-ui-composition), Q18). **First run:** when `Settings.GetAsync()` returns `ApiKeyConfigured == false` for a provider that needs a key, the first navigation to `/` redirects to `/settings` once per app start ([V2 §5.4](Architecture.md#v2-54-maui-coexistence-with-v1-d4) "The first run starts at Settings").
 - The menu and the pill are hidden inside `/story/*`, which has its own top bar ([StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html)).
 - **Update check, browser app only (V1 Online, Plan Q24):** once per app start, `GET <aistorybuilders-site>/api/VersionOnline/getversiononline?paramGUID={guid}&paramCurrentVersion={version}`. If the published version is newer, a strip under the top bar links "* Update Available - Close web browser and reload *" to the documentation site. A failed check shows nothing. The Windows app makes no check.
 
@@ -178,7 +178,7 @@ Layout: Library artboard Settings view. Header "Settings" **(design)**, sub "Con
 | Field | Control | Shown when | Default | Validation (inline, under the field, `kgb-err` style) |
 |---|---|---|---|---|
 | "AI Provider:" | `RadzenDropDown<LlmProvider>`: Blazor DataExchange **(new, Plan D34)**, OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama (Fake in DEBUG) | always | saved, else Anthropic ([V2 §6.3](Contracts.md#v2-63-settings-llm-and-probe-sharedsettings-sharedllm)) | — |
-| "API Key:" | `RadzenPassword`, placeholder "Paste the key" **(KGB)**. When a key is saved: badge "Configured" **(KGB)** + **Replace** + **Clear key**. When none: badge "Not set" **(KGB)**. When a DataExchange key was redeemed but not saved (§6.5): badge "Received from Blazor DataExchange (`dx_XXXXXXXX…`), not saved yet" + **Replace** **(new)**; the key itself is never shown. | provider needs a key (`LlmDefaults.RequiresKey`) | empty | Missing on Save: "Enter an API key." **(new)**. OpenAI key that does not start with `sk-`: "Invalid API Key - must start with: sk-" (V1 toast text, shown inline). Blazor DataExchange keys start with `dx_` and are not prefix-checked. |
+| "API Key:" | `RadzenPassword`, placeholder "Paste the key" **(KGB)**. When a key is saved: badge "Configured" **(KGB)** + **Replace** + **Clear key**. When none: badge "Not set" **(KGB)**. When a DataExchange key was redeemed but not saved (§6.5): badge "Received from Blazor DataExchange (`dx_XXXXXXXX…`), not saved yet" + **Replace** **(new)**; the key itself is never shown. A saved key counts only for the provider and the endpoint scheme, host and port it was saved for; when the endpoint changes, the badge is "Not set" with "Enter the API key for this provider and endpoint. A saved key is only sent where it was saved for." **(new, SEC-013)**. | provider needs a key (`LlmDefaults.RequiresKey`) | empty | Missing on Save: "Enter an API key." **(new)**. OpenAI key that does not start with `sk-`: "Invalid API Key - must start with: sk-" (V1 toast text, shown inline). Blazor DataExchange keys start with `dx_` and are not prefix-checked. |
 | Endpoint | `RadzenTextBox`, placeholder from KGB (`LlmSettingsForm.razor:58`). Label "Azure OpenAI Endpoint:" for Azure, "Endpoint" **(KGB)** for Ollama, "Blazor DataExchange Gateway URL:" (placeholder `https://<gateway-host>/v1/`) for DataExchange **(new)**. For DataExchange, when the host's `DataExchangeOptions.BaseUrl` is set, the box is replaced by the URL as read-only text and is filled from it on choosing the provider (Plan D34). | Azure OpenAI, Ollama, Blazor DataExchange (`LlmDefaults.RequiresEndpoint`) | empty; DataExchange: the configured gateway URL | Missing: "Enter the endpoint URL." **(new)**. Not an absolute http(s) URL: "Enter a full URL that starts with https:// or http://." **(new)** |
 | Connect code **(new, Plan D34)** | **Have a connect code?** (Light, `link`) opens a `RadzenTextBox` "Connect code:" (placeholder "Paste the code from Blazor DataExchange") with **Connect** (Primary, `link`, `BusyText="Connecting…"`) and **Cancel**. A pasted connect link (`…#code=…`) is reduced to its code. Help: "A connect code works once, for about a minute. AI StoryBuilders trades it for an API key and checks the recommended model, then saves both." | Blazor DataExchange | — | No code: "Paste the connect code first." No valid gateway URL: "Enter the gateway URL first." Gateway errors: the §6.5 messages, inline. |
 | Model label | V1 labels: "Azure OpenAI Model Deployment Name:", "Anthropic Model:", "Google AI Model:", "Blazor DataExchange Model:" **(new)**, otherwise "Default AI Model:" | always | the saved model, or `LlmDefaults.DefaultModel(provider)` (empty for DataExchange) | Empty: "Pick or type a model name." **(new)** |
@@ -305,12 +305,6 @@ V1 has no Help page; it links to its GitHub wiki. V2 shows [User-Guide.md](User-
 | Links | `http`/`https`/`mailto` links open in a new tab; any other link shows its text only. |
 
 Keep the guide's headings stable: the Help contents list and any `help#…` link depend on them. Change the guide, not the page.
-
----
-
-## 8. Utility (removed)
-
-V1's Utility page (Fine Tuning, Create Training Data, JsonL Utility, Edit Model Name) is **removed** in V2: fine-tuning is no longer supported (Plan D23, superseded 2026-11-05). There is no `/utility` route and no menu item.
 
 ---
 
@@ -873,8 +867,6 @@ Name dialog inline errors **(KGB)**: "Names can't contain '/' or '\\'.", "The na
 | # | Conflict | Resolution |
 |---|---|---|
 | 1 | The Settings artboard has no Azure endpoint, Clear key or Test connection | [V2 §5.6](Architecture.md#v2-56-ui-composition) and Q8: KGB `LlmSettingsForm` fields plus the probe; the artboard gives layout only |
-| 2 | The Utility artboard shows only the fine-tune list; V1 has three tabs | Utility removed (D23, superseded) |
-| 3 | V1's Utility note "FineTuning in Azure OpenAI is not supported." is shown for every non-OpenAI provider | Moot: Utility removed (D23) |
 | 4 | The artboard's character background types (Personality, Backstory, Relationships) differ from V1's | V1 types (Appearance, Goals, History, Aliases, Facts): they are stored in the files and used by `DetectCharacterAttributes` |
 | 5 | The artboard lists all background types at once; V1 filters by the dropdown | Artboard: list everything, with the type in the heading; the dropdown only sets the type for **Add Background** |
 | 6 | The timeline dialog artboard lacks V1's Description and shows date-times | Keep Description (it is in `Timelines.csv`); use `ShowTime=true` and the artboard labels "Start Date:" and "Stop Date:" |

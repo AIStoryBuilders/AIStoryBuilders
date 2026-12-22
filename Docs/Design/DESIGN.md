@@ -9,7 +9,7 @@ should implement the Blazor UI in `AIStoryBuildersV2.Shared` to match the screen
 
 | File | Screen | Notes |
 |------|--------|-------|
-| `Library.dc.html` | **Library / Home** (+ Settings, Logs, Utility) | App entry point. The artboard's Utility view is not built (D23). |
+| `Library.dc.html` | **Library / Home** (+ Settings, Logs) | App entry point. Ignore the artboard's Utility view (D23). |
 | `StoryWorkspace.dc.html` | **Story Workspace** (a page with tabs; the artboard draws it as a dialog) | The main editing surface. The app puts Knowledgebase before Chat, so Chat is the last tab (§2, V2 Q19), and adds a Media tab when media is set up (D35). |
 | `ManuscriptEditor.dc.html` | **Manuscript Editor** (single page) | The "Chapters" experience, full-screen |
 | `canvas.json` | Canvas index | Positions/titles of the three artboards |
@@ -65,9 +65,7 @@ HTML + inline SVG only because they are static mockups.
 
 ## 1. Library / Home  (`Library.dc.html`)
 
-Top bar: the AIStoryBuilders logo + wordmark, then a `RadzenMenu`. The artboard shows **Home · Logs ·
-Utility · Settings**; the app has **Home · Logs · Settings · Help** (Utility removed, D23; Help added,
-plan Q18). The selected menu item swaps the page body. A purple pill link (`--asb-purple`), **Get a
+Top bar: the AIStoryBuilders logo + wordmark, then a `RadzenMenu` with **Home · Logs · Settings · Help** (plan Q18). The selected menu item swaps the page body. A purple pill link (`--asb-purple`), **Get a
 Developmental Edit Report**, sits to the left of the menu (plan Q24).
 
 - **Home** — action row: **New Story** (success, `add`), **Import Story** (light, `publish` — opens
@@ -81,7 +79,6 @@ Developmental Edit Report**, sits to the left of the menu (plan Q24).
   the provider), a note that *embeddings are handled locally*, and **Save**. Before a key is entered,
   a "get an API key" secondary button links to the provider's console.
 - **Logs** — **Export Log** / **Clear Log** + a table of log entries (date + message).
-- **Utility** — *Removed in V2 (plan D23): fine-tuning is no longer supported. The artboard's Utility view is not built.*
 
 ## 2. Story Workspace  (`StoryWorkspace.dc.html`)
 
