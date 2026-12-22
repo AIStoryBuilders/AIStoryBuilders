@@ -1623,7 +1623,7 @@ flowchart TD
 | API keys leak | No tool returns `StoredSettings`, `ISettingsStore` or `IMediaSettingsStore` data; `settings_summary` returns booleans. Errors pass through the existing key redaction. Test M9 greps all tool results for a seeded fake key. |
 | An agent spends money in a loop | Paid tools need a single-use estimate id (MC-D4), and the app asks the user first by default (WM-D2); one media job at a time; existing no-retry-except-429 rule. |
 | Story text tells the agent to do harm (prompt injection, like SEC-001) | The agent is outside the app; reads return story text as data. The app asks the user before each delete by default (WM-D2). `delete_*` tools carry MCP `destructiveHint: true` (confirm the SDK supports it in M1). |
-| Path traversal through import/export tools | Exports go only to the fixed exports folder with `StoryTitle`-validated names; imports check extension and size, then use the existing Zip Slip-safe importer. |
+| Path traversal through import/export tools | Exports go only to the fixed exports folder with `StoryTitle`-validated names; imports come only from the imports and exports folders (WM-D11), check extension and size, then use the existing Zip Slip-safe importer. |
 | Logs | Each call logs `MCP|<tool>|<ok/error>|<ms>` with no arguments, because arguments hold story text. |
 | Personal data in docs | Docs use `<port>` and `127.0.0.1` only. |
 

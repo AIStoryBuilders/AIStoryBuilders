@@ -158,6 +158,7 @@ $env:ASB_LIVE_PROVIDER = 'Anthropic'; $env:ASB_LIVE_KEY = '<api-key>'; $env:ASB_
 | AI agent settings | Windows: Preferences `asb.mcp.settings`. Browser: `localStorage` `asb2:agents`. | Settings → AI agents |
 | MCP and media exports | `Documents\AIStoryBuildersExports` | Delete the files |
 | Files for agents to import | `Documents\AIStoryBuildersImports` | Delete the files |
+| Files for agents to import | `Documents\AIStoryBuildersImports` | Delete the files |
 
 ---
 

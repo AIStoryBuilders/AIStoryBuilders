@@ -557,6 +557,7 @@ Good to know:
 - Agents never see your API keys.
 - A story an agent deletes is exported first: to the `AIStoryBuildersExports` folder in your Documents (Windows), or to your browser's downloads.
 - **Windows version:** to let an agent import a file, put it in the `AIStoryBuildersImports` folder in your Documents. Agents can't open files anywhere else, except stories they exported. The app makes the folder the first time an agent imports something; you can also make it yourself.
+- **Windows version:** to let an agent import a file, put it in the `AIStoryBuildersImports` folder in your Documents. Agents can't import from anywhere else, except files they exported. The app makes the folder the first time an agent tries to import something; you can also make it yourself.
 - In the browser version an agent can't open files on your computer. When it wants to import one, the app asks you to choose the file.
 
 ## 15. Build a knowledge base
