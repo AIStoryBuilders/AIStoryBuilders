@@ -85,6 +85,27 @@ public class StoryEditTests : IDisposable
     }
 
     [Fact]
+    public void Delete_chapter_removes_a_read_only_folder()
+    {
+        // OneDrive marks folders read-only, and Windows refuses to delete those.
+        foreach (var dir in Directory.GetDirectories(Path_("Chapters"))) new DirectoryInfo(dir).Attributes |= FileAttributes.ReadOnly;
+
+        var chapter = _f.Chapter(1);
+        _f.Service.DeleteChapter(chapter);
+        _f.Service.RestructureChapters(chapter, RestructureType.Delete);
+        Assert.Equal(["Chapter1"], Directory.GetDirectories(Path_("Chapters")).Select(Path.GetFileName));
+        Assert.Equal(Before("Chapters/Chapter2/Chapter2.txt"), Read("Chapters/Chapter1/Chapter1.txt"));
+    }
+
+    [Fact]
+    public void Delete_chapter_throws_when_the_folder_cannot_be_removed()
+    {
+        if (!OperatingSystem.IsWindows()) return;   // only Windows refuses to delete an open file
+        using var open = new FileStream(Path_("Chapters/Chapter1/Chapter1.txt"), FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.ThrowsAny<IOException>(() => _f.Service.DeleteChapter(_f.Chapter(1)));
+    }
+
+    [Fact]
     public async Task Insert_chapter_before_makes_room_then_writes()
     {
         var first = _f.Chapter(1);

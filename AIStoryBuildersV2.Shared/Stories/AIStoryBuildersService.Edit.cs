@@ -206,6 +206,8 @@ public partial class AIStoryBuildersService
     {
         if (!Directory.Exists(path)) return;
         foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+        foreach (var dir in Directory.EnumerateDirectories(path, "*", SearchOption.AllDirectories)) ClearReadOnly(dir);
+        ClearReadOnly(path);
         Directory.Delete(path, recursive: true);
     }
     #endregion
@@ -253,7 +255,10 @@ public partial class AIStoryBuildersService
         }
     }
 
-    /// <summary>Deletes the chapter folder and its paragraphs. The caller renumbers with <see cref="RestructureChapters"/>.</summary>
+    /// <summary>
+    /// Deletes the chapter folder and its paragraphs. The caller renumbers with <see cref="RestructureChapters"/>.
+    /// Throws when the folder can't be removed, so the caller doesn't renumber over it or report success.
+    /// </summary>
     public void DeleteChapter(Chapter objChapter)
     {
         var title = objChapter.Story.Title;
@@ -264,6 +269,7 @@ public partial class AIStoryBuildersService
         catch (Exception ex)
         {
             LogService.WriteToLog("DeleteChapter: " + ex.Message);
+            throw;
         }
         finally
         {
