@@ -99,6 +99,7 @@ Header: "Your stories" **(design)**, sub "Start a new manuscript, import a proje
 | No-model card **(new)** | Shown above the cards when there is no verified model. Text: "Connect an AI provider and verify a model before you create or write stories." **(new)**. New Story stays enabled, but its model dropdown is empty and Create Story is disabled (§0.3). |
 | Empty state **(new)** | "No stories yet. Create one with New Story, or import a project.", in a dashed panel with an `auto_stories` icon |
 | Loading **(new)** | Four skeleton cards until `GetStorysAsync` returns |
+| Opening a story **(new)** | `StoryLoading` covers the window: a book with turning pages, "Opening {title}…" and "Large stories can take a moment." It is painted before `Persist.OpenAsync` starts, and goes away if the story can't be opened. With reduced motion, the book fades gently instead. |
 | Busy (creating or importing) | V1: an indeterminate `RadzenProgressBar` at the top. During manuscript import, progress shows inside the Import Manuscript dialog (§5). The action buttons are disabled **(new)**. |
 | Keyboard | none |
 
@@ -318,7 +319,7 @@ Layout: [StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html) top bar and tab 
 |---|---|
 | Enter | `Persist.OpenAsync(title)` (WASM extracts the zip; MAUI no-op). Then `var kb = await IStoryKnowledgeBaseProvider.OpenAsync(title)` and set `ICurrentStoryKnowledgeBase.Current = kb` (D13). Load the story with `GetStorysAsync()` and match the title, ignoring case. Subscribe to `Persist.Changed`, `Svc.TextEvent` and `Orch.ReadTextEvent`. |
 | Unknown title | Full-page message "This story doesn't exist." **(new)** and a **Back to library** button (Primary, `arrow_back`) |
-| Loading | Indeterminate bar under the tab strip until the story loads |
+| Loading | `StoryLoading` (§2) under the top bar until the story and its first tab are ready. **Close workspace** stays visible **(new)**. |
 | Leave | `NavigationLock` on any navigation away from `/story/{title}`: (1) if a KB page is dirty, KGB `AskUnsavedAsync` (§17.5); (2) `await Persist.FlushAsync(title)`; (3) on failure, see Close workspace; (4) set `CurKb = null`, `await IStoryKnowledgeBaseProvider.CloseAsync(title)`, `IStoryChatService.ClearSession(title)` **(new)**. |
 | MAUI window close | `WindowsShell` flushes and confirms when the story is dirty or a KB page has unsaved edits ([V2 §8](Implementation-Tasks.md#v2-8-file-by-file-changes)) |
 

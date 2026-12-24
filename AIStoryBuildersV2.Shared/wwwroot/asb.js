@@ -24,6 +24,16 @@ window.asb = (function () {
     return {
         noop: function () { },
 
+        // Resolves once the current DOM has been painted. The timer covers hidden tabs, where frames don't run.
+        nextPaint: function () {
+            return new Promise(function (resolve) {
+                setTimeout(resolve, 250);
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () { setTimeout(resolve, 0); });
+                });
+            });
+        },
+
         setUnsaved: function (value) { unsaved = !!value; },
 
         withLock: function (name, target) {

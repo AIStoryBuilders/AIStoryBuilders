@@ -16,6 +16,20 @@ public sealed class BrowserInterop(IJSRuntime js)
     public ValueTask RegisterShortcutsAsync<T>(DotNetObjectReference<T>? target) where T : class =>
         js.InvokeVoidAsync("asb.registerShortcuts", target);
 
+    /// <summary>
+    /// Waits until the pending render is on screen. Call it before long work that would block the UI thread.
+    /// A page that can't answer never stops that work.
+    /// </summary>
+    public async Task NextPaintAsync()
+    {
+        // Lets Blazor send the render before the script starts counting frames.
+        await Task.Yield();
+        try { await js.InvokeVoidAsync("asb.nextPaint"); }
+        catch (JSException) { }
+        catch (JSDisconnectedException) { }
+        catch (OperationCanceledException) { }
+    }
+
     public ValueTask SetUnsavedAsync(bool unsaved) => js.InvokeVoidAsync("asb.setUnsaved", unsaved);
 
     public ValueTask FocusAsync(string selector) => js.InvokeVoidAsync("asb.focus", selector);

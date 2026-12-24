@@ -18,6 +18,7 @@
 @inject IMediaPackagePicker Picker
 @inject IHostCapabilities Host
 @inject MediaUi MediaUi
+@inject BrowserInterop Interop
 <PageTitle>AI StoryBuilders</PageTitle>
 <ServiceEventToasts />
 
@@ -40,7 +41,11 @@
     <RadzenButton Text="Import docx / pdf / txt" Icon="description" ButtonStyle="ButtonStyle.Info" Disabled="busy" Click="ImportManuscriptAsync" />
 </div>
 
-@if (busy)
+@if (opening is not null)
+{
+    <StoryLoading Title="@opening" Overlay="true" />
+}
+else if (busy)
 {
     <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" class="asb-mb" />
 }
@@ -122,6 +127,7 @@ else
     IReadOnlyList<StoryIndexEntry>? entries;
     readonly HashSet<string> missing = new(StringComparer.OrdinalIgnoreCase);
     bool busy;
+    string? opening;
     bool noModel;
     int importKey;
 
@@ -201,10 +207,14 @@ else
     async Task SelectAsync(string title)
     {
         busy = true;
+        opening = title;
+        var opened = false;
         try
         {
+            await Interop.NextPaintAsync();
             await Persist.OpenAsync(title);
             Nav.NavigateTo(StoryTitle.WorkspaceHref(title));
+            opened = true;
         }
         catch (StoryDataMissingException)
         {
@@ -221,6 +231,8 @@ else
         finally
         {
             busy = false;
+            // Once opened, the graphic stays until the workspace replaces this page.
+            if (!opened) opening = null;
         }
     }
 

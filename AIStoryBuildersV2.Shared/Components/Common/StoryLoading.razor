@@ -1,0 +1,18 @@
+@* The book with turning pages shown while a story opens (UI-Behavior-Spec §2 and §9.1). *@
+<div class="asb-opening @(Overlay ? "asb-opening-over" : "")" role="status">
+    <div class="asb-book" aria-hidden="true">
+        <span class="asb-book-cover"></span>
+        <span class="asb-book-page"></span>
+        <span class="asb-book-page"></span>
+        <span class="asb-book-page"></span>
+    </div>
+    <b>Opening @Title…</b>
+    <span>Large stories can take a moment.</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>Covers the whole window instead of filling the space it is in.</summary>
+    [Parameter] public bool Overlay { get; set; }
+}

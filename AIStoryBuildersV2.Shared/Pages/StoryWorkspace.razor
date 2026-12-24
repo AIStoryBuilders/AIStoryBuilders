@@ -22,6 +22,7 @@
 @inject MediaIndexService MediaIndex
 @inject MediaJobService MediaJobs
 @inject IMediaSettingsService MediaSettings
+@inject BrowserInterop Interop
 <PageTitle>@Title · AI StoryBuilders</PageTitle>
 <ServiceEventToasts />
 
@@ -74,7 +75,7 @@
 }
 else if (story is null)
 {
-    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+    <StoryLoading Title="@Title" />
 }
 else
 {
@@ -151,6 +152,7 @@ else
     bool quotaBanner;
     bool elsewhereBanner;
     bool deleted;
+    bool disposed;
     readonly List<ChatBubble> chatBubbles = [];
     bool kbOpen;
     KnowledgeBaseTab? kbTab;
@@ -203,6 +205,9 @@ else
                 missingMessage = "This story doesn't exist.";
                 return;
             }
+            // Most of the loading below doesn't yield, so the loading graphic has to be on screen first.
+            await Interop.NextPaintAsync();
+            if (disposed) return;
             var match = (await Svc.GetStorysAsync()).FirstOrDefault(s => StoryTitle.SameTitle(s.Title, Title));
             if (match is null)
             {
@@ -406,6 +411,7 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
         Persist.Changed -= OnPersistenceChanged;
         Svc.StoryChanged -= OnStoryChanged;
         MediaSettings.Changed -= OnMediaSettingsChanged;
