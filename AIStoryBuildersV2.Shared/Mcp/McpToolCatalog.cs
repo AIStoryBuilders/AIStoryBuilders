@@ -75,9 +75,13 @@ public sealed partial class McpToolCatalog
     void Write(List<McpTool> list, string name, string description, Delegate method, bool destructive = false) => Add(list, name, description, method, destructive: destructive);
     void Paid(List<McpTool> list, string name, string description, Delegate method) => Add(list, name, description, method, paid: true);
 
+    const string DeleteConfirm = "Confirm with the user before calling.";
+
     void Add(List<McpTool> list, string name, string description, Delegate method, bool readOnly = false, bool destructive = false, bool paid = false)
     {
         var text = paid ? description + " Costs money: the first call returns an estimate and an estimateId; call again with the same arguments plus estimateId to run it." : description;
+        // The app's own delete prompt can be turned off in Settings, so the agent must ask in its chat instead.
+        if (destructive && !text.Contains(DeleteConfirm, StringComparison.Ordinal)) text += " " + DeleteConfirm;
         var tool = new McpTool(AIFunctionFactory.Create(method, name, text, Json), readOnly, destructive, paid, GroupOf(name, readOnly, destructive));
         list.Add(tool with { Function = new GatedFunction(this, tool) });
     }

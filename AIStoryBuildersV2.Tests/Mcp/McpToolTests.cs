@@ -88,6 +88,14 @@ public sealed partial class McpToolTests : IDisposable
     }
 
     [Fact]
+    public void Every_delete_tool_tells_the_agent_to_confirm_with_the_user_once()
+    {
+        Assert.All(_catalog.Tools.Where(t => t.Destructive), t =>
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(t.Function.Description, "Confirm with the user before calling\\.")));
+        Assert.All(_catalog.Tools.Where(t => !t.Destructive), t => Assert.DoesNotContain("Confirm with the user", t.Function.Description));
+    }
+
+    [Fact]
     public void Every_app_feature_has_a_tool()
     {
         var names = _catalog.Tools.Select(t => t.Function.Name).ToHashSet();
