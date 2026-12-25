@@ -194,11 +194,11 @@ public sealed partial class McpToolCatalog
         {
             var v = await Get<IMediaSettingsService>().GetAsync();
             object Of(MediaFeatureChoice c) => new { provider = c.Provider, model = c.Model };
-            return new { images = Of(v.Image), speech = Of(v.Speech), motion = Of(v.Motion), providersWithKeys = v.ConfiguredKeys.Select(k => k.ToString()) };
+            return new { images = Of(v.Image), speech = Of(v.Speech), motion = Of(v.Motion), lipSync = Of(v.Choice(MediaFeature.LipSync)), providersWithKeys = v.ConfiguredKeys.Select(k => k.ToString()) };
         }));
 
         Write(list, "media_settings_set", "Turns a media feature on or off, or changes its provider or model. Keys can only be entered in the app.",
-            ([Description("images, speech or motion")] string feature, [Description("GoogleAI, OpenAI or ElevenLabs; \"off\" turns the feature off")] string provider, [Description("Leave out for the provider's default")] string? model = null) =>
+            ([Description("images, speech, motion or lipsync (matches the mouths in motion clips to the voices; Windows app only)")] string feature, [Description("GoogleAI, OpenAI or ElevenLabs; \"off\" turns the feature off")] string provider, [Description("Leave out for the provider's default")] string? model = null) =>
             Run("media_settings_set", async () =>
             {
                 var f = (feature ?? "").Trim().ToLowerInvariant() switch
@@ -206,14 +206,15 @@ public sealed partial class McpToolCatalog
                     "images" or "image" => MediaFeature.Image,
                     "speech" or "audio" => MediaFeature.Speech,
                     "motion" or "video" => MediaFeature.Motion,
-                    _ => throw new McpToolException("feature is images, speech or motion."),
+                    "lipsync" or "lip sync" or "lips" => MediaFeature.LipSync,
+                    _ => throw new McpToolException("feature is images, speech, motion or lipsync."),
                 };
                 string? p = null;
                 if (!string.Equals(provider?.Trim(), "off", StringComparison.OrdinalIgnoreCase))
                     p = Enum.TryParse<MediaProvider>(provider?.Trim(), true, out var mp) && mp != MediaProvider.Fake ? mp.ToString() : throw new McpToolException("provider is GoogleAI, OpenAI, ElevenLabs or off.");
                 await Get<IMediaSettingsService>().SaveChoiceAsync(f, new(p, p is null || string.IsNullOrWhiteSpace(model) ? null : model.Trim()));
                 var can = await Get<IMediaSettingsService>().GetCapabilitiesAsync();
-                return new { saved = true, media = new { images = can.Images, speech = can.Speech, motion = can.Motion } };
+                return new { saved = true, media = new { images = can.Images, speech = can.Speech, motion = can.Motion, lipSync = can.LipSync } };
             }));
     }
 

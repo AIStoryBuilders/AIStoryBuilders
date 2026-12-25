@@ -7,7 +7,7 @@ namespace AIStoryBuildersV2.Shared.Media;
 /// Makes test images and tones without a provider, so the screens can be tried for free. A prompt or text containing
 /// "refuse" is declined, and one containing "fail" fails.
 /// </summary>
-public sealed class FakeMediaClient : IImageClient, ISpeechClient, IMotionClient
+public sealed class FakeMediaClient : IImageClient, ISpeechClient, IMotionClient, ILipSyncClient
 {
     public string Signature => "Fake";
     public string Provider => nameof(MediaProvider.Fake);
@@ -21,7 +21,7 @@ public sealed class FakeMediaClient : IImageClient, ISpeechClient, IMotionClient
         return Trouble(request.Prompt) ?? MediaOutcome<MediaBytes>.Ok(new("image/png", Picture(request.Prompt)));
     }
 
-    public async Task<MediaOutcome<MediaBytes>> SpeakAsync(SpeechRequest request, CancellationToken ct)
+    public async Task<MediaOutcome<SpokenAudio>> SpeakAsync(SpeechRequest request, CancellationToken ct)
     {
         await Task.Delay(100, ct);
         var pitch = 180 + Math.Abs(MediaHash.Of(request.VoiceId)[0] % 8) * 40;
@@ -31,7 +31,7 @@ public sealed class FakeMediaClient : IImageClient, ISpeechClient, IMotionClient
             var value = (short)(Math.Sin(2 * Math.PI * pitch * i / WavFile.SampleRate) * 4000 * (i / (WavFile.SampleRate / 4) % 2 == 0 ? 1 : 0.3));
             BitConverter.TryWriteBytes(samples.AsSpan(i * 2), value);
         }
-        return Trouble(request.Text) ?? MediaOutcome<MediaBytes>.Ok(new("audio/wav", WavFile.Wrap(samples)));
+        return Trouble(request.Text) is { } trouble ? new(trouble.Kind, null, trouble.Message) : MediaOutcome<SpokenAudio>.Ok(new(new("audio/wav", WavFile.Wrap(samples))));
     }
 
     public Task<IReadOnlyList<VoiceInfo>> ListVoicesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<VoiceInfo>>(
@@ -39,6 +39,9 @@ public sealed class FakeMediaClient : IImageClient, ISpeechClient, IMotionClient
 
     /// <summary>Always declined: a video can't be made from nothing. It exercises the fallback to the still image.</summary>
     public Task<MediaOutcome<MediaBytes>> AnimateAsync(MotionRequest request, CancellationToken ct) => Task.FromResult(MediaOutcome<MediaBytes>.Refused());
+
+    /// <summary>Gives the clip back as it is.</summary>
+    public Task<MediaOutcome<MediaBytes>> SyncAsync(LipSyncRequest request, CancellationToken ct) => Task.FromResult(MediaOutcome<MediaBytes>.Ok(request.Video));
 
     static MediaOutcome<MediaBytes>? Trouble(string text) =>
         text.Contains("refuse", StringComparison.OrdinalIgnoreCase) ? MediaOutcome<MediaBytes>.Refused()

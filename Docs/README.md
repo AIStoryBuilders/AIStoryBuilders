@@ -21,7 +21,7 @@ These files hold only what is current. When something changes, replace the old t
 
 [AGENTS.md](../AGENTS.md) holds the working rules for AI coding agents. Where AGENTS.md and these documents disagree, these documents win.
 
-The HTML files in this folder are visual summaries: [Story-Media-Plan-Infographic.html](Story-Media-Plan-Infographic.html), [Batch-Media-And-MCP-Plan-Infographic.html](Batch-Media-And-MCP-Plan-Infographic.html), [WebMCP-Plan-Infographic.html](WebMCP-Plan-Infographic.html), [SecurityReview-Infographic.html](SecurityReview-Infographic.html) and [V5-Live-Test-Report.html](V5-Live-Test-Report.html).
+The HTML files in this folder are visual summaries: [Story-Media-Plan-Infographic.html](Story-Media-Plan-Infographic.html), [Batch-Media-And-MCP-Plan-Infographic.html](Batch-Media-And-MCP-Plan-Infographic.html), [WebMCP-Plan-Infographic.html](WebMCP-Plan-Infographic.html), [Agent-Spend-Without-Asking-Plan-Infographic.html](Agent-Spend-Without-Asking-Plan-Infographic.html), [SecurityReview-Infographic.html](SecurityReview-Infographic.html) and [V5-Live-Test-Report.html](V5-Live-Test-Report.html).
 
 ## Parts and how to cite them
 
@@ -31,9 +31,10 @@ Each topic file is split into parts. Section numbers are prefixed with the part'
 |---|---|---|---|
 | **V2** | Core app | T0–T21 | D1–D35, Q1–Q32 |
 | **LF** | Lexical fingerprint | T19a–T19f | LF1–LF16, LF Q25–Q30 |
-| **SM** | Story media (version 5.0) | T21a–T21x | SM1–SM25, SM Q1–Q8 |
+| **SM** | Story media (version 5.0) | T21a–T21x | SM1–SM31, SM Q1–Q8 |
 | **MC** | Create all media and the MCP server (version 5.1) | B1–B5, M1–M9 | BM-D1–BM-D11, MC-D1–MC-D9, MC Q1–Q10 |
 | **WM** | WebMCP in the browser app, and the AI agents panel in both apps | WM-T1–WM-T8 | WM-D1–WM-D11 |
+| **AS** | Spending without the app's dialog ([plan](Agent-Spend-Without-Asking-Plan.md)) | AS-T1–AS-T4 | AS-D1–AS-D11, AS Q1–Q3 |
 | **V1F** | V1 file format | | |
 | **DE** | Development environment | | |
 | **TD** | Test data and expected results | | |

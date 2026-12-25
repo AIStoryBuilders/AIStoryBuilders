@@ -8,7 +8,8 @@
     @Row(Estimate.ParagraphImages, "image", "images", imageBy)
     @Row(Estimate.SheetImages, "reference sheet", "reference sheets", imageBy)
     @Row(Estimate.SpeechCharacters, "character of speech", "characters of speech", speechBy)
-    @Row(Estimate.MotionClips, "motion clip", "motion clips", $"{motionBy}. Up to {Estimate.MotionSecondsMax} seconds of video")
+    @Row(Estimate.MotionClips, "motion clip", "motion clips", $"{motionBy}. {(Estimate.SpeechCharacters > 0 ? "About this many, depending on the speech. " : "")}Up to {Estimate.MotionSecondsMax} seconds of video")
+    @Row(Estimate.LipSyncClips, "lip sync", "lip syncs", $"{lipsBy}. Up to {Estimate.LipSyncSecondsMax} seconds of video, on top of the clips")
     @if (Estimate.UpToDate > 0)
     {
         @Row(Estimate.UpToDate, "item already up to date", "items already up to date", "You won't pay for these again")
@@ -39,9 +40,9 @@ else
     [Parameter, EditorRequired] public MediaJobRequest Request { get; set; } = default!;
     [Parameter, EditorRequired] public MediaEstimate Estimate { get; set; } = default!;
 
-    string imageBy = "", speechBy = "", motionBy = "", style = "";
+    string imageBy = "", speechBy = "", motionBy = "", lipsBy = "", style = "";
 
-    string Icon => Request.Kind switch { MediaJobKind.Audiobook => "mic", MediaJobKind.Video => "movie", _ => "image" };
+    string Icon => Request.Kind switch { MediaJobKind.Audiobook => "mic", MediaJobKind.Video => "movie", MediaJobKind.Everything => "auto_awesome_motion", _ => "image" };
     string Scope => Request switch
     {
         { Kind: MediaJobKind.Sheets } => "Reference sheets",
@@ -61,8 +62,8 @@ else
     {
         var view = await Settings.GetAsync();
         string By(MediaFeature f) => view.Choice(f).ProviderValue is { } p ? MediaCatalog.DisplayName(p) : "";
-        (imageBy, speechBy, motionBy) = (By(MediaFeature.Image), By(MediaFeature.Speech), By(MediaFeature.Motion));
-        style = MediaUi.StyleName((await MediaIndex.ReconcileAsync(new Story { Title = Request.Title })).ActiveStyle);
+        (imageBy, speechBy, motionBy, lipsBy) = (By(MediaFeature.Image), By(MediaFeature.Speech), By(MediaFeature.Motion), By(MediaFeature.LipSync));
+        style = MediaUi.StyleName(Request.Style ?? (await MediaIndex.ReconcileAsync(new Story { Title = Request.Title })).ActiveStyle);
     }
 
     RenderFragment Row(int count, string one, string many, string note) => __builder =>

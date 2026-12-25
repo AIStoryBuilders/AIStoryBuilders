@@ -1015,7 +1015,7 @@ Model names and limits change often. Check them again when starting T21h, T21n a
 | Google speech | Same endpoint; one voice per request; WAV, 24 kHz, mono, 16-bit; 30 preset voices, kept as a fixed list in code, so no voice request is made (Q8) | Input length limit |
 | Google motion | Same endpoint, synchronous; first-frame image; 3–10 s with a first frame; default 720p, 16:9; always has its own audio; `delivery: "uri"` for larger files needs `store=true` | How long the stored file is kept; whether the download allows browser calls |
 | OpenAI images | `POST /v1/images/generations`, or `/v1/images/edits` when there are reference images; returns `data[0].b64_json`; 1536x1024 landscape | Maximum number of reference images; the docs name both 2.5 and 2.6 models |
-| ElevenLabs speech | `POST /v1/text-to-speech/{voice_id}?output_format=pcm_24000`; `previous_text` and `next_text` for continuity; 10,000 characters per request for `eleven_multilingual_v2`; `GET /v2/voices` with labels | Concurrency limits per plan |
+| ElevenLabs speech | `POST /v1/text-to-speech/{voice_id}/with-timestamps?output_format=pcm_24000`, which also gives each character's times; `previous_text` and `next_text` for continuity; 10,000 characters per request for `eleven_multilingual_v2`; `GET /v2/voices` with labels | Concurrency limits per plan |
 | List prices, for scale only | Google image 1K about $0.034; Google motion 720p about $0.07 per second; ElevenLabs about $0.08 per 1,000 characters | OpenAI price per image |
 
 Unauthenticated preflight checks on 2026-12-19 showed that Google, OpenAI images and ElevenLabs speech accept calls from a browser origin. Authenticated calls were not tested.
@@ -1152,7 +1152,7 @@ Trim the common prefix and suffix first. A full table on a 3,000-paragraph story
 | Paragraph length with narration | Narration length + 0.4 s |
 | Without narration | Words ÷ 2.5 seconds, between 4 and 20 s |
 | Stills motion | Zoom from 1.00 to 1.08, alternating in and out, with a 0.5 s cross-fade |
-| Motion clip | One clip per paragraph, or up to 6 equal clips (`MaxClipParts`) when the paragraph is longer than 10 s ([MC §6.1](Contracts.md#mc-61-media-job-changes-smediajobsmediajobcontractscs)). Each is 3–10 s. The first starts from the paragraph image and each later one from the previous clip's last frame. If narration is still longer, hold the last clip's last frame with the stills zoom. The clip's own sound is dropped. |
+| Motion clip | One clip for each shot of 3–10 s. Shots are cut where someone starts to speak, cover the paragraph completely and have fixed times ([MC §6.1](Contracts.md#mc-61-media-job-changes-smediajobsmediajobcontractscs)). The first starts from the paragraph image and each later one from the frame the previous clip is cut at. A clip that ends early holds its last frame. The clip's own sound is dropped. The mouths follow who is speaking, not the exact words. |
 | Missing image (refused) | Hold the previous image. If there is none, show the chapter title on a plain background. |
 | Chapter card | 2.5 s with the chapter name, when the scope covers more than one chapter |
 | Video file | MP4, H.264 and AAC, 1920×1080, 30 fps. If H.264 can't be encoded: WebM, VP9 and Opus. |
@@ -1224,10 +1224,10 @@ sequenceDiagram
     J->>J: Map names to voices and merge neighbours
     loop Each part
         J->>S: SpeakAsync(voice, text)
-        S-->>J: WAV
+        S-->>J: WAV, with character times from ElevenLabs
     end
     J->>J: Join parts with 150 ms gaps
-    J->>I: Write one WAV and its hash
+    J->>I: Write one WAV, its hash and who speaks when
 ```
 
 | Failure | Behavior |
@@ -1271,7 +1271,9 @@ sequenceDiagram
 
 | Failure | Behavior |
 |---|---|
-| A clip is refused or fails | That paragraph uses its still image |
+| A clip is refused or fails | The still image is shown for that clip's time; the other clips keep theirs |
+| The recorded speech needs more seconds of clips than the user agreed to | The job stops before the first clip and keeps the images and recordings. Creating again shows the exact numbers (SM28). |
+| Lips can't be matched to the recording | The clip is shown as it was made, with a note (SM30) |
 | Neither H.264 nor VP9 can be encoded | The Video buttons are disabled with "This device can't encode video." Checked with `GetSupportAsync` **before** any paid work. |
 | Encoder error, cancel or crash | The sink is disposed without commit and the partial file is deleted. All paid assets are kept, so rendering again costs nothing. |
 | Window minimized or browser tab hidden | Rendering may slow down **(assumed)**. The dialog asks the user to keep the window open. |
@@ -1595,10 +1597,14 @@ flowchart TD
   H -- no --> I["Error: add a key in Settings"]
   H -- yes --> K{"Counts rose?"}
   K -- yes --> G
-  K -- no --> L{"Ask first is on: does the user allow it?"}
+  K -- no --> L{"Asking is on: does the user allow it?"}
   L -- "no, or no answer in 2 minutes" --> M["Error: declined or not answered"]
-  L -- "yes, or asking is off" --> J["Run and return result"]
+  L -- yes --> J["Run and return result"]
+  K -- "no, and asking is off" --> N["Log auto-approved; toast if a window is open, not awaited (AS-D4)"]
+  N --> J
 ```
+
+With asking off ("Let agents spend money without asking me" on), the first call's result also carries `confirmWithUser`, so the agent asks the user in its own chat ([AS](Agent-Spend-Without-Asking-Plan.md)).
 
 #### MC 7.5 Turning the server on and off
 
@@ -1621,7 +1627,7 @@ flowchart TD
 | A web page in the user's browser calls `http://127.0.0.1:<port>` (CSRF, DNS rebinding) | Reject wrong `Host`; reject any `Origin` other than the server's own; for **POST** only, reject `Content-Type` other than `application/json`, which forces a CORS preflight that the server never approves. GET (event stream) and DELETE (end session) are allowed without a body. |
 | Another program on the same computer calls it | Accepted risk of "no auth" (owner's choice). Off by default; the panel says what agents can do. |
 | API keys leak | No tool returns `StoredSettings`, `ISettingsStore` or `IMediaSettingsStore` data; `settings_summary` returns booleans. Errors pass through the existing key redaction. Test M9 greps all tool results for a seeded fake key. |
-| An agent spends money in a loop | Paid tools need a single-use estimate id (MC-D4), and the app asks the user first by default (WM-D2); one media job at a time; existing no-retry-except-429 rule. |
+| An agent spends money in a loop | Paid tools need a single-use estimate id (MC-D4), and the app asks the user first by default (WM-D2); one media job at a time; existing no-retry-except-429 rule. If the user turns on "Let agents spend money without asking me" (a warning first), the agent is told to confirm each estimate in its chat, and the app shows a toast per call that turns asking back on when clicked (AS-D2, AS-D4, AS-D5). |
 | Story text tells the agent to do harm (prompt injection, like SEC-001) | The agent is outside the app; reads return story text as data. The app asks the user before each delete by default (WM-D2). `delete_*` tools carry MCP `destructiveHint: true` (confirm the SDK supports it in M1). |
 | Path traversal through import/export tools | Exports go only to the fixed exports folder with `StoryTitle`-validated names; imports come only from the imports and exports folders (WM-D11), check extension and size, then use the existing Zip Slip-safe importer. |
 | Logs | Each call logs `MCP|<tool>|<ok/error>|<ms>` with no arguments, because arguments hold story text. |
@@ -1701,7 +1707,7 @@ flowchart LR
 1. At startup and after each settings change, `BrowserWebMcpHost` asks the bridge whether WebMCP is available. If not, the state is `Unsupported` and nothing else happens.
 2. If the switch is on, it gets the tools in the ticked groups from `AgentToolBridge`, and the bridge registers them. Only a change to the switch or the groups changes what is registered; the other settings are read at each call.
 3. A call goes from the bridge to `[JSInvokable] InvokeToolAsync(name, json)`, which runs the same `AIFunction` as the Windows MCP server and returns the same JSON.
-4. If the tool costs money or deletes, and asking is on, the app shows its own dialog first. A no returns "The user declined."
+4. If the tool deletes and asking is on, or costs money and "Let agents spend money without asking me" is off, the app shows its own dialog first. A no returns "The user declined." A paid call the app lets through without asking shows a toast instead (AS-D4).
 5. Turning the switch off unregisters every tool. Closing or reloading the tab removes them; they are registered again on load if the switch is on.
 6. Changes made by tools raise `StoryChanged`, so the open page refreshes ([MC §6.8](Contracts.md#mc-68-storychanged)).
 7. Media tools never report a closed window in the browser, because the page is the window.
@@ -1725,7 +1731,7 @@ Any agent that the browser lets use the page can call the tools. That is wider t
 | Another site calls the tools | They are registered without `exposedTo`, so only this origin's page offers them. |
 | Script injection | The bridge is a local file, with no `eval` and no remote code. |
 | Logs | Tool name, result and time only |
-| An agent spends money or deletes by mistake | Asking first is on by default and is added on top of estimate ids, not used instead of them. A deleted story is exported first. |
+| An agent spends money or deletes by mistake | Asking first is on by default and is added on top of estimate ids, not used instead of them. Spending without asking is opt-in, warns when turned on, tells the agent to confirm in its chat, and shows a toast per call (AS). A deleted story is exported first. |
 
 ### WM 11. Risks
 | Risk | Mitigation |

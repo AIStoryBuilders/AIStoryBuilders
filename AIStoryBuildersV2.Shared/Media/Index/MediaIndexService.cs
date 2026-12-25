@@ -106,16 +106,23 @@ public sealed class MediaIndexService : IDisposable
         {
             Swap(lost.Images, to.Images, style);
             Swap(lost.Clips, to.Clips, style);
-            var (a, b) = (lost.MoreClips.GetValueOrDefault(style), to.MoreClips.GetValueOrDefault(style));
-            if (b is { Count: > 0 }) lost.MoreClips[style] = b; else lost.MoreClips.Remove(style);
-            if (a is { Count: > 0 }) to.MoreClips[style] = a; else to.MoreClips.Remove(style);
+            SwapParts(lost.MoreClips, to.MoreClips, style);
+            SwapParts(lost.LipSync, to.LipSync, style);
+            SwapParts(lost.LipReplies, to.LipReplies, style);
         }
         if (lost.Prompt is not null) (to.Prompt, lost.Prompt) = (lost.Prompt, to.Prompt);
-        if (to.Speech?.AssetId is null && lost.Speech is not null) (to.Speech, lost.Speech) = (lost.Speech, null);
+        if (to.Speech?.AssetId is null && lost.Speech is not null) (to.Speech, to.Timing, lost.Speech, lost.Timing) = (lost.Speech, lost.Timing, null, null);
         // What waits now belongs to the section it was taken from, so the author sees that section's words beside it.
         if (lost.Images.Values.Any(s => s.AssetId is not null)) (lost.TextHash, lost.SourceText, lost.Script) = (to.TextHash, to.SourceText, null);
         if (!lost.HasMedia) index.Paragraphs.Remove(lost);
     }, ct);
+
+    static void SwapParts<T>(Dictionary<ImageStyle, T> a, Dictionary<ImageStyle, T> b, ImageStyle style) where T : class, System.Collections.ICollection
+    {
+        var (x, y) = (a.GetValueOrDefault(style), b.GetValueOrDefault(style));
+        if (y is { Count: > 0 }) a[style] = y; else a.Remove(style);
+        if (x is { Count: > 0 }) b[style] = x; else b.Remove(style);
+    }
 
     static void Swap(Dictionary<ImageStyle, MediaSlot> a, Dictionary<ImageStyle, MediaSlot> b, ImageStyle style)
     {
@@ -272,6 +279,9 @@ public sealed class MediaIndexService : IDisposable
             ["clip", _, var s] when Enum.TryParse<ImageStyle>(s, out var style) => entry.Clips[style] = new(),
             ["clip", _, var s, var n] when Enum.TryParse<ImageStyle>(s, out var style) && int.TryParse(n, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var part) && part is > 0 and <= MediaConstants.MaxClipParts
                 => entry.ClipSlot(style, part),
+            ["lips", _, var s, var n] when Enum.TryParse<ImageStyle>(s, out var style) && int.TryParse(n, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var part) && part is >= 0 and <= MediaConstants.MaxClipParts
+                => entry.LipSlot(style, part),
+            ["reply", _, var s, var at] when Enum.TryParse<ImageStyle>(s, out var style) => entry.LipReplySlot(style, at),
             _ => null,
         };
     }

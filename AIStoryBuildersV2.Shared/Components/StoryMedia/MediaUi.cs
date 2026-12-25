@@ -32,14 +32,25 @@ public sealed class MediaUi(MediaJobService jobs, MediaIndexService index, IMedi
             }
             if (confirm)
             {
-                var what = request.Kind switch { MediaJobKind.Audiobook => "audiobook", MediaJobKind.Video => "video", _ => "images" };
+                var what = request.Kind switch { MediaJobKind.Audiobook => "audiobook", MediaJobKind.Video => "video", MediaJobKind.Everything => "all media", _ => "images" };
                 var answer = await dialogs.OpenAsync<MediaConfirmDialog>($"Create {what}?", new Dictionary<string, object?> { ["Request"] = request, ["Estimate"] = estimate },
                     new DialogOptions { Width = "560px", CloseDialogOnEsc = true, ShowClose = true });
                 if (answer is not true) return;
             }
-            Tell(request, await jobs.RunAsync(request));
+            await RunAsync(request.Agreed(estimate));
         }
         catch (Exception ex) { Fail(ex); }
+    }
+
+    /// <summary>
+    /// When the recorded speech needs more seconds of clips than agreed, it asks again with the real numbers (SM28). Only for what
+    /// is missing: everything made so far is new, so making it again would be paid for twice.
+    /// </summary>
+    async Task RunAsync(MediaJobRequest request)
+    {
+        var result = await jobs.RunAsync(request);
+        Tell(request, result);
+        if (result.OverLimit) await CreateAsync(request with { Recreate = false });
     }
 
     /// <summary>Create all media: the dialog asks for the style and what to make, then it runs (Docs/Contracts.md, MC §6.2).</summary>
@@ -56,7 +67,7 @@ public sealed class MediaUi(MediaJobService jobs, MediaIndexService index, IMedi
             var request = await dialogs.OpenAsync<CreateAllMediaDialog>(heading, new Dictionary<string, object?> { ["Title"] = title, ["Scope"] = scope },
                 new DialogOptions { Width = "560px", CloseDialogOnEsc = true, ShowClose = true }) as MediaJobRequest;
             if (request is null) return;
-            Tell(request, await jobs.RunAsync(request));
+            await RunAsync(request);
         }
         catch (Exception ex) { Fail(ex); }
     }
@@ -102,7 +113,7 @@ public sealed class MediaUi(MediaJobService jobs, MediaIndexService index, IMedi
             var key = speech.Signature + "\n" + voiceId;
             if (_samples.TryGetValue(key, out var known)) return known;
             var said = await speech.SpeakAsync(new(voiceId, "The lamp was lit, and the sea went quiet for a while.", null, null), CancellationToken.None);
-            if (said.Value is { } sound) return _samples[key] = "data:audio/wav;base64," + Convert.ToBase64String(sound.Data);
+            if (said.Value is { } sound) return _samples[key] = "data:audio/wav;base64," + Convert.ToBase64String(sound.Audio.Data);
             notify.Notify(NotificationSeverity.Error, "Error", said.Message ?? "The voice could not be played.", 6000);
         }
         catch (Exception ex) { Fail(ex); }

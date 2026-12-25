@@ -9,7 +9,6 @@ namespace AIStoryBuildersV2.Shared.Media;
 public sealed class MediaJobService(IMediaSettingsService settings, IMediaClientProvider clients, MediaIndexService index, MediaTextAssistant assistant,
     IStoryPersistence persistence, AIStoryBuildersService stories, IMediaStore store, IMediaRenderer renderer, LogService log) : IMediaJobService
 {
-    static readonly TimeSpan Gap = TimeSpan.FromMilliseconds(150);
     CancellationTokenSource? _cts;
     Task _running = Task.CompletedTask;
 
@@ -22,11 +21,12 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
     {
         var work = await PrepareAsync(request.Title, ct, request.Style);
         var sections = InScope(work, request);
-        int sheetGuesses = 0, voiceGuesses = 0, sheetImages = 0, images = 0, characters = 0, clips = 0, current = 0;
+        int sheetGuesses = 0, voiceGuesses = 0, sheetImages = 0, images = 0, characters = 0, current = 0;
         var all = request.Kind == MediaJobKind.Everything;
         var speech = request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video or MediaJobKind.Everything ? await clients.GetSpeechAsync() : null;
-        var motion = all && request.Motion ? await clients.GetMotionAsync() : null;
-        var imageMade = new HashSet<(int, int)>();
+        var motion = WantsMotion(request) ? await clients.GetMotionAsync() : null;
+        var lips = motion is not null && speech is not null ? await clients.GetLipSyncAsync() : null;
+        var (imageMade, speechMade) = (new HashSet<(int, int)>(), new HashSet<(int, int)>());
 
         if (request.Kind != MediaJobKind.Audiobook && await clients.GetImageAsync() is { } image)
         {
@@ -49,7 +49,6 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                     var make = work.NeedsPrompt(s) || work.SheetsFor(s).Any(missingSheet.Contains)
                                || MediaWork.ShouldMake(work.Entry(s)?.Images.GetValueOrDefault(work.Style), work.ImageHash(s, prompt, image), RecreatesImages(request));
                     if (make) { images++; imageMade.Add((s.ChapterNumber, s.Sequence)); } else current++;
-                    if (request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips }) clips += ClipsToMake(work, s, make);
                 }
             }
         }
@@ -65,29 +64,124 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 if (Recreates(request) || mayChange || parts.Count == 0 || work.Entry(s)?.Speech?.IsCurrent(MediaWork.SpeechHash(speech, parts)) != true)
                 {
                     characters += s.Text.Length;
-                    // A new recording changes how long its clip is, so the clip is made again too.
-                    if (motion is not null) imageMade.Add((s.ChapterNumber, s.Sequence));
+                    speechMade.Add((s.ChapterNumber, s.Sequence));
                 }
                 else if (request.Kind == MediaJobKind.Audiobook) current++;
             }
         }
+        int clips = 0, known = 0, expected = 0, mouths = 0, mouthsKnown = 0, mouthsExpected = 0;
+        if (motion is not null)
+            foreach (var s in sections)
+            {
+                var at = (s.ChapterNumber, s.Sequence);
+                // Without a picture there will be nothing to animate.
+                if (!imageMade.Contains(at) && work.Entry(s)?.Images.GetValueOrDefault(work.Style)?.File is null) continue;
+                if (speechMade.Contains(at))
+                {
+                    // A new recording changes where every clip starts and ends. Its length is a guess until it is made, unless this
+                    // text already has one: then it is about as long, and asking again after SM28 stopped a job can't guess too low twice.
+                    var recorded = speech is not null && work.Entry(s)?.Speech is { Seconds: not null } r && r.IsCurrent(MediaWork.SpeechHash(speech, work.SpokenParts(s, speech.Provider)));
+                    var spoken = RenderPlanBuilder.ExpectedSpeech(s.Text);
+                    var shots = recorded ? PlanClips(work, s, await CuesAsync(work, s, speech, ct)).Shots
+                        : ShotPlanner.Plan(SpeechCues.Spread(work.Lines(s), spoken), RenderPlanBuilder.SecondsFor(s.Text, spoken));
+                    clips += shots.Count;
+                    expected += shots.Sum(x => x.RequestSeconds);
+                    if (lips is not null && shots.Sum(x => x.HasDialogue ? 1 + x.Replies.Count : 0) is > 0 and var talking)
+                    {
+                        // The recording decides which clips have dialogue, so all of them count for the most it can cost.
+                        mouths += talking;
+                        mouthsExpected += shots.Sum(x => x.RequestSeconds + x.Replies.Sum(r => r.RequestSeconds));
+                    }
+                    continue;
+                }
+                var plan = PlanClips(work, s, await CuesAsync(work, s, speech, ct));
+                var first = imageMade.Contains(at) ? 0 : FirstToMake(work, s, plan, motion, Recreates(request));
+                clips += plan.Shots.Count - first;
+                known += plan.Shots.Skip(first).Sum(x => x.RequestSeconds);
+                if (lips is null) continue;
+                var toSync = plan.Shots.Index().Where(x => x.Item.HasDialogue && (x.Index >= first || NeedsLips(work.Entry(s)!, work.Style, x.Index, x.Item))).ToList();
+                mouths += toSync.Count;
+                mouthsKnown += toSync.Sum(x => x.Item.RequestSeconds);
+                // A clip that is matched again gets new replies too, because they are cut from it.
+                var again = toSync.Select(x => x.Index).ToHashSet();
+                var replies = plan.Shots.Index().SelectMany(x => again.Contains(x.Index) ? x.Item.Replies : RepliesToMake(work.Entry(s)!, work.Style, x.Index, x.Item)).ToList();
+                mouths += replies.Count;
+                mouthsKnown += replies.Sum(r => r.RequestSeconds);
+            }
         int audiobooks = 0, videos = 0;
         if (all && sections.Count > 0)
         {
-            if (motion is not null)
-                clips = sections.Sum(s => ClipsToMake(work, s, Recreates(request) || imageMade.Contains((s.ChapterNumber, s.Sequence))));
             audiobooks = speech is null ? 0 : sections.Select(s => s.ChapterNumber).Distinct().Count();
             videos = 1;
         }
-        return new(sections.Count, sheetGuesses, voiceGuesses, sheetImages, images, characters, clips, clips * MediaConstants.MaxClipSeconds, current, audiobooks, videos);
+        return new(sections.Count, sheetGuesses, voiceGuesses, sheetImages, images, characters, clips, known + (int)Math.Ceiling(expected * SpeechLengthMargin), current, audiobooks, videos,
+            mouths, mouthsKnown + (int)Math.Ceiling(mouthsExpected * SpeechLengthMargin));
     }
 
-    /// <summary>How many of a section's clip parts would be made: all of them when its picture or speech changes, else the missing ones.</summary>
-    static int ClipsToMake(MediaWork work, MediaWork.Section s, bool all)
+    /// <summary>Voices speak at different speeds, so the highest number of seconds is this much above the expected one.</summary>
+    const double SpeechLengthMargin = 1.15;
+
+    static bool WantsMotion(MediaJobRequest r) => r is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips } or { Kind: MediaJobKind.Everything, Motion: true };
+
+    /// <param name="Actions">What each shot shows when the section has no speech. Otherwise the shot's own lines say it.</param>
+    sealed record ClipPlan(IReadOnlyList<Shot> Shots, IReadOnlyList<string> Actions);
+
+    static ClipPlan PlanClips(MediaWork work, MediaWork.Section s, IReadOnlyList<SpeechCue> cues)
     {
-        var entry = work.Entry(s);
-        var parts = RenderPlanBuilder.ClipParts(s.Text, entry?.Speech?.Seconds).Count;
-        return all ? parts : Enumerable.Range(0, parts).Count(p => entry?.ClipPart(work.Style, p)?.AssetId is null);
+        var shots = ShotPlanner.Plan(cues, RenderPlanBuilder.SecondsFor(s.Text, work.Entry(s)?.Speech?.Seconds));
+        return new(shots, cues.Count > 0 ? [.. shots.Select(_ => "")] : MediaWork.Beats(s.Text, shots.Count));
+    }
+
+    /// <summary>
+    /// The first clip to make, or the number of shots when there is none. Each clip starts where the one before ended, so once
+    /// one is made again, every later one is too.
+    /// </summary>
+    static int FirstToMake(MediaWork work, MediaWork.Section s, ClipPlan plan, IMotionClient client, bool recreate)
+    {
+        // Without a picture there is nothing to animate.
+        if (work.Entry(s) is not { } entry || entry.Images.GetValueOrDefault(work.Style)?.File is not { } image) return plan.Shots.Count;
+        for (var part = 0; part < plan.Shots.Count; part++)
+        {
+            var start = part == 0 ? "" : MediaWork.Fitting(entry.ClipPart(work.Style, part - 1))?.AssetId ?? "";
+            var hash = MediaWork.ClipHash(client, image.Id, entry.Prompt?.Text ?? "", plan.Shots[part], part, plan.Shots.Count, plan.Actions[part], start);
+            if (MediaWork.ShouldMake(entry.ClipPart(work.Style, part), hash, recreate)) return part;
+        }
+        return plan.Shots.Count;
+    }
+
+    /// <summary>true for a made clip with dialogue whose lips weren't matched to the current recording yet.</summary>
+    static bool NeedsLips(ParagraphMedia e, ImageStyle style, int part, Shot shot) =>
+        shot.HasDialogue && e.Speech?.AssetId is { } speech && MediaWork.Fitting(e.ClipPart(style, part))?.AssetId is { } clip
+        && MediaWork.ShouldMake(e.LipPart(style, part), MediaWork.LipHash(clip, speech, shot), false);
+
+    /// <summary>The lip synced clip of a shot, when it belongs to the current clip and recording.</summary>
+    static MediaSlot? Synced(ParagraphMedia e, ImageStyle style, int part, Shot shot) =>
+        e.Speech?.AssetId is { } speech && MediaWork.Fitting(e.ClipPart(style, part))?.AssetId is { } clip
+        && e.LipPart(style, part) is { } lips && lips.IsCurrent(MediaWork.LipHash(clip, speech, shot)) ? lips : null;
+
+    static List<LipReply> RepliesToMake(ParagraphMedia e, ImageStyle style, int part, Shot shot) =>
+        Synced(e, style, part, shot)?.AssetId is not { } synced ? []
+            : [.. shot.Replies.Where(r => MediaWork.ShouldMake(e.LipReply(style, ParagraphMedia.ReplyKey(part, r.Cue.Quote!.Value)), MediaWork.ReplyHash(synced, e.Speech!.AssetId!, r), false))];
+
+    /// <summary>Who speaks when in a section's recording. Empty when it has none. Times are worked out for recordings that lack them.</summary>
+    async Task<IReadOnlyList<SpeechCue>> CuesAsync(MediaWork work, MediaWork.Section s, ISpeechClient? client, CancellationToken ct)
+    {
+        if (work.Entry(s) is not { Speech: { File: { } file } speech } entry) return [];
+        if (entry.Cues is { } known) return known;
+        var (lines, pieces) = (work.Lines(s), new List<SpokenPiece>());
+        if (client is not null && work.SpokenParts(s, client.Provider) is var parts && speech.IsCurrent(MediaWork.SpeechHash(client, parts)))
+            pieces = [.. parts.SelectMany(p => p.Chunk(client.MaxChars))];
+        try
+        {
+            await using var stream = await store.OpenReadAsync(work.Title, file, ct);
+            using var copy = new MemoryStream();
+            await stream.CopyToAsync(copy, ct);
+            return SpeechCues.FromRecording(copy.ToArray(), pieces, lines);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return SpeechCues.Spread(lines, speech.Seconds ?? RenderPlanBuilder.ExpectedSpeech(s.Text));
+        }
     }
 
     // Running
@@ -251,7 +345,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
     sealed class Run(MediaJobService owner, MediaJobRequest request, CancellationToken ct)
     {
         int _made, _skipped, _refused, _failed, _inARow, _phase, _phases;
-        bool _motion;
+        bool _motion, _overLimit;
         string? _lastFailure;
         string? _stopped;
         readonly List<string> _outputs = [], _notes = [];
@@ -281,9 +375,10 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 if (request.Kind != MediaJobKind.Sheets && sections.Count == 0) return Result("There is no text to work from.");
 
                 var speech = request.Kind is MediaJobKind.Audiobook or MediaJobKind.Video or MediaJobKind.Everything ? await owner.Clients.GetSpeechAsync() : null;
-                var motion = request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips } || (all && request.Motion) ? await owner.Clients.GetMotionAsync() : null;
+                var motion = WantsMotion(request) ? await owner.Clients.GetMotionAsync() : null;
                 _motion = all ? motion is not null : request.Mode == VideoMode.MotionClips && motion is not null;
-                if (all) _phases = 1 + (speech is null ? 0 : 1) + (motion is null ? 0 : 1) + 1;
+                var lips = motion is not null && speech is not null ? await owner.Clients.GetLipSyncAsync() : null;
+                if (all) _phases = 1 + (speech is null ? 0 : 1) + (motion is null ? 0 : 1) + (lips is null ? 0 : 1) + 1;
 
                 if (request.Kind != MediaJobKind.Audiobook) { Phase(); await ImagesAsync(sections); }
                 if (_stopped is null && speech is not null) { Phase(); await SpeechAsync(sections, speech); }
@@ -291,6 +386,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 if (_stopped is null && (all || request is { Kind: MediaJobKind.Video, Mode: VideoMode.MotionClips }))
                 {
                     if (motion is not null) { Phase(); await ClipsAsync(sections, motion); }
+                    if (_stopped is null && lips is not null) { Phase(); await LipsAsync(sections, lips); }
                     else if (!all) _notes.Add("Motion clips are off, so still images were used.");
                 }
                 if (_stopped is null && container is not null)
@@ -322,7 +418,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         {
             // "3 failed" alone gives nobody a way to fix it.
             if (_lastFailure is { } why && stopped?.Contains(why) != true) _notes.Add("The last error was: " + why);
-            return new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes);
+            return new(stopped is null, stopped, _made, _skipped, _refused, _failed, _outputs, _notes, _overLimit);
         }
 
         void Step(string stage, int done, int total) => owner.Report(new(request, stage, done, total, _refused, _failed, _phases == 0 ? 0 : _phase, _phases));
@@ -418,19 +514,25 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
             {
                 var (s, parts) = x;
                 var hash = MediaWork.SpeechHash(client, parts);
-                var sounds = new List<byte[]>();
-                var pieces = parts.SelectMany(p => DialogueSplitter.Chunk(p.Text, client.MaxChars).Select(t => (p.Voice, Text: t))).ToList();
+                var sounds = new List<SpokenAudio>();
+                var pieces = parts.SelectMany(p => p.Chunk(client.MaxChars)).ToList();
                 var key = work.Entry(s)!.Key;
                 MediaSlot Slot(MediaIndex i) => i.Paragraphs.FirstOrDefault(p => p.Key == key) is { } e ? e.Speech ??= new() : new();
                 for (var n = 0; n < pieces.Count; n++)
                 {
                     var said = await client.SpeakAsync(new(pieces[n].Voice.VoiceId, pieces[n].Text.Trim(), n > 0 ? pieces[n - 1].Text : null, n + 1 < pieces.Count ? pieces[n + 1].Text : null), ct);
                     // A recording with a hole in it would mislead, so one missing part fails the section.
-                    if (said.Kind != MediaOutcomeKind.Ok) return await KeepAsync(said, MediaIndex.Owners.Speech(key), hash, null, Slot);
-                    sounds.Add(said.Value!.Data);
+                    if (said.Kind != MediaOutcomeKind.Ok) return await KeepAsync(new(said.Kind, null, said.Message, said.Stops), MediaIndex.Owners.Speech(key), hash, null, Slot);
+                    sounds.Add(said.Value!);
                 }
-                var whole = WavFile.Join(sounds, Gap);
-                return await KeepAsync(MediaOutcome<MediaBytes>.Ok(new("audio/wav", whole)), MediaIndex.Owners.Speech(key), hash, WavFile.Seconds(whole), Slot);
+                var whole = WavFile.Join([.. sounds.Select(x => x.Audio.Data)], SpeechCues.Gap);
+                var kept = await KeepAsync(MediaOutcome<MediaBytes>.Ok(new("audio/wav", whole)), MediaIndex.Owners.Speech(key), hash, WavFile.Seconds(whole), Slot);
+                if (kept == MediaOutcomeKind.Ok)
+                {
+                    var cues = SpeechCues.FromPieces(pieces, [.. sounds.Select(x => WavFile.Seconds(x.Audio.Data))], sounds);
+                    await _index.UpdateAsync(work.Title, i => SetTiming(i, key, cues), CancellationToken.None);
+                }
+                return kept;
             });
         }
 
@@ -439,45 +541,138 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
         async Task ClipsAsync(List<MediaWork.Section> sections, IMotionClient client)
         {
             await RefreshAsync();
+            var speech = await owner.Clients.GetSpeechAsync();
+            await _index.UpdateAsync(_work.Title, await TimesAsync(sections, speech), ct);
+            await RefreshAsync();
             var (work, style) = (_work, _work.Style);
-            var todo = new List<(ParagraphMedia Entry, MediaFile Image, int Part, IReadOnlyList<string> Beats, int Seconds)>();
+            var todo = new List<(ParagraphMedia Entry, MediaFile Image, int Part, ClipPlan Plan)>();
             foreach (var s in sections)
             {
                 if (work.Entry(s) is not { } entry || entry.Images.GetValueOrDefault(style)?.File is not { } image) continue;
-                var lengths = RenderPlanBuilder.ClipParts(s.Text, entry.Speech?.Seconds);
-                var beats = MediaWork.Beats(s.Text, lengths.Count);
-                // Each clip starts where the one before ended, so once one is made again, every later one is too.
-                for (var part = 0; part < lengths.Count; part++)
-                {
-                    var start = part == 0 ? "" : entry.ClipPart(style, part - 1)?.AssetId ?? "";
-                    var hash = MediaWork.ClipHash(client, image.Id, lengths[part], entry.Prompt?.Text ?? "", part, lengths.Count, beats[part], start);
-                    if (!MediaWork.ShouldMake(entry.ClipPart(style, part), hash, Recreates(request))) continue;
-                    for (; part < lengths.Count; part++) todo.Add((entry, image, part, beats, lengths[part]));
-                }
+                var plan = PlanClips(work, s, entry.Cues ?? []);
+                for (var part = FirstToMake(work, s, plan, client, Recreates(request)); part < plan.Shots.Count; part++) todo.Add((entry, image, part, plan));
             }
+            // The estimate had to guess how long new speech would be. Now it is known, and the clips cost the most (SM28).
+            var seconds = todo.Sum(c => c.Plan.Shots[c.Part].RequestSeconds);
+            if (request.MotionSecondsLimit is { } limit && seconds > limit)
+            {
+                _overLimit = true;
+                _stopped = $"Stopped before animating: the speech needs {todo.Count} motion clips with {seconds} seconds of video, and you agreed to at most {limit}. "
+                    + "The images and recordings are kept. Run it again for only what is missing to see the new numbers.";
+                return;
+            }
+            // The picture that follows each clip, by the clip's asset ID, so a chain is read once.
+            var after = new Dictionary<string, MediaBytes?>();
             await EachAsync("Animating", todo, 1, async c =>
             {
-                var (first, start) = (await ReadAsync(c.Image), "");
-                if (c.Part > 0)
-                {
-                    await RefreshAsync();
-                    if (_work.Index.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key)?.ClipPart(style, c.Part - 1) is { File: { } previous } slot
-                        && await LastFrameAsync(previous) is { } frame)
-                        (first, start) = (frame, slot.AssetId!);
-                }
-                var hash = MediaWork.ClipHash(client, c.Image.Id, c.Seconds, c.Entry.Prompt?.Text ?? "", c.Part, c.Beats.Count, c.Beats[c.Part], start);
-                var outcome = await client.AnimateAsync(new(first, MediaWork.MotionPrompt(c.Entry.Prompt?.Text ?? "", style, c.Part, c.Beats), c.Seconds), ct);
-                return await KeepAsync(outcome, MediaIndex.Owners.Clip(c.Entry.Key, style, c.Part), hash, c.Seconds,
+                var (shot, prompt) = (c.Plan.Shots[c.Part], c.Entry.Prompt?.Text ?? "");
+                if (c.Part > 0) await RefreshAsync();
+                var (first, start, continues) = await StartAsync(c.Entry.Key, c.Image, c.Part, c.Plan);
+                var hash = MediaWork.ClipHash(client, c.Image.Id, prompt, shot, c.Part, c.Plan.Shots.Count, c.Plan.Actions[c.Part], start);
+                var outcome = await client.AnimateAsync(new(first, MediaWork.MotionPrompt(prompt, style, shot, c.Plan.Actions[c.Part], continues), shot.RequestSeconds), ct);
+                return await KeepAsync(outcome, MediaIndex.Owners.Clip(c.Entry.Key, style, c.Part), hash, shot.RequestSeconds,
                     i => i.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key) is { } e ? e.ClipSlot(style, c.Part) : new());
             });
-            if (_refused + _failed > 0) _notes.Add("Sections without a clip use their still image.");
+            if (_refused + _failed > 0) _notes.Add("Where a clip is missing, the still image is shown.");
+
+            // The picture a clip starts from: where the clip before it ends, in the colours of the section's own image (SM29).
+            async Task<(MediaBytes First, string Id, bool Continues)> StartAsync(string key, MediaFile image, int part, ClipPlan plan)
+            {
+                var slot = part == 0 ? null : MediaWork.Fitting(_work.Index.Paragraphs.FirstOrDefault(p => p.Key == key)?.ClipPart(style, part - 1));
+                if (slot is not { AssetId: { } id, File: { } previous }) return (await ReadAsync(image), "", false);
+                if (!after.TryGetValue(id, out var frame))
+                {
+                    // Worked out from the section's image on, so it is also right when an earlier run made the clips before this one.
+                    var (from, _, _) = await StartAsync(key, image, part - 1, plan);
+                    after[id] = frame = await LastFrameAsync(previous, plan.Shots[part - 1].Seconds, from);
+                }
+                // The ID is part of the hash even when the frame can't be read; otherwise the next run would pay for this clip again.
+                return frame is null ? (await ReadAsync(image), id, false) : (frame, id, true);
+            }
         }
 
-        /// <summary>The last frame of a made clip, so the next clip carries on from it. null when it can't be read.</summary>
-        async Task<MediaBytes?> LastFrameAsync(MediaFile clip)
+        /// <summary>
+        /// Matches the mouths in clips with dialogue to the recording (SM30). The clips stay as they are, because later ones start
+        /// from them. Without it a clip is still good enough to show, so trouble here never costs the user their video.
+        /// </summary>
+        async Task LipsAsync(List<MediaWork.Section> sections, ILipSyncClient client)
+        {
+            await RefreshAsync();
+            var style = _work.Style;
+            IEnumerable<(ParagraphMedia Entry, int Part, Shot Shot)> Shots() => sections.Where(s => _work.Entry(s) is not null)
+                .SelectMany(s => PlanClips(_work, s, _work.Entry(s)!.Cues ?? []).Shots.Index().Select(x => (_work.Entry(s)!, x.Index, x.Item)));
+            var todo = Shots().Where(x => NeedsLips(x.Entry, style, x.Part, x.Shot)).ToList();
+            // Those cut from a clip that is matched first. The others are found after that.
+            var again = todo.Select(c => (c.Entry.Key, c.Part)).ToHashSet();
+            var replies = Shots().Sum(x => (again.Contains((x.Entry.Key, x.Part)) ? x.Shot.Replies : RepliesToMake(x.Entry, style, x.Part, x.Shot)).Sum(r => r.RequestSeconds));
+            var seconds = todo.Sum(c => c.Shot.RequestSeconds) + replies;
+            if (request.LipSyncSecondsLimit is { } limit && seconds > limit)
+            {
+                _overLimit = true;
+                _stopped = $"Stopped before matching lips: {seconds} seconds of video need it, and you agreed to at most {limit}. "
+                    + "Everything finished so far is kept. Run it again for only what is missing to see the new numbers.";
+                return;
+            }
+            var before = _refused + _failed;
+            await EachAsync("Matching lips", todo, MediaConstants.LipSyncConcurrency, async c =>
+            {
+                var clip = c.Entry.ClipPart(style, c.Part)!;
+                // Only one person. The provider finds the speaker itself, and gives a second voice to the same mouth.
+                var voice = WavFile.Only((await ReadAsync(c.Entry.Speech!.File!)).Data, c.Shot.Start, c.Shot.Seconds, c.Shot.LipCues.Select(x => (x.Start, x.End)));
+                var outcome = await client.SyncAsync(new(await ReadAsync(clip.File!), new("audio/wav", voice)), ct);
+                return await KeepAsync(outcome, MediaIndex.Owners.Lips(c.Entry.Key, style, c.Part), MediaWork.LipHash(clip.AssetId!, c.Entry.Speech!.AssetId!, c.Shot), clip.Seconds,
+                    i => i.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key) is { } e ? e.LipSlot(style, c.Part) : new());
+            });
+            if (_stopped is null)
+            {
+                await RefreshAsync();
+                var pieces = Shots().SelectMany(x => RepliesToMake(x.Entry, style, x.Part, x.Shot).Select(r => (x.Entry, x.Part, x.Shot, Reply: r))).ToList();
+                await EachAsync("Matching lips in short replies", pieces, MediaConstants.LipSyncConcurrency, async c =>
+                {
+                    var (synced, speech, at) = (Synced(c.Entry, style, c.Part, c.Shot)!, c.Entry.Speech!, ParagraphMedia.ReplyKey(c.Part, c.Reply.Cue.Quote!.Value));
+                    var piece = await CutAsync(synced.File!, c.Reply.Start - c.Shot.Start, c.Reply.Seconds);
+                    var voice = WavFile.Only((await ReadAsync(speech.File!)).Data, c.Reply.Start, c.Reply.Seconds, [(c.Reply.Cue.Start, c.Reply.Cue.End)]);
+                    var outcome = piece is null ? MediaOutcome<MediaBytes>.Failed("A piece of a clip couldn't be cut out.") : await client.SyncAsync(new(piece, new("audio/wav", voice)), ct);
+                    return await KeepAsync(outcome, MediaIndex.Owners.Reply(c.Entry.Key, style, at), MediaWork.ReplyHash(synced.AssetId!, speech.AssetId!, c.Reply), c.Reply.Seconds,
+                        i => i.Paragraphs.FirstOrDefault(p => p.Key == c.Entry.Key) is { } e ? e.LipReplySlot(style, at) : new());
+                });
+            }
+            if (_refused + _failed == before) return;
+            _notes.Add("Where the lips couldn't be matched to the voices, the clip is shown as it was made.");
+            _stopped = null;
+        }
+
+        /// <summary>Works out the speaker times of older recordings, and saves them so the shots stay the same from now on.</summary>
+        async Task<Action<MediaIndex>> TimesAsync(List<MediaWork.Section> sections, ISpeechClient? speech)
+        {
+            var found = new List<(string Key, IReadOnlyList<SpeechCue> Cues)>();
+            foreach (var s in sections)
+                if (_work.Entry(s) is { Speech.AssetId: not null, Cues: null } entry) found.Add((entry.Key, await owner.CuesAsync(_work, s, speech, ct)));
+            return i => { foreach (var (key, cues) in found) SetTiming(i, key, cues); };
+        }
+
+        static void SetTiming(MediaIndex index, string key, IReadOnlyList<SpeechCue> cues)
+        {
+            if (index.Paragraphs.FirstOrDefault(p => p.Key == key) is { Speech.AssetId: { } id } entry) entry.Timing = new(id, cues);
+        }
+
+        async Task<MediaBytes?> CutAsync(MediaFile clip, double from, double seconds)
         {
             var url = await owner.Store.GetUrlAsync(_work.Title, clip, ct);
-            try { return await owner.Renderer.LastFrameAsync(url, ct); }
+            try { return await owner.Renderer.CutAsync(url, from, seconds, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                owner.Log.WriteToLog($"Media: a piece of a clip couldn't be cut out ({ex.GetType().Name}).");
+                return null;
+            }
+            finally { owner.Store.ReleaseUrl(url); }
+        }
+
+        /// <summary>The last frame shown of a made clip, so the next clip carries on from it. null when it can't be read.</summary>
+        async Task<MediaBytes?> LastFrameAsync(MediaFile clip, double seconds, MediaBytes start)
+        {
+            var url = await owner.Store.GetUrlAsync(_work.Title, clip, ct);
+            try { return await owner.Renderer.LastFrameAsync(url, seconds, start, ct); }
             catch (Exception ex) when (ex is not OperationCanceledException) { return null; }
             finally { owner.Store.ReleaseUrl(url); }
         }
@@ -563,14 +758,27 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                 urls.Add(url);
                 return url;
             }
-            // Only the parts the section's current length asks for, in order; a part that wasn't made is skipped.
-            async Task<List<string>?> ClipUrls(ParagraphMedia? e, MediaWork.Section s)
+            // One for each shot, at its own time. A clip that wasn't made leaves its time to the still image.
+            async Task<List<RenderClip>?> Clips(ParagraphMedia? e, MediaWork.Section s)
             {
                 if (e is null) return null;
-                var list = new List<string>();
-                for (var part = 0; part < RenderPlanBuilder.ClipParts(s.Text, e.Speech?.Seconds).Count; part++)
-                    if (await Url(e.ClipPart(_work.Style, part)) is { } url) list.Add(url);
-                return list.Count > 0 ? list : null;
+                var list = new List<RenderClip>();
+                foreach (var (part, shot) in PlanClips(_work, s, e.Cues ?? []).Shots.Index())
+                {
+                    var clip = MediaWork.Fitting(e.ClipPart(_work.Style, part));
+                    var synced = Synced(e, _work.Style, part, shot);
+                    var (url, at) = (await Url(synced ?? clip), shot.Start);
+                    foreach (var r in synced is null ? [] : shot.Replies)
+                    {
+                        if (e.LipReply(_work.Style, ParagraphMedia.ReplyKey(part, r.Cue.Quote!.Value)) is not { } reply || !reply.IsCurrent(MediaWork.ReplyHash(synced.AssetId!, e.Speech!.AssetId!, r))) continue;
+                        // Over the clip, which goes on after it as if it had never stopped.
+                        if (r.Start > at + 1e-6) list.Add(new(url, at, r.Start - at, at - shot.Start));
+                        list.Add(new(await Url(reply), r.Start, r.Seconds));
+                        at = r.Start + r.Seconds;
+                    }
+                    if (shot.End > at + 1e-6) list.Add(new(url, at, shot.End - at, at - shot.Start));
+                }
+                return list;
             }
             var output = MediaFile.New(MediaFolder.Outputs, container);
             try
@@ -581,7 +789,7 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                     var e = _work.Entry(s);
                     var video = kind == MediaOutputKind.Video;
                     rows.Add(new(s.ChapterNumber, $"Chapter {s.ChapterNumber}", s.Text, video ? await Url(e?.Images.GetValueOrDefault(_work.Style)) : null,
-                        video && _motion ? await ClipUrls(e, s) : null, await Url(e?.Speech), e?.Speech?.Seconds));
+                        video && _motion ? await Clips(e, s) : null, await Url(e?.Speech), e?.Speech?.Seconds));
                 }
                 var plan = kind == MediaOutputKind.Video ? RenderPlanBuilder.Video(rows, container) : RenderPlanBuilder.Audiobook(rows, container);
                 var stage = kind == MediaOutputKind.Video ? "Putting the video together" : "Putting the audiobook together";

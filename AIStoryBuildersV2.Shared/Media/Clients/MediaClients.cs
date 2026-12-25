@@ -16,7 +16,12 @@ public sealed record ReferenceImage(string Label, MediaBytes Image);
 /// <summary>Always 16:9 or the closest landscape size the provider has.</summary>
 public sealed record ImageRequest(string Prompt, IReadOnlyList<ReferenceImage> References);
 public sealed record SpeechRequest(string VoiceId, string Text, string? PreviousText, string? NextText);
+/// <param name="Audio">A 24 kHz, mono, 16-bit WAV.</param>
+/// <param name="CharStarts">When each character of the request's text starts, in seconds; null when the provider doesn't say.</param>
+public sealed record SpokenAudio(MediaBytes Audio, IReadOnlyList<double>? CharStarts = null, IReadOnlyList<double>? CharEnds = null);
 public sealed record MotionRequest(MediaBytes FirstFrame, string Prompt, int Seconds);
+/// <param name="Voice">A WAV no longer than the video, silent wherever nobody on screen speaks.</param>
+public sealed record LipSyncRequest(MediaBytes Video, MediaBytes Voice);
 public sealed record VoiceInfo(string VoiceId, string Name, string? Gender, string? Age, string? Accent, string? Description)
 {
     public string Label => string.Join(", ", new[] { Name, Gender, Age, Accent, Description }.Where(s => !string.IsNullOrWhiteSpace(s)).Take(4)).Replace('_', ' ');
@@ -36,8 +41,7 @@ public interface ISpeechClient
     string Provider { get; }
     int MaxChars { get; }
 
-    /// <returns>A 24 kHz, mono, 16-bit WAV.</returns>
-    Task<MediaOutcome<MediaBytes>> SpeakAsync(SpeechRequest request, CancellationToken ct);
+    Task<MediaOutcome<SpokenAudio>> SpeakAsync(SpeechRequest request, CancellationToken ct);
     Task<IReadOnlyList<VoiceInfo>> ListVoicesAsync(CancellationToken ct);
 }
 
@@ -47,12 +51,19 @@ public interface IMotionClient
     Task<MediaOutcome<MediaBytes>> AnimateAsync(MotionRequest request, CancellationToken ct);
 }
 
+/// <summary>Makes the mouths in a clip say what is in the recording (SM30).</summary>
+public interface ILipSyncClient
+{
+    Task<MediaOutcome<MediaBytes>> SyncAsync(LipSyncRequest request, CancellationToken ct);
+}
+
 /// <summary>The only way to get a media client (SM14). null means the feature is off, so nothing can be sent.</summary>
 public interface IMediaClientProvider
 {
     Task<IImageClient?> GetImageAsync();
     Task<ISpeechClient?> GetSpeechAsync();
     Task<IMotionClient?> GetMotionAsync();
+    Task<ILipSyncClient?> GetLipSyncAsync();
 }
 
 public sealed class MediaClientProvider(MediaSettingsService settings, MediaHttp http, IHostCapabilities host) : IMediaClientProvider
@@ -80,6 +91,15 @@ public sealed class MediaClientProvider(MediaSettingsService settings, MediaHttp
     public async Task<IMotionClient?> GetMotionAsync() => await settings.ResolveAsync(MediaFeature.Motion) switch
     {
         (MediaProvider.GoogleAI, var model, var key) => new GoogleMotionClient(http, model, key, host.IsBrowser),
+#if DEBUG
+        (MediaProvider.Fake, _, _) => new FakeMediaClient(),
+#endif
+        _ => null,
+    };
+
+    public async Task<ILipSyncClient?> GetLipSyncAsync() => await settings.ResolveAsync(MediaFeature.LipSync) switch
+    {
+        (MediaProvider.ElevenLabs, var model, var key) => new ElevenLabsLipSyncClient(http, model, key),
 #if DEBUG
         (MediaProvider.Fake, _, _) => new FakeMediaClient(),
 #endif

@@ -18,7 +18,8 @@ public sealed class MediaSettingsService(IMediaSettingsStore store, ISettingsSto
     /// <summary>The provider, model and key of a feature, or null when it can't be used. The single gate for every media call (G2).</summary>
     internal async Task<(MediaProvider Provider, string Model, string Key)?> ResolveAsync(MediaFeature feature)
     {
-        if (!host.SupportsMedia) return null;
+        // A web page may not be allowed to download what lip sync made, and by then it is paid for.
+        if (!host.SupportsMedia || (feature == MediaFeature.LipSync && host.IsBrowser)) return null;
         var s = await LoadAsync();
         var choice = s.Choice(feature);
         if (choice.ProviderValue is not { } provider || !MediaCatalog.Available().Contains(provider) || !MediaCatalog.Supports(provider, feature)) return null;
@@ -30,14 +31,16 @@ public sealed class MediaSettingsService(IMediaSettingsStore store, ISettingsSto
     public async Task<MediaCapabilities> GetCapabilitiesAsync()
     {
         var images = await ResolveAsync(MediaFeature.Image) is not null;
-        return new(images, await ResolveAsync(MediaFeature.Speech) is not null, images && await ResolveAsync(MediaFeature.Motion) is not null);
+        var speech = await ResolveAsync(MediaFeature.Speech) is not null;
+        var motion = images && await ResolveAsync(MediaFeature.Motion) is not null;
+        return new(images, speech, motion, speech && motion && await ResolveAsync(MediaFeature.LipSync) is not null);
     }
 
     public async Task<MediaSettingsView> GetAsync()
     {
         var s = await LoadAsync();
         var keys = MediaCatalog.Available().Where(p => p == MediaProvider.Fake || s.KeyOf(p) is not null).ToHashSet();
-        return new(s.Image, s.Speech, s.Motion, keys);
+        return new(s.Image, s.Speech, s.Motion, keys, s.LipSync);
     }
 
     public async Task SaveChoiceAsync(MediaFeature feature, MediaFeatureChoice choice) => await SaveAsync((await LoadAsync()).With(feature, choice));
@@ -48,7 +51,7 @@ public sealed class MediaSettingsService(IMediaSettingsStore store, ISettingsSto
         s = s with { Keys = new Dictionary<string, string>(s.Keys) { [provider.ToString()] = key.Trim() } };
         foreach (var feature in Enum.GetValues<MediaFeature>())
         {
-            if (s.Choice(feature).ProviderValue is null && MediaCatalog.DefaultModel(provider, feature) is { } model)
+            if (feature != MediaFeature.LipSync && s.Choice(feature).ProviderValue is null && MediaCatalog.DefaultModel(provider, feature) is { } model)
                 s = s.With(feature, new(provider.ToString(), model));
         }
         await SaveAsync(s);
@@ -107,7 +110,7 @@ public sealed class MediaSettingsService(IMediaSettingsStore store, ISettingsSto
         {
             var s = JsonSerializer.Deserialize<StoredMediaSettings>(json, KeyValueJson.Options);
             return s is null ? StoredMediaSettings.Default : new(1, s.Image ?? MediaFeatureChoice.Off, s.Speech ?? MediaFeatureChoice.Off,
-                s.Motion ?? MediaFeatureChoice.Off, s.Keys ?? new Dictionary<string, string>());
+                s.Motion ?? MediaFeatureChoice.Off, s.Keys ?? new Dictionary<string, string>(), s.LipSync);
         }
         catch (JsonException) { return StoredMediaSettings.Default; }
     }

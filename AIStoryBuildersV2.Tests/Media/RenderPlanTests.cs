@@ -5,7 +5,7 @@ namespace AIStoryBuildersV2.Tests.Media;
 public class RenderPlanTests
 {
     static RenderSection S(int chapter, string? image, double? speech = null, string? clip = null) =>
-        new(chapter, "Chapter " + chapter, "One two three four five six seven eight nine ten.", image, clip is null ? null : [clip], speech is null ? null : "a", speech);
+        new(chapter, "Chapter " + chapter, "One two three four five six seven eight nine ten.", image, clip is null ? null : [new(clip, 0, 4)], speech is null ? null : "a", speech);
 
     [Fact]
     public void Sections_last_as_long_as_their_speech_or_reading_time()
@@ -13,17 +13,14 @@ public class RenderPlanTests
         Assert.Equal(5.4, RenderPlanBuilder.SecondsFor("x", 5), 3);
         Assert.Equal(4, RenderPlanBuilder.SecondsFor("One two.", null));
         Assert.Equal(20, RenderPlanBuilder.SecondsFor(string.Join(' ', Enumerable.Repeat("word", 500)), null));
-        Assert.Equal([3], RenderPlanBuilder.ClipParts("x", 1));
-        Assert.Equal([10], RenderPlanBuilder.ClipParts("x", 9.6));
     }
 
     [Fact]
-    public void A_section_longer_than_one_clip_gets_several_clips_that_cover_it()
+    public void A_missing_clip_keeps_its_time_and_a_section_without_any_has_only_its_picture()
     {
-        Assert.Equal([8, 8, 8], RenderPlanBuilder.ClipParts("x", 22));
-        Assert.Equal(MediaConstants.MaxClipParts, RenderPlanBuilder.ClipParts("x", 600).Count);
-        var item = RenderPlanBuilder.Video([new(1, "Chapter 1", "x", "i", ["a", "b"], null, null)], "mp4").Items[0];
-        Assert.Equal(["a", "b"], item.ClipUrls);
+        List<RenderClip> clips = [new("a", 0, 8), new(null, 8, 5), new("c", 13, 7)];
+        Assert.Equal(clips, RenderPlanBuilder.Video([new(1, "Chapter 1", "x", "i", clips, null, null)], "mp4").Items[0].Clips);
+        Assert.Null(RenderPlanBuilder.Video([new(1, "Chapter 1", "x", "i", [new(null, 0, 8)], null, null)], "mp4").Items[0].Clips);
     }
 
     [Fact]

@@ -28,9 +28,15 @@ public static class MediaConstants
     public const int RequestTimeoutMinutes = 10;
     public const int Max429Waits = 3;
     public const int MaxRetryAfterSeconds = 60;
+
+    /// <summary>ElevenLabs works on at most two lip syncs of a workspace at once.</summary>
+    public const int LipSyncConcurrency = 2;
+    public const int LipSyncTimeoutMinutes = 30;
+    /// <summary>How often looking at a lip sync, or downloading it, may go wrong before giving up. Both are free.</summary>
+    public const int LipSyncLostLooks = 5;
     public const int MinClipSeconds = 3;
     public const int MaxClipSeconds = 10;
 
-    /// <summary>A long section gets several clips one after another, up to this many, instead of holding one clip's last frame.</summary>
-    public const int MaxClipParts = 6;
+    /// <summary>The highest clip number read back from a file's owner. Not a limit on spending: the confirmed seconds are (SM28).</summary>
+    public const int MaxClipParts = 500;
 }

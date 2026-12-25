@@ -29,7 +29,7 @@ public sealed partial class McpToolCatalog
         {
             var s = await Get<IAppSettingsService>().GetAsync();
             var can = await Get<IMediaSettingsService>().GetCapabilitiesAsync();
-            return new { provider = s.Provider.ToString(), model = s.Model, apiKeyConfigured = s.ApiKeyConfigured, media = new { images = can.Images, speech = can.Speech, motion = can.Motion } };
+            return new { provider = s.Provider.ToString(), model = s.Model, apiKeyConfigured = s.ApiKeyConfigured, media = new { images = can.Images, speech = can.Speech, motion = can.Motion, lipSync = can.LipSync } };
         }));
     }
 

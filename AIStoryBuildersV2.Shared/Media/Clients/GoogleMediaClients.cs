@@ -103,7 +103,7 @@ public sealed class GoogleSpeechClient(MediaHttp http, string model, string key,
     /// <summary>Google's documentation gives no limit, so this stays cautious.</summary>
     public int MaxChars => 4000;
 
-    public async Task<MediaOutcome<MediaBytes>> SpeakAsync(SpeechRequest request, CancellationToken ct)
+    public async Task<MediaOutcome<SpokenAudio>> SpeakAsync(SpeechRequest request, CancellationToken ct)
     {
         var result = await GoogleInteractions.RunAsync(http, key, new JsonObject
         {
@@ -112,9 +112,9 @@ public sealed class GoogleSpeechClient(MediaHttp http, string model, string key,
             ["generation_config"] = new JsonObject { ["speech_config"] = new JsonArray(new JsonObject { ["voice"] = request.VoiceId }) },
             ["response_format"] = new JsonObject { ["type"] = "audio", ["mime_type"] = "audio/wav", ["sample_rate"] = WavFile.SampleRate },
         }, "audio", isBrowser, ct);
-        if (result.Value is not { } audio) return result;
+        if (result.Value is not { } audio) return new(result.Kind, null, result.Message, result.Stops);
         // Some replies are bare samples, whatever was asked for.
-        return MediaOutcome<MediaBytes>.Ok(MediaFile.MatchesContent("wav", audio.Data) ? new("audio/wav", audio.Data) : new("audio/wav", WavFile.Wrap(audio.Data)));
+        return MediaOutcome<SpokenAudio>.Ok(new(new("audio/wav", MediaFile.MatchesContent("wav", audio.Data) ? audio.Data : WavFile.Wrap(audio.Data))));
     }
 
     public Task<IReadOnlyList<VoiceInfo>> ListVoicesAsync(CancellationToken ct) => Task.FromResult(Voices);

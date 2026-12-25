@@ -96,24 +96,38 @@ public sealed class MediaWork
     /// Without these limits a real model cut to a second shot, and coloured in a black and white sketch halfway. The wording isn't
     /// part of <see cref="ClipHash"/>, so changing it doesn't make anyone pay for their clips again.
     /// </summary>
-    /// <param name="beats">For a section told in several clips: what happens in each clip, in order (<see cref="Beats"/>).</param>
-    public static string MotionPrompt(string prompt, ImageStyle style, int part = 0, IReadOnlyList<string>? beats = null)
+    /// <param name="shot">When each person speaks. Never what they say: the model would act out its own reading of the words (SM27).</param>
+    /// <param name="action">What happens in a shot without speech, for a section told in several clips.</param>
+    /// <param name="continues">The picture is the last frame of the clip before it, not the section's own.</param>
+    public static string MotionPrompt(string prompt, ImageStyle style, Shot? shot = null, string action = "", bool continues = false)
     {
-        var parts = beats?.Count ?? 1;
-        var text = (parts > 1 && part > 0
-                ? "This picture is the last frame of the previous clip. Continue from it as one continuous shot: no cuts, no jump back, no new camera angle. The camera stays almost still. "
-                : "Animate this exact picture as one continuous shot: no cuts, no new camera angle. The camera stays almost still. Gentle, natural movement of what is already in the picture. ")
+        var text = (continues
+                ? "This picture is the last frame of the previous clip. Continue from it as one continuous shot: no cuts, no jump back, no new camera angle. "
+                : "Animate this exact picture as one continuous shot: no cuts, no new camera angle. Gentle, natural movement of what is already in the picture. ")
+            + "The camera is locked on a tripod: no zoom, no push in, no pan, no reframing. Everything in the background stays at the same place and size, and nobody leaves the frame. "
             + "Every frame keeps the picture's drawing style, colours, people, faces and clothes."
             + (style == ImageStyle.Sketch ? " It is a black and white pencil drawing from the first frame to the last, in shades of grey only, with no colour at any time." : "")
-            + (prompt.Trim() is { Length: > 0 } p ? " The scene: " + p : "");
-        if (parts > 1)
-        {
-            text += $" This is clip {part + 1} of {parts}; the clips play back to back and tell the passage in order.";
-            if (part > 0) text += " Already shown: " + beats![part - 1];
-            text += " Show only this moment now: " + beats![part];
-            if (part < parts - 1) text += " Stop before what comes next.";
-        }
-        return text + " No dialogue, no music, no text.";
+            + (WithoutQuotes(prompt) is { Length: > 0 } p ? " The scene: " + p : "");
+        if (shot is { HasDialogue: true })
+            foreach (var cue in shot.Cues)
+            {
+                var from = Math.Max(cue.Start - shot.Start, 0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                var to = Math.Min(cue.End - shot.Start, shot.Seconds).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                text += $" From {from}s to {to}s, " + (cue.Quote is null
+                    ? "nobody talks and all lips stay closed." + Action(cue.Text)
+                    : $"{cue.Speaker ?? "the person speaking"} talks quietly with natural mouth movement; everyone else listens with closed lips.");
+            }
+        else text += " Nobody talks and all lips stay closed." + Action(shot is { Cues.Count: > 0 } ? string.Join(' ', shot.Cues.Select(c => c.Text)) : action);
+        return text + " No audible words, no music, no on-screen text.";
+
+        static string Action(string text) => WithoutQuotes(text) is { Length: > 0 } a ? " Action: " + a + (char.IsPunctuation(a[^1]) ? "" : ".") : "";
+    }
+
+    /// <summary>The text without anything between quotation marks. Empty when no words are left.</summary>
+    static string WithoutQuotes(string text)
+    {
+        var rest = string.Join(' ', DialogueSplitter.Split(text).Where(p => p.Quote is null).SelectMany(p => p.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+        return rest.Any(char.IsLetterOrDigit) ? rest : "";
     }
 
     /// <summary>Splits a passage into <paramref name="count"/> consecutive parts of about equal length, at sentence ends where it can.</summary>
@@ -190,31 +204,69 @@ public sealed class MediaWork
     public bool NeedsSpeakers(Section s) =>
         s.Characters.Count > 0 && DialogueSplitter.Split(s.Text).Any(p => p.Quote is not null) && Entry(s)?.Script?.TextHash != MediaHash.OfText(s.Text);
 
-    /// <summary>What to say and in which voice, with neighbours in the same voice joined. Empty when there is no narrator voice.</summary>
-    public List<(VoiceChoice Voice, string Text)> SpokenParts(Section s, string provider)
+    /// <summary>The section's narration and quotes in order, each quote with its speaker where one is known.</summary>
+    public List<SpokenLine> Lines(Section s)
     {
         var script = Entry(s)?.Script is { } known && known.TextHash == MediaHash.OfText(s.Text) ? known.Speakers : [];
-        var parts = new List<(VoiceChoice Voice, string Text)>();
-        foreach (var part in DialogueSplitter.Split(s.Text))
-        {
-            if (VoiceOf(part.Quote is { } n ? script.GetValueOrDefault(n) : null, provider) is not { } voice) return [];
-            if (parts.Count > 0 && parts[^1].Voice.VoiceId == voice.VoiceId) parts[^1] = (voice, parts[^1].Text + part.Text);
-            else parts.Add((voice, part.Text));
-        }
-        // A lone comma or space between two quotes isn't worth a request.
-        return [.. parts.Where(p => p.Text.Any(char.IsLetterOrDigit))];
+        return [.. DialogueSplitter.Split(s.Text).Select(p => new SpokenLine(p.Quote is { } n ? script.GetValueOrDefault(n) : null, p.Quote, p.Text))];
     }
 
-    public static string SpeechHash(ISpeechClient client, List<(VoiceChoice Voice, string Text)> parts) =>
+    /// <summary>What to say and in which voice, with neighbours in the same voice joined. Empty when there is no narrator voice.</summary>
+    public List<SpokenPiece> SpokenParts(Section s, string provider)
+    {
+        var pieces = new List<SpokenPiece>();
+        foreach (var line in Lines(s))
+        {
+            if (VoiceOf(line.Speaker, provider) is not { } voice) return [];
+            if (pieces.Count > 0 && pieces[^1].Voice.VoiceId == voice.VoiceId) pieces[^1] = new(voice, [.. pieces[^1].Lines, line]);
+            else pieces.Add(new(voice, [line]));
+        }
+        // A lone comma or space between two quotes isn't worth a request.
+        return [.. pieces.Where(p => p.Text.Any(char.IsLetterOrDigit))];
+    }
+
+    /// <summary>Only the voices and their words, so better times never make anyone pay for their speech again.</summary>
+    public static string SpeechHash(ISpeechClient client, List<SpokenPiece> parts) =>
         MediaHash.Of(["speech", client.Signature, .. parts.SelectMany(p => new[] { p.Voice.VoiceId, MediaHash.Normalize(p.Text) })]);
 
-    /// <param name="part">Part 0 keeps the original hash, so a short section's clip isn't made again.</param>
-    /// <param name="beat">What this clip shows, when the section takes several clips.</param>
+    /// <param name="action">What this clip shows, when a section without speech takes several clips.</param>
     /// <param name="startId">The clip whose last frame this one starts from, so a remade earlier clip makes the later ones stale.</param>
-    public static string ClipHash(IMotionClient client, string imageId, int seconds, string prompt, int part = 0, int parts = 1, string beat = "", string startId = "") => part == 0 && parts == 1
-        ? MediaHash.Of("clip", client.Signature, imageId, seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), prompt)
-        : MediaHash.Of("clip", client.Signature, imageId, seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), prompt,
-            $"{part.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{parts.ToString(System.Globalization.CultureInfo.InvariantCulture)}", MediaHash.Normalize(beat), startId);
+    public static string ClipHash(IMotionClient client, string imageId, string prompt, Shot shot, int part = 0, int parts = 1, string action = "", string startId = "")
+    {
+        static string N(double n) => n.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        var seconds = shot.RequestSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // The first two are the hashes clips had before shots followed the speech. Nothing changed for these, so they stay as they are.
+        if (parts == 1 && !shot.HasDialogue) return MediaHash.Of("clip", client.Signature, imageId, seconds, prompt);
+        if (shot.Cues.Count == 0)
+            return MediaHash.Of("clip", client.Signature, imageId, seconds, prompt,
+                $"{part.ToString(System.Globalization.CultureInfo.InvariantCulture)}/{parts.ToString(System.Globalization.CultureInfo.InvariantCulture)}", MediaHash.Normalize(action), startId);
+        return MediaHash.Of(["shot", client.Signature, imageId, seconds, prompt, N(shot.Start), N(shot.Seconds), startId,
+            .. shot.Cues.SelectMany(c => new[] { c.Quote is null ? "" : "says " + c.Speaker, N(c.Start), N(c.End), c.Quote is null ? MediaHash.Normalize(c.Text) : "" })]);
+    }
+
+    /// <summary>
+    /// A lip sync belongs to one clip and one recording. The provider's model isn't part of it, so what is paid for is still shown
+    /// after lip sync is turned off.
+    /// </summary>
+    public static string LipHash(string clipId, string speechId, Shot shot)
+    {
+        static string N(double n) => n.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        return MediaHash.Of(["lips", clipId, speechId, N(shot.Start), N(shot.Seconds), .. shot.LipCues.SelectMany(c => new[] { N(c.Start), N(c.End) })]);
+    }
+
+    /// <param name="syncedId">The lip synced clip the piece is cut from: in that one the main speaker is silent.</param>
+    public static string ReplyHash(string syncedId, string speechId, LipReply reply)
+    {
+        static string N(double n) => n.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        return MediaHash.Of(["reply", syncedId, speechId, N(reply.Start), N(reply.Seconds), N(reply.Cue.Start), N(reply.Cue.End)]);
+    }
+
+    /// <summary>
+    /// A made clip that still fits its shot. When a new one was asked for and not made, the old file is kept (SM6), but it was
+    /// made for another moment, so the still image is shown instead.
+    /// </summary>
+    public static MediaSlot? Fitting(MediaSlot? clip) =>
+        clip?.AssetId is null || (clip.LastError is { } e && e.InputHash != clip.InputHash) ? null : clip;
 
     /// <summary>false for something declined with the same inputs: asking again would only be declined, and maybe charged, again.</summary>
     public static bool ShouldMake(MediaSlot? slot, string hash, bool recreate) =>

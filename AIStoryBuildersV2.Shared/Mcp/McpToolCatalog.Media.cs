@@ -182,13 +182,18 @@ public sealed partial class McpToolCatalog
         }));
     }
 
-    async Task<object?> StartMediaAsync(string tool, MediaJobRequest request, object args, string? estimateId) =>
-        await Priced(tool, args, estimateId, async () =>
+    async Task<object?> StartMediaAsync(string tool, MediaJobRequest request, object args, string? estimateId)
+    {
+        // Set by the count made just before the job starts, which can't be higher than the one that was approved.
+        var agreed = request;
+        return await Priced(tool, args, estimateId, async () =>
         {
             var e = await _ui.RunAsync(sp => sp.GetRequiredService<MediaJobService>().EstimateAsync(request));
+            agreed = request.Agreed(e);
             return (Counts(e), new Dictionary<string, long>
             {
-                ["sheetImages"] = e.SheetImages, ["images"] = e.ParagraphImages, ["speechCharacters"] = e.SpeechCharacters, ["motionClips"] = e.MotionClips,
+                ["sheetImages"] = e.SheetImages, ["images"] = e.ParagraphImages, ["speechCharacters"] = e.SpeechCharacters, ["motionClips"] = e.MotionClips, ["motionSeconds"] = e.MotionSecondsMax,
+                ["lipSyncClips"] = e.LipSyncClips, ["lipSyncSeconds"] = e.LipSyncSecondsMax,
             });
         }, async () =>
         {
@@ -197,11 +202,12 @@ public sealed partial class McpToolCatalog
                 var jobs = sp.GetRequiredService<MediaJobService>();
                 if (jobs.Current is not null) throw new McpToolException("Something is already being created. Call media_status, or media_cancel.");
                 // Started on the window's dispatcher, so the progress bar shows it like a job started in the app.
-                var run = jobs.RunAsync(request);
+                var run = jobs.RunAsync(agreed);
                 _lastJob = (request, run);
                 return Task.FromResult<object?>(new { started = true, title = request.Title, kind = KindName(request.Kind), next = "Call media_status until running is false." });
             });
         });
+    }
 
     async Task<MediaJobRequest> MediaRequestAsync(string title, MediaJobKind kind, int? chapter, string? style, bool recreate, string? mode)
     {
@@ -241,7 +247,7 @@ public sealed partial class McpToolCatalog
     static object Counts(MediaEstimate e) => new
     {
         sections = e.Sections, sheetsToDescribe = e.SheetsToGuess, voicesToChoose = e.VoicesToGuess, sheetImages = e.SheetImages, sectionImages = e.ParagraphImages,
-        speechCharacters = e.SpeechCharacters, motionClips = e.MotionClips, motionSecondsMax = e.MotionSecondsMax, upToDate = e.UpToDate,
+        speechCharacters = e.SpeechCharacters, motionClips = e.MotionClips, motionSecondsMax = e.MotionSecondsMax, lipSyncClips = e.LipSyncClips, lipSyncSecondsMax = e.LipSyncSecondsMax, upToDate = e.UpToDate,
         audiobookFiles = e.AudiobookFiles, videoFiles = e.VideoFiles, free = e.IsFree,
     };
 }

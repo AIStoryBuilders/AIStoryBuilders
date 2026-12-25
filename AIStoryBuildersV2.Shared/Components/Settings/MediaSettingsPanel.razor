@@ -51,7 +51,7 @@
             }
         }
         <div class="asb-mk-cols">
-            @foreach (var (feature, label) in Features)
+            @foreach (var (feature, label) in Features.Where(f => f.Item1 != MediaFeature.LipSync || !Host.IsBrowser))
             {
                 var choice = view.Choice(feature);
                 <div class="asb-field" @key="feature">
@@ -64,13 +64,13 @@
                 </div>
             }
         </div>
-        <p class="asb-note">Motion clips need images. They take longer and cost much more than still images, and you choose them for each video.</p>
+        <p class="asb-note">Motion clips need images. They take longer and cost much more than still images, and you choose them for each video.@(Host.IsBrowser ? "" : " Lip sync makes the mouths in motion clips match the voices. It is charged on top of the clips.")</p>
     }
 </div>
 
 @code {
     sealed record Option(string Value, string Text);
-    static readonly (MediaFeature, string)[] Features = [(MediaFeature.Image, "Images"), (MediaFeature.Speech, "Voices"), (MediaFeature.Motion, "Motion clips")];
+    static readonly (MediaFeature, string)[] Features = [(MediaFeature.Image, "Images"), (MediaFeature.Speech, "Voices"), (MediaFeature.Motion, "Motion clips"), (MediaFeature.LipSync, "Lip sync")];
     readonly Dictionary<MediaProvider, (bool Ok, string Text)> messages = [];
     MediaSettingsView? view;
     MediaProvider? editing, checking;

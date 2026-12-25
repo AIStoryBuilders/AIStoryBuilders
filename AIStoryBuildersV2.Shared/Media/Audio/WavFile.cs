@@ -64,5 +64,36 @@ public static class WavFile
         return Wrap(pcm.GetBuffer().AsSpan(0, (int)pcm.Length));
     }
 
+    /// <summary>The stretches of exact silence at least this long, in seconds. Sound from a provider has noise in its pauses.</summary>
+    public static List<(double Start, double End)> Silences(byte[] wav, TimeSpan atLeast)
+    {
+        var samples = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, short>(Samples(wav).Span);
+        var least = (int)(SampleRate * atLeast.TotalSeconds);
+        var found = new List<(double, double)>();
+        for (int i = 0, from = 0; i <= samples.Length; i++)
+        {
+            if (i < samples.Length && samples[i] == 0) continue;
+            if (i - from >= least) found.Add((from / (double)SampleRate, i / (double)SampleRate));
+            from = i + 1;
+        }
+        return found;
+    }
+
+    /// <summary>A piece of a recording in which only the given stretches can be heard. All times count from the start of the recording.</summary>
+    public static byte[] Only(byte[] wav, double start, double seconds, IEnumerable<(double Start, double End)> heard)
+    {
+        var from = Samples(wav).Span;
+        // Rounded down, so the sound is never longer than the clip it goes with.
+        var piece = new byte[(int)(seconds * SampleRate) * 2];
+        var offset = (int)Math.Round(start * SampleRate) * 2;
+        foreach (var (a, b) in heard)
+        {
+            var first = Math.Clamp((int)Math.Round(a * SampleRate) * 2, offset, offset + piece.Length);
+            var last = Math.Min(Math.Clamp((int)Math.Round(b * SampleRate) * 2, first, offset + piece.Length), from.Length);
+            if (last > first) from[first..last].CopyTo(piece.AsSpan(first - offset));
+        }
+        return Wrap(piece);
+    }
+
     public static double Seconds(byte[] wav) => Samples(wav).Length / (double)BytesPerSecond;
 }

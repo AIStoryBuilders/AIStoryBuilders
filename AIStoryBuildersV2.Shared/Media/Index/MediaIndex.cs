@@ -73,6 +73,10 @@ public sealed class MediaIndex
             foreach (var (style, slot) in p.Clips) yield return (Owners.Clip(p.Key, style), slot);
             foreach (var (style, slots) in p.MoreClips)
                 for (var i = 0; i < slots.Count; i++) yield return (Owners.Clip(p.Key, style, i + 1), slots[i]);
+            foreach (var (style, slots) in p.LipSync)
+                for (var i = 0; i < slots.Count; i++) yield return (Owners.Lips(p.Key, style, i), slots[i]);
+            foreach (var (style, slots) in p.LipReplies)
+                foreach (var (at, slot) in slots) yield return (Owners.Reply(p.Key, style, at), slot);
             if (p.Speech is { } speech) yield return (Owners.Speech(p.Key), speech);
         }
     }
@@ -86,6 +90,8 @@ public sealed class MediaIndex
         /// <param name="part">0 is the first clip; later parts of a long section are 1, 2, …</param>
         public static string Clip(string key, ImageStyle style, int part = 0) =>
             part == 0 ? Join("clip", key, style.ToString()) : Join("clip", key, style.ToString(), part.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        public static string Lips(string key, ImageStyle style, int part) => Join("lips", key, style.ToString(), part.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        public static string Reply(string key, ImageStyle style, string at) => Join("reply", key, style.ToString(), at);
         public static string Speech(string key) => Join("speech", key);
     }
 }
@@ -145,6 +151,14 @@ public sealed class SpeakerScript
     public Dictionary<int, string> Speakers { get; set; } = [];
 }
 
+/// <summary>One line in a section's recording, in seconds from its start.</summary>
+/// <param name="Speaker">null: the narrator, who is never on screen, or a quote whose speaker isn't known.</param>
+/// <param name="Quote">The quote's number; null for narration.</param>
+public sealed record SpeechCue(string? Speaker, int? Quote, double Start, double End, string Text);
+
+/// <param name="AssetId">The recording these times belong to.</param>
+public sealed record SpeechTiming(string AssetId, IReadOnlyList<SpeechCue> Cues);
+
 public sealed class ParagraphMedia
 {
     public string Key { get; set; } = Guid.NewGuid().ToString("N");
@@ -159,6 +173,10 @@ public sealed class ParagraphMedia
     public Dictionary<ImageStyle, MediaSlot> Images { get; set; } = [];
     public SpeakerScript? Script { get; set; }
     public MediaSlot? Speech { get; set; }
+
+    /// <summary>Who speaks when in <see cref="Speech"/>. Missing for older recordings, and ignored when it belongs to another file.</summary>
+    public SpeechTiming? Timing { get; set; }
+    [JsonIgnore] public IReadOnlyList<SpeechCue>? Cues => Timing is { } t && t.AssetId == Speech?.AssetId ? t.Cues : null;
     public Dictionary<ImageStyle, MediaSlot> Clips { get; set; } = [];
 
     /// <summary>The second and later clips of a section longer than one clip can be. The first stays in <see cref="Clips"/>.</summary>
@@ -177,7 +195,36 @@ public sealed class ParagraphMedia
         return more[part - 1];
     }
 
-    [JsonIgnore] public bool HasMedia => Images.Values.Concat(Clips.Values).Concat(MoreClips.Values.SelectMany(m => m)).Any(s => s.AssetId is not null) || Speech?.AssetId is not null;
+    /// <summary>The clips whose mouths were matched to the recording, by part. A part that didn't need it, or wasn't made, is an empty slot.
+    /// The clips themselves stay, because the next clip starts from them (SM30).</summary>
+    public Dictionary<ImageStyle, List<MediaSlot>> LipSync { get; set; } = [];
+
+    public MediaSlot? LipPart(ImageStyle style, int part) => LipSync.GetValueOrDefault(style) is { } all && part < all.Count ? all[part] : null;
+
+    /// <summary>The slot for one part, made when missing.</summary>
+    public MediaSlot LipSlot(ImageStyle style, int part)
+    {
+        if (!LipSync.TryGetValue(style, out var all)) LipSync[style] = all = [];
+        while (all.Count <= part) all.Add(new());
+        return all[part];
+    }
+
+    /// <summary>Short pieces in which someone else than the clip's main speaker talks, shown over the lip synced clip (SM30). The key is
+    /// "part.quote".</summary>
+    public Dictionary<ImageStyle, Dictionary<string, MediaSlot>> LipReplies { get; set; } = [];
+
+    public static string ReplyKey(int part, int quote) => FormattableString.Invariant($"{part}.{quote}");
+
+    public MediaSlot? LipReply(ImageStyle style, string at) => LipReplies.GetValueOrDefault(style)?.GetValueOrDefault(at);
+
+    /// <summary>The slot for one reply, made when missing.</summary>
+    public MediaSlot LipReplySlot(ImageStyle style, string at)
+    {
+        if (!LipReplies.TryGetValue(style, out var all)) LipReplies[style] = all = [];
+        return all.TryGetValue(at, out var slot) ? slot : all[at] = new();
+    }
+
+    [JsonIgnore] public bool HasMedia => Images.Values.Concat(Clips.Values).Concat(MoreClips.Values.SelectMany(m => m)).Concat(LipSync.Values.SelectMany(m => m)).Concat(LipReplies.Values.SelectMany(m => m.Values)).Any(s => s.AssetId is not null) || Speech?.AssetId is not null;
     [JsonIgnore] public bool HasAnything => HasMedia || Prompt is { Origin: MediaOrigin.User } || Script is { Edited: true };
     [JsonIgnore] public bool TextChanged => Prompt is { } p && p.TextHash != TextHash;
 }

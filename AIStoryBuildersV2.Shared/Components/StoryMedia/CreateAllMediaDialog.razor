@@ -45,7 +45,8 @@ else
         @Row(estimate.SheetImages, "reference sheet", "reference sheets", "")
         @Row(estimate.ParagraphImages, "image", "images", "")
         @Row(estimate.SpeechCharacters, "character of speech", "characters of speech", "")
-        @Row(estimate.MotionClips, "motion clip", "motion clips", $"Up to {estimate.MotionSecondsMax} seconds of video")
+        @Row(estimate.MotionClips, "motion clip", "motion clips", $"{(estimate.SpeechCharacters > 0 ? "About this many, depending on the speech. " : "")}Up to {estimate.MotionSecondsMax} seconds of video")
+        @Row(estimate.LipSyncClips, "lip sync", "lip syncs", $"Up to {estimate.LipSyncSecondsMax} seconds of video, on top of the clips")
         @Row(estimate.UpToDate, "item already up to date", "items already up to date", "You won't pay for these again")
     </div>
     <p class="asb-note">Also: @(estimate.AudiobookFiles > 0 ? $"{(estimate.AudiobookFiles == 1 ? "one audiobook" : $"{estimate.AudiobookFiles} audiobooks, one per chapter,")} and " : "")one video.</p>
@@ -66,7 +67,7 @@ else
 <div class="asb-dialog-actions">
     <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close(null))" />
     <RadzenButton Text="@(estimate?.IsFree == true ? "Make files only" : "Create")" Icon="auto_awesome_motion" ButtonStyle="ButtonStyle.Primary"
-                  Disabled="@(estimate is null || cannotEncode is not null || Jobs.Current is not null)" Click="@(() => Dialogs.Close(Request))" />
+                  Disabled="@(estimate is null || cannotEncode is not null || Jobs.Current is not null)" Click="@(() => Dialogs.Close(Request.Agreed(estimate!)))" />
 </div>
 
 @code {

@@ -125,4 +125,24 @@ public class MediaSettingsTests
         await s.SaveKeyAsync(MediaProvider.OpenAI, "bad");
         Assert.Contains("rejected", await s.CheckKeyAsync(MediaProvider.OpenAI));
     }
+
+    [Fact]
+    public async Task Lip_sync_costs_extra_so_it_is_only_on_when_chosen_and_only_with_clips_and_voices()
+    {
+        var s = Service();
+        await s.SaveKeyAsync(MediaProvider.GoogleAI, "a");
+        await s.SaveKeyAsync(MediaProvider.ElevenLabs, "b");
+        Assert.False((await s.GetCapabilitiesAsync()).LipSync);
+        await s.SaveChoiceAsync(MediaFeature.LipSync, new(nameof(MediaProvider.ElevenLabs), null));
+        Assert.True((await s.GetCapabilitiesAsync()).LipSync);
+        Assert.Equal("eleven_lipsync_v1", (await s.ResolveAsync(MediaFeature.LipSync))!.Value.Model);
+        await s.SaveChoiceAsync(MediaFeature.Speech, MediaFeatureChoice.Off);
+        Assert.False((await s.GetCapabilitiesAsync()).LipSync);
+        await s.ClearKeyAsync(MediaProvider.ElevenLabs);
+        Assert.Null((await s.GetAsync()).Choice(MediaFeature.LipSync).Provider);
+    }
+
+    [Fact]
+    public void Settings_from_before_lip_sync_still_load() =>
+        Assert.Null(MediaSettingsService.Parse("""{"version":1,"image":{"provider":"GoogleAI","model":"m"}}""").Choice(MediaFeature.LipSync).Provider);
 }

@@ -956,6 +956,7 @@ One per story, UTF-8 without BOM, camelCase, indented. Unknown properties are ke
       "images": { "sketch": { "assetId": "77aa…", "ext": "jpg", "inputHash": "c0de…" } },
       "script": { "textHash": "9d2e…", "edited": false, "speakers": { "1": "Freya" } },
       "speech": { "assetId": "51ab…", "ext": "wav", "inputHash": "77f0…", "seconds": 11.4 },
+      "timing": { "assetId": "51ab…", "cues": [ { "speaker": "Freya", "quote": 1, "start": 0.0, "end": 1.85, "text": "“Hello?”" }, { "start": 2.0, "end": 11.4, "text": "Freya pushed the door open…" } ] },
       "clips": {},
       "moreClips": {}
     }
@@ -971,7 +972,10 @@ One per story, UTF-8 without BOM, camelCase, indented. Unknown properties are ke
 |---|---|
 | `activeStyle`, `images` keys | `sketch` (shown as "Storyboard"), `cartoon`, `realistic` |
 | `origin` | `user`, `guessed` |
-| `clips`, `moreClips` | Motion clips by style. A section longer than `MaxClipSeconds` gets up to `MaxClipParts` equal clips played in order: the first in `clips`, the rest as a list in `moreClips` (owner name `["clip", key, style, part]`). Missing `moreClips` reads as empty. |
+| `clips`, `moreClips` | Motion clips by style. A section longer than `MaxClipSeconds` gets one clip for each shot, in order: the first in `clips`, the rest as a list in `moreClips` (owner name `["clip", key, style, part]`). Missing `moreClips` reads as empty. |
+| `lipSync` | By style, a list with one slot for each clip: the clip again, with its mouths matched to the recording (SM30). Owner name `["lips", key, style, part]`; the first clip is part 0. A clip without one has an empty slot. Missing reads as empty. |
+| `lipReplies` | By style, then by `"part.quote"`: short pieces in which someone else than the clip's main speaker talks, shown over the clip (SM30). Owner name `["reply", key, style, "part.quote"]`. Missing reads as empty. |
+| `timing` (optional) | Who speaks when in `speech`, in seconds from its start. It counts only while its `assetId` is the speech's. A cue without `speaker` is the narrator, or a quote with an unknown speaker when it has a `quote` number. When it is missing, it is worked out from the recording. |
 | `lastError` (optional, next to any asset) | `{ "state": "refused" or "failed", "inputHash", "error" }`, with a short `DescribeError` text. A failed attempt **never** replaces `assetId`; success removes `lastError`. |
 | `kind` (sheet) | `character`, `location`, `timeline` |
 | `revision` | +1 on each save. A save that finds a different stored revision reloads the index, applies the same change again and saves (two browser tabs). In the browser this runs under a Web Lock, as `BrowserStoryIndexLock` does. |

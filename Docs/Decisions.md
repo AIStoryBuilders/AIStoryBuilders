@@ -133,7 +133,7 @@ In the parent plan these rows are **Q26–Q31**, because the parent's Q25 was al
 ## Story media (SM)
 
 ### SM 3. Decisions
-IDs are `SM1`–`SM25`. SM1 and SM2 are recorded in the parent plan as **D35** (task T21d).
+IDs are `SM1`–`SM31`. SM1 and SM2 are recorded in the parent plan as **D35** (task T21d).
 
 | ID | Decision | Rejected alternative | Why |
 |---|---|---|---|
@@ -158,11 +158,17 @@ IDs are `SM1`–`SM25`. SM1 and SM2 are recorded in the parent plan as **D35** (
 | SM19 | **Encode in the web view with WebCodecs and a vendored Mediabunny muxer**, on both hosts | Bundled `ffmpeg.exe`; ffmpeg.wasm; Windows media APIs | One implementation in Shared. No native binary in the Store package, no GPL codec build, no cross-origin isolation headers needed **(assumed; T21a checks)**. WebView2 support isn't documented, so **T21a is a go/no-go spike** (R1). |
 | SM20 | **Save first, then generate.** **(Decided by the owner.)** Every job awaits `IStoryPersistence.FlushAsync(title)` and reads paragraphs back from storage. It never uses text from an open dialog. | Generate from unsaved text | Otherwise a paid image can describe a paragraph that was never saved. On desktop the flush is a no-op because edits are written at once. |
 | SM21 | **Existing media stays viewable and exportable without a key.** Nothing can be created, changed by AI, or rendered. | Hide the story's media entirely | A user who imports a `.stybldmedia` or removes a key shouldn't lose sight of work that exists |
-| SM22 | **Confirm every job before it starts**, showing counts, not prices. Images and characters are exact. Motion seconds are an **upper bound** (clips × 10 s), because clip length follows narration that may not exist yet. Single actions the author clicks for one item don't ask: **Create** for one section or sheet, **Suggest prompt**, **Guess missing**, **Play sample**. | Dollar estimates; confirming every click | Prices change and OpenAI publishes token rates only. See Q2. |
+| SM22 | **Confirm every job before it starts**, showing counts, not prices. Images and characters are exact. Motion seconds are an **upper bound**, because clip length follows narration that may not exist yet; SM28 says how it is counted and enforced. Single actions the author clicks for one item don't ask: **Create** for one section or sheet, **Suggest prompt**, **Guess missing**, **Play sample**. | Dollar estimates; confirming every click | Prices change and OpenAI publishes token rates only. See Q2. |
 | SM23 | **Browser binaries go in OPFS.** This amends the parent non-goal "IndexedDB or OPFS storage", for media only. | IndexedDB | The muxer writes at byte offsets, which an OPFS writable file supports and an IndexedDB record doesn't. `localStorage` still holds all story text. |
 | SM24 | **Finished outputs are excluded from `.stybldmedia` by default**, with a checkbox to include them | Always include | They can be rendered again for free from the assets, and they are the largest files |
 
 | SM25 | **The version people see is 5.0** (`AppRelease.Version`), and packages carry `05.00.00`. `StybldFormatVersion` stays `03.62.00`. **(Decided by the owner.)** Since the batch media and MCP release, `AppRelease.Version` is 5.1; `.stybldmedia` manifests still carry `05.00.00`. | Raise `StybldFormatVersion` | It is written to every `.stybld` and compared by older apps |
+| SM26 | **Save who speaks when** with each recording, from the provider's character times or else by number of characters. Older recordings are cut at their exact 150 ms silences. **(Decided by implementer after a two-person scene played with the wrong lips moving.)** | Keep only the total length; record old speech again | Clips can't follow voices nobody timed, and recording again costs money. The speech hash is unchanged. |
+| SM27 | **One motion clip per shot, cut where someone starts to speak and shown at a fixed time.** The prompt says who talks when, never the words. Clips of sections with several clips and speech, or with dialogue, are made again once. **(Decided by implementer.)** | Up to 6 equal clips split by word count, with the text in the prompt | The provider doesn't hear the recording. Given the words, it acts out its own reading at its own speed. This makes the right person talk at the right time; matching lips to words needs a lip sync service and is not included. |
+| SM28 | **The confirmed motion seconds are a limit.** New speech is estimated at 2.2 words per second plus 15%. When the recording needs more, the job stops before the first clip and asks again. **(Decided by implementer.)** | Only show an estimate; limit the number of clips | A scene estimated at 2 clips took 6. Providers charge for clips by the second, and clips cost the most. |
+| SM29 | **Give each clip's start picture its colours back.** The change is measured between the clip before it and the picture that clip was meant to start from, and taken out of the frame it is cut at. **(Decided by implementer after a 12-clip scene turned dark and green.)** | Match the averages of the whole picture; start every clip from the section's image; correct the finished video | The provider changes colours a little and almost equally each time, and a chain adds that up. Averages also change when people move, and going back to the image jumps at every cut. Made clips aren't paid for again: only new ones get the correction. |
+| SM30 | **Match lips to the recording with a separate, optional step for one speaker per clip** (Eleven Lipsync, Windows app only, off until chosen). **(Decided by implementer after tests on a two-person scene.)** | Send all voices at once; one pass per speaker; cut the clip at every change of speaker | A motion provider can't be given the recording, so its mouths say something else. The service chooses the face itself. With one voice it chose the right person, even in profile. With two, the first person also mouthed the other's word; a second pass over the whole clip picked the first person again and erased their line. So other people's lines are matched afterwards, each in its own short piece cut from the matched clip, where the first person is silent. |
+| SM31 | **Take the creeping camera out ourselves.** The prompt asks for a locked camera, each clip's start picture is put back to the framing of the section's image, and the video enlarges a section by at most 15% so that every frame has the same framing. **(Decided by implementer after a 12-clip scene ended 1.4 times closer, with one person cut off.)** | Only change the prompt; start every clip from the section's image; crop each clip on its own | The prompt already asked for an almost still camera, and clips with movement still came about 8% closer, which a chain multiplies. Starting from the image jumps at every cut, and so does a different crop for each clip. Clips made before this start from wrong framings, need more than 15%, and are shown as they are. |
 
 ### SM 14. Open questions
 In the parent plan these rows start at **Q33**.
@@ -235,3 +241,27 @@ In the parent plan these rows start at **Q33**.
 | WM-D9 | Imports in the browser ask the user to choose the file | Sending file contents through the agent | A web page has no paths, and large files don't belong in a tool call. Decided by implementer. |
 | WM-D10 | Graph tools rebuild a graph that may be older than the story | Loading `graph.json` as it is | An edit made before the graph was first loaded was missing from the answer. Decided by implementer. |
 | WM-D11 | In the Windows app, agents import only from `Documents\AIStoryBuildersImports` and the exports folder | Any full path; or asking the user about each path | Any path could leak Windows credentials or read private documents (SEC-012). One folder makes the user's choice of file explicit. Decided by implementer. |
+
+## Spending without the app's dialog (AS)
+
+Plan: [Agent-Spend-Without-Asking-Plan.md](Agent-Spend-Without-Asking-Plan.md).
+
+| # | Decision | Instead of | Why |
+|---|---|---|---|
+| AS-D1 | The switch "Let agents spend money without asking me" shows the inverse of the stored `ConfirmPaid` | A new `AutoApprovePaid` field | Two fields could disagree; saved settings keep working with no migration. |
+| AS-D2 | Off by default; turning it on warns first (**Turn on** / **Keep asking**) | Tie it to the AI writing and Media groups | Those groups are on by default, which would reverse WM-D2. Paid tools are also in Files and Settings. Owner's choice. |
+| AS-D3 | Skip the spend dialog; never open it and click **Allow** in code | A dialog that clicks itself or counts down | The owner asked never to need a dialog; a self-closing dialog still needs the window and the question lock. |
+| AS-D4 | Each paid call the app lets through shows a toast; clicking it turns asking back on | Silent; or an activity page | A visible trace and a one-click stop. An accidental click only makes the app ask again. Owner's choice. |
+| AS-D5 | Paid tool descriptions always say to confirm the estimate with the user; estimates carry `confirmWithUser` while asking is off | Only one of the two | Clients cache tool lists, so descriptions can't follow a setting; the estimate is a fresh reminder. Owner: "Allow the AI to ask and get confirmation". |
+| AS-D6 | With no window open, the gate doesn't refuse; there is just no toast | Refuse with "Open the AI StoryBuilders window first." | The same as asking-off before AS. Owner's choice. Tools that need the window for their own work keep their errors. |
+| AS-D7 | No special case for `recreate: true` | Always ask before replacing made media | Owner's choice. SM15 is unchanged. |
+| AS-D8 | One rule for both apps, in `AgentGate` | Windows only | WM-D1, WM-D3 |
+| AS-D9 | The toast doesn't take the one-question lock and isn't awaited; every exception, including from the log, is caught | Await it | `UiScope.RunAsync` has no timeout; an open delete question or a busy window must not hold up a paid call. |
+| AS-D10 | The switch and the toast save through `McpSettingsService.UpdateAsync`, which serializes and re-reads the store | Read, then `SaveAsync` | A change saved meanwhile, for example in another tab, isn't overwritten. |
+| AS-D11 | Each toast has a unique `Payload` | No payload | Radzen skips a message equal to one already shown, so two identical calls would show one toast. |
+
+| # | Question | Default if unanswered |
+|---|---|---|
+| AS Q1 | Should the toast stay until closed for media and video calls? | No: 8 s for all. |
+| AS Q2 | Should the switch also cover `chat_apply`? | No change: applying a proposal doesn't spend. |
+| AS Q3 | Should the switch be hidden when no group with paid tools is ticked? | No: always shown. |

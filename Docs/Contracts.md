@@ -609,17 +609,18 @@ Never raise `StoryStorageConstants.StybldFormatVersion`: it is also written to `
 
 ```csharp
 public enum MediaProvider { GoogleAI, OpenAI, ElevenLabs, Fake }    // stored by name; append only; Fake: DEBUG only
-public enum MediaFeature  { Image, Speech, Motion }
+public enum MediaFeature  { Image, Speech, Motion, LipSync }
 
 public sealed record MediaFeatureChoice(string? Provider, string? Model);   // Provider null = Off
 public sealed record StoredMediaSettings(int Version, MediaFeatureChoice Image, MediaFeatureChoice Speech,
-    MediaFeatureChoice Motion, IReadOnlyDictionary<string, string> Keys)    // key: MediaProvider name
+    MediaFeatureChoice Motion, IReadOnlyDictionary<string, string> Keys,    // key: MediaProvider name
+    MediaFeatureChoice? LipSync = null)                                     // null in older settings = Off
 { public override string ToString() => "StoredMediaSettings"; }             // never prints keys
 
 public interface IMediaSettingsStore                                        // host service
 { Task<StoredMediaSettings> LoadAsync(); Task SaveAsync(StoredMediaSettings settings); }
 
-public sealed record MediaCapabilities(bool Images, bool Speech, bool Motion)
+public sealed record MediaCapabilities(bool Images, bool Speech, bool Motion, bool LipSync = false)   // LipSync needs both others
 {
     public bool Any => Images || Speech;
     public bool Video => Images;
@@ -670,7 +671,8 @@ Moved to [File-Formats.md](File-Formats.md) (SM [SM §6.3](File-Formats.md#sm-63
 | Sheet image | `sheet`, provider, model, style, kind, description |
 | Paragraph image | `image`, provider, model, style, prompt text, ordered sheet asset IDs, overflow sheet text |
 | Speech | `speech`, provider, model, then each part's voice ID and text |
-| Motion clip | `clip`, provider, model, image asset ID, clip seconds, prompt text. When a paragraph has several clips, also the part (`n/m`), that part's text and the previous clip's asset ID. |
+| Motion clip | `clip`, provider, model, image asset ID, clip seconds, prompt text. When a paragraph without speech has several clips, also the part (`n/m`), that part's text and the previous clip's asset ID. |
+| Motion clip with dialogue, or one of several with speech | `shot`, provider, model, image asset ID, clip seconds, prompt text, the shot's start and length, the previous clip's asset ID, then each cue's speaker, start, end and (narration only) text |
 
 The paragraph text is not an input to the image, only to the prompt. So after a text edit the badge is **Text changed** (`prompt.textHash != textHash`), and recreating first refreshes a guessed prompt. A prompt with `origin: user` is never overwritten.
 
@@ -741,12 +743,13 @@ public sealed record VoiceInfo(string VoiceId, string Name, string? Gender, stri
 public interface IImageClient  { int MaxReferences { get; } int MaxCharacterReferences { get; }
     Task<MediaOutcome<MediaBytes>> CreateAsync(ImageRequest request, CancellationToken ct); }
 public interface ISpeechClient { int MaxChars { get; }
-    Task<MediaOutcome<MediaBytes>> SpeakAsync(SpeechRequest request, CancellationToken ct);      // 24 kHz mono 16-bit WAV
+    Task<MediaOutcome<SpokenAudio>> SpeakAsync(SpeechRequest request, CancellationToken ct);     // 24 kHz mono 16-bit WAV, and each character's times where the provider gives them
     Task<IReadOnlyList<VoiceInfo>> ListVoicesAsync(CancellationToken ct); }
 public interface IMotionClient { Task<MediaOutcome<MediaBytes>> AnimateAsync(MotionRequest request, CancellationToken ct); }
+public interface ILipSyncClient { Task<MediaOutcome<MediaBytes>> SyncAsync(LipSyncRequest request, CancellationToken ct); }   // Video, Voice (WAV no longer than the video)
 
 public interface IMediaClientProvider                                        // null = feature unavailable
-{ Task<IImageClient?> GetImageAsync(); Task<ISpeechClient?> GetSpeechAsync(); Task<IMotionClient?> GetMotionAsync(); }
+{ Task<IImageClient?> GetImageAsync(); Task<ISpeechClient?> GetSpeechAsync(); Task<IMotionClient?> GetMotionAsync(); Task<ILipSyncClient?> GetLipSyncAsync(); }
 ```
 
 Every client uses a media-only `HttpClient` with `Timeout = Timeout.InfiniteTimeSpan` and a linked token of `RequestTimeoutMinutes`. The shared client would stop at 5 minutes on desktop and 100 seconds in the browser, possibly after the provider has charged.
@@ -780,7 +783,7 @@ public interface IMediaJobService                                             //
 }
 public sealed record MediaJobState(MediaJobRequest Request, string Stage, int Done, int Total, int Refused, int Failed);
 public sealed record MediaJobResult(bool Completed, string? StoppedReason, int Made, int Skipped, int Refused, int Failed,
-    IReadOnlyList<string> OutputIds, IReadOnlyList<string> Notes);              // Notes: shown to the user, e.g. sections without speech
+    IReadOnlyList<string> OutputIds, IReadOnlyList<string> Notes, bool OverLimit = false); // Notes: shown to the user, e.g. sections without speech
 ```
 
 `ParagraphKeys` needs entries, so selecting a paragraph that has none creates its entry (key only).
@@ -835,7 +838,8 @@ Moved to [File-Formats.md](File-Formats.md) (SM [SM §6.7](File-Formats.md#sm-67
 
 ```csharp
 public sealed record RenderPlan(int Width, int Height, int Fps, string Container, bool AudioOnly, IReadOnlyList<RenderItem> Items);
-public sealed record RenderItem(string? ImageUrl, IReadOnlyList<string>? ClipUrls, string? AudioUrl, double Seconds, bool ZoomIn, string? Card);
+public sealed record RenderItem(string? ImageUrl, IReadOnlyList<RenderClip>? Clips, string? AudioUrl, double Seconds, bool ZoomIn, string? Card);
+public sealed record RenderClip(string? Url, double Start, double Seconds);    // null Url: the still image is shown for this time
 public sealed record RenderSupport(bool H264, bool Aac, bool Vp9, bool Opus);
 public sealed record RenderResult(double Seconds);
 
@@ -843,7 +847,7 @@ public interface IMediaRenderer
 {
     Task<RenderSupport> GetSupportAsync();
     Task<RenderResult> RenderAsync(RenderPlan plan, IMediaWriteSink sink, IProgress<double>? progress, CancellationToken ct);
-    Task<MediaBytes?> LastFrameAsync(string clipUrl, CancellationToken ct); // JPEG of a clip's last frame, to chain the next clip
+    Task<MediaBytes?> LastFrameAsync(string clipUrl, double atSeconds, MediaBytes? start, CancellationToken ct); // JPEG of the frame a clip is cut at, in the colours of start, to chain the next clip
 }
 ```
 
@@ -929,7 +933,7 @@ OpenAI image without references, `POST /v1/images/generations`; the answer is `d
 
 With references, `POST /v1/images/edits` takes the same fields as multipart form data plus one `image[]` file per sheet **(assumed)**.
 
-ElevenLabs, `POST /v1/text-to-speech/{voice_id}?output_format=pcm_24000`. The answer is raw PCM, and the client adds the WAV header:
+ElevenLabs, `POST /v1/text-to-speech/{voice_id}/with-timestamps?output_format=pcm_24000`. The answer is JSON: `audio_base64` holds raw PCM, and the client adds the WAV header. `alignment` (which can be null) holds `characters`, `character_start_times_seconds` and `character_end_times_seconds`. Times that are missing or don't fit the text are ignored; they never fail a paid recording. The request:
 
 ```json
 { "text": "Open the door.", "model_id": "eleven_multilingual_v2", "previous_text": "Freya said:", "next_text": null }
@@ -949,11 +953,13 @@ public enum MediaJobKind { Sheets, Images, Audiobook, Video, Everything }   // E
 /// <param name="Recreate">For Everything: sheets, images, speech and clips (BM-D5). Other kinds: unchanged.</param>
 public sealed record MediaJobRequest(string Title, MediaJobKind Kind, MediaScope Scope,
     VideoMode Mode = VideoMode.NarratedStills, bool Recreate = false,
-    IReadOnlyList<SheetKey>? Sheets = null, ImageStyle? Style = null);
+    IReadOnlyList<SheetKey>? Sheets = null, ImageStyle? Style = null, bool Motion = true,
+    int? MotionSecondsLimit = null, int? LipSyncSecondsLimit = null);         // what the user agreed to (SM28, SM30); set both with Agreed(estimate)
 
 public sealed record MediaEstimate(int Sections, int SheetsToGuess, int VoicesToGuess, int SheetImages,
     int ParagraphImages, int SpeechCharacters, int MotionClips, int MotionSecondsMax, int UpToDate,
-    int AudiobookFiles = 0, int VideoFiles = 0);                             // new, for Everything
+    int AudiobookFiles = 0, int VideoFiles = 0,                              // new, for Everything
+    int LipSyncClips = 0, int LipSyncSecondsMax = 0);                        // SM30
 
 public sealed record MediaJobState(MediaJobRequest Request, string Stage, int Done, int Total,
     int Refused, int Failed, int Phase = 0, int Phases = 0);                 // "Step 2 of 6"
@@ -965,7 +971,26 @@ For `Everything`, `Mode` is ignored: MotionClips when `GetMotionAsync()` is not 
 
 `Run.ExecuteAsync` asks the renderer for both `VideoContainer` and `AudioContainer` (BM-D10). `FilesAsync` and `FileAsync` take an explicit `MediaOutputKind` instead of branching on `request.Kind`. `MediaOutput` gains `string? Group` (for example `everything:c2:Cartoon`), used by BM-D11 to find earlier outputs.
 
-**Clips depend on speech.** The clip hash includes each clip's seconds, which come from the speech length (`RenderPlanBuilder.ClipParts(text, speech.Seconds)`). A section longer than `MaxClipSeconds` is split into up to `MaxClipParts` equal clips that tell the passage in order: `MediaWork.Beats` divides the section's text into that many consecutive parts (at sentence ends where it can), each clip's prompt says what was already shown and what to show now, and every clip after the first starts from the previous clip's last frame (`IMediaRenderer.LastFrameAsync`, falling back to the section's image). A later clip's hash includes the earlier clip's asset id, so remaking one clip remakes the ones after it. The clips play back to back; only the last clip's final frame is held. So clips are made after speech, and new speech makes clips stale. The estimate counts every clip part for each section whose speech will be made, plus parts that are not current, and uses `MaxClipSeconds` per part as the upper bound.
+**Clips depend on speech.** `SpeechAsync` saves who speaks when as cues (`ParagraphMedia.Timing`, SM26). `ShotPlanner.Plan` cuts the section into shots of 3–10 s that cover it completely: a cut goes at the latest cue start one clip can reach, and inside a line only when the line is longer than a clip. Without speech the shots are equally long, and `MediaWork.Beats` shares the text out over them. Each shot is one clip:
+
+- The provider makes whole seconds (`Shot.RequestSeconds`). What is longer than the shot isn't shown.
+- `MediaWork.MotionPrompt` says who talks from when to when, and what happens during narration. It never contains quoted text (SM27).
+- Every clip after the first starts from the frame the previous one is cut at (`IMediaRenderer.LastFrameAsync`), or from the section's image when there is no such clip. That frame gets its colours back first (SM29): the clip 0.75 s in is compared with the picture it was meant to start from, back to the section's image, and the difference is taken out. When the two don't match well enough, the frame is used as it is. Then its framing is put back as well (SM31): `fitView` finds how the camera moved, and what is missing at the edges comes from the picture the clip started from. The corrections aren't part of the hash, so made clips stay current. A later clip's hash includes the earlier clip's asset ID, so remaking one clip remakes the ones after it.
+- While encoding, `steadyViews` measures the framing of a section's clips every 0.5 s against the section's image and enlarges them all to one framing, by at most 15%. When it can't measure them or that isn't enough, they are shown as they are (SM31).
+- `RenderClip` gives each clip a fixed time. A clip that wasn't made leaves its time to the still image and never moves the others. A clip whose remake was asked for but failed is kept (SM6), but not shown, because it was made for another moment (`MediaWork.Fitting`).
+
+**Lip sync (SM30).** When `GetLipSyncAsync()` is not null and there is speech, the stage "Matching lips" follows the clips. For each shot with dialogue it sends the clip and a WAV in which only `Shot.LipCues` can be heard: the lines of the one person who speaks longest in that shot. The narrator and everyone else are silent.
+
+- `ElevenLabsLipSyncClient` posts once to `v1/lipsync`, then looks at `v1/lipsync/{id}` every 5 s for at most 30 minutes. Only the looks and the download may be tried again; they are free. The file is downloaded with `MediaHttp.DownloadAsync`, which sends no key, because the address can be on another host.
+- Everyone else's lines follow in a second step, one request each: `Shot.Replies` gives a piece around the line, up to 0.6 s after it and never touching another line. `IMediaRenderer.CutAsync` cuts it from the synced clip, and the video shows the result over the clip (`RenderClip.From` lets the clip go on afterwards).
+- The result has its own slot (`ParagraphMedia.LipSync`, `LipReplies`), and the made clip stays: later clips start from it. `MediaWork.LipHash` holds the clip, the recording and the times, but not the provider, so what was paid for is still shown after lip sync is turned off.
+- If it fails, the video shows the made clip and the result has a note. It never stops a job from finishing its video.
+- `LipSyncSecondsLimit` works like `MotionSecondsLimit`. For speech that will be made, the estimate counts the seconds of every clip in a section that has dialogue.
+- It isn't offered in the browser: a page may not be allowed to download the result, and by then it is paid for. Saving a key never turns it on, because it costs extra.
+
+Recordings without cues get them when clips are planned: the 150 ms pauses between pieces are exact silence, so `WavFile.Silences` finds the pieces again. If their number doesn't fit, the length is shared out by characters. Nothing is recorded again.
+
+The estimate runs the same planner. For speech that will be made, it expects 2.2 words per second without an upper limit, and `MotionSecondsMax` adds 15%. Every caller passes the confirmed `MotionSecondsMax` back as `MotionSecondsLimit`. If the recorded speech needs more seconds, the job stops before the first clip with `MediaJobResult.OverLimit` (SM28); the app then asks again with exact numbers, and an agent has to get a new estimate.
 
 `MediaUi.CreateAllAsync` doesn't use the `IsFree` early return: with nothing to make it still offers **Make files only**.
 
@@ -992,6 +1017,7 @@ Both apps use these. "Mcp" in the names covers WebMCP too (WM-D1).
 
 public sealed record McpSettings(bool Enabled = false, int Port = 47321, AgentToolGroups Groups = AgentToolGroups.All,
     bool ConfirmPaid = true, bool ConfirmDestructive = true);   // ToJson / FromJson; missing fields get the defaults
+// The Settings switch "Let agents spend money without asking me" is on exactly when ConfirmPaid is false (AS-D1).
 
 public interface IMcpSettingsStore { Task<McpSettings> LoadAsync(); Task SaveAsync(McpSettings s); }
 
@@ -999,6 +1025,7 @@ public sealed class McpSettingsService   // singleton in Shared
 {
     Task<McpSettings> GetAsync();
     Task SaveAsync(McpSettings s);       // Port 1024–65535, else ArgumentOutOfRangeException
+    Task<McpSettings> UpdateAsync(Func<McpSettings, McpSettings> change);   // one at a time, applied to the latest stored value (AS-D10)
     Task ReloadAsync();                  // another tab saved
     event Action? Changed;
 }
@@ -1047,7 +1074,7 @@ Example, paid two-step:
 // result 1
 { "estimateId": "e-7f3a", "expiresInSeconds": 600,
   "estimate": { "sections": 6, "sheetImages": 2, "paragraphImages": 6, "speechCharacters": 4120,
-                "motionClips": 6, "motionSecondsMax": 60, "audiobookFiles": 1, "videoFiles": 1 } }
+                "motionClips": 6, "motionSecondsMax": 60, "lipSyncClips": 4, "lipSyncSecondsMax": 40, "audiobookFiles": 1, "videoFiles": 1 } }
 // call 2: same arguments plus the id
 { "name": "media_create_all", "arguments": { "title": "The Lighthouse", "chapter": 2, "style": "Cartoon", "recreate": false, "estimateId": "e-7f3a" } }
 // result 2 (returns at once)
@@ -1058,6 +1085,8 @@ Example, paid two-step:
 ```
 
 Omitting `chapter` means the whole story. `style` is `Storyboard`, `Cartoon` or `Realistic` (required).
+
+Every paid tool's description ends with "Show the estimate to the user and call again only if they agree." While "Let agents spend money without asking me" is on (`ConfirmPaid == false`), result 1 also carries `"confirmWithUser": "The app won't ask the user. Show them this estimate and call again only if they agree."` (`AgentGate.ConfirmWithUser`); otherwise the property is absent (AS-D5).
 
 #### MC 6.6 `EstimateLedger`
 
@@ -1129,11 +1158,16 @@ Settings and status are shared with the MCP server: [MC §6.4](#mc-64-mcp-settin
 
 ```csharp
 // The user's limits, applied by McpToolCatalog around every tool, so neither host can go around them.
+// Each check throws McpToolException with the message the agent gets.
 public sealed class AgentGate            // singleton in Shared
 {
-    Task<string?> CheckAsync(...);       // access on? group on? delete confirmed? null = go ahead
-    Task<string?> ConfirmPaidAsync(...); // after the estimate id is redeemed, before the run
+    Task CheckAsync(McpTool tool, AIFunctionArguments args);   // access on? group on? delete confirmed?
+    Task<bool> AsksBeforeSpendingAsync();                       // ConfirmPaid
+    Task ConfirmPaidAsync(string tool, JsonElement args, JsonElement estimate);
+        // after the estimate id is redeemed, before the run. Asking off: logs "MCP|{tool}|auto-approved" and starts
+        // the toast without awaiting it; a closed or busy window never delays or stops the call (AS-D9).
     Task CheckProposalAsync(PendingMutation proposal);   // chat_apply: the same limits, by what the proposal does
+    const string ConfirmWithUser;                         // added to estimates while asking is off
 }
 
 public enum AgentAnswer { No, Yes, TimedOut }
@@ -1142,6 +1176,7 @@ public interface IAgentPrompt            // scoped; DialogAgentPrompt shows the 
 {
     Task<AgentAnswer> ConfirmAsync(AgentQuestion question);
     Task<AgentFile?> PickFileAsync(string tool, IReadOnlyList<string> extensions, long maxBytes);
+    Task NotifySpendAsync(AgentQuestion question);   // toast "An AI agent is spending"; clicking it turns asking back on
 }
 
 public sealed class AgentToolBridge      // singleton in Shared; used by hosts without an MCP server

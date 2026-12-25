@@ -407,13 +407,13 @@ You can give each section a picture, give each character a voice, and turn any p
 
 1. Click **Settings** and find **Images, voices and video**.
 2. Click **Add key** beside a provider, paste the key and save it. **Use my AI Settings key** reuses your chat key when it's from the same company.
-3. Choose a provider for **Images**, **Voices** and **Motion clips**. Each shows the model it uses.
+3. Choose a provider for **Images**, **Voices** and **Motion clips**. In the Windows app you can also choose one for **Lip sync**; it stays off until you do. Each shows the model it uses.
 
-| Provider | Images | Voices | Motion clips |
-|---|---|---|---|
-| Google AI | Yes | Yes | Yes |
-| OpenAI | Yes | No | No |
-| ElevenLabs | No | Yes | No |
+| Provider | Images | Voices | Motion clips | Lip sync (Windows app) |
+|---|---|---|---|---|
+| Google AI | Yes | Yes | Yes | No |
+| OpenAI | Yes | No | No | No |
+| ElevenLabs | No | Yes | No | Yes |
 
 ![Media keys configured in Settings](images/user-guide/03-settings-media-keys.png)
 
@@ -478,7 +478,7 @@ To correct who says a line, click **Who is speaking?** beside the section on the
 ### Create a video
 
 1. On the **Media** tab, choose **Video** and what to make it from.
-2. Choose narrated still pictures, or AI motion clips if your **Motion clips** provider is set. Motion clips cost much more.
+2. Choose narrated still pictures, or AI motion clips if your **Motion clips** provider is set. Motion clips cost much more. In a clip, the person who is speaking moves their mouth, but the lips only match the exact words when **Lip sync** is on. Lip sync is charged on top of the clips. It works on one person at a time, so a short reply by someone else is matched separately and counts as one more lip sync.
 3. Click **Review and create**, check the numbers and click **Create**.
 
 The video is put together on your own computer, so keep the window open until it finishes. If voices are off, the video is silent. **Stop** keeps everything finished so far, and starting again makes only what is missing.
@@ -541,7 +541,9 @@ In a recent version of Chrome you can try it: open `chrome://flags/#enable-webmc
 These options are the same in both versions, and each change is saved at once.
 
 - **What agents may do:** untick a group, such as **Delete** or **Media**, and agents can't see or use those tools.
-- **Ask me before anything that costs money** and **Ask me before anything that deletes:** the app shows what the agent wants to do and waits for you. Click **Allow** or **Delete** to go ahead, or **Don't allow**. If you don't answer in 2 minutes, nothing happens.
+- **Ask me before anything that deletes:** the app shows what the agent wants to delete and waits for you. Click **Delete** to go ahead, or **Don't allow**. If you don't answer in 2 minutes, nothing happens.
+- **Spending:** by default the app also asks before anything that costs money. Click **Allow** to go ahead, or **Don't allow**. If you don't answer in 2 minutes, nothing happens.
+- **Let agents spend money without asking me:** turn this on if you'd rather confirm in your agent's chat. The app asks you once to be sure. After that, the agent is told to show you each estimate and go ahead only if you agree, and the app shows a short notice, "An AI agent is spending", for each paid call. Click the notice to make the app ask you again.
 
 ![The app asks before an agent spends money](images/user-guide/68-agent-confirm-paid.png)
 
@@ -721,7 +723,7 @@ No. The chat only proposes changes. Nothing changes until you click **Apply**.
 Only verified models are listed. Add the model under **Verified models** in **Settings**. If it fails the test, it can't reliably do the app's AI tasks.
 
 **How much do pictures, voices and video cost?**
-Your provider charges you directly at its own prices. Before anything is made, the app shows how many pictures, how many characters of speech and how many motion clips it will ask for. Motion clips cost much more than still pictures.
+Your provider charges you directly at its own prices. Before anything is made, the app shows how many pictures, how many characters of speech how many motion clips and how many lip syncs it will ask for. Motion clips cost much more than still pictures. Their number depends on how long the speech is. If the recorded speech needs more seconds of clips than you agreed to, the app stops before making any and asks you again.
 
 **Is my writing sample or fingerprint sent anywhere?**
 AI StoryBuilders never contacts the fingerprint site; it only links to it. The fingerprint is stored with the story and sent only to your AI provider, inside the prompts that already contain your story.

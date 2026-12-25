@@ -41,7 +41,7 @@ public class MediaClientTests
         var raw = new byte[4800];
         var http = new StubHandler((_, _) => StubHandler.Json(Reply("audio", "audio/l16", raw)));
         var result = await new GoogleSpeechClient(MediaSamples.Http(http), "m", "k", false).SpeakAsync(new("Kore", "Hello", null, null), default);
-        Assert.Equal(0.1, WavFile.Seconds(result.Value!.Data), 3);
+        Assert.Equal(0.1, WavFile.Seconds(result.Value!.Audio.Data), 3);
         Assert.Contains("\"voice\":\"Kore\"", http.Sent[0].Body);
     }
 
@@ -86,16 +86,47 @@ public class MediaClientTests
         Assert.Single(http.Sent);
     }
 
+    /// <summary>A reply with a tenth of a second for each character.</summary>
+    static string Timed(byte[] pcm, string text) => JsonSerializer.Serialize(new
+    {
+        audio_base64 = Convert.ToBase64String(pcm),
+        alignment = new { characters = text.EnumerateRunes().Select(r => r.ToString()), character_start_times_seconds = text.EnumerateRunes().Select((_, i) => i / 10.0), character_end_times_seconds = text.EnumerateRunes().Select((_, i) => (i + 1) / 10.0) },
+    });
+
+    [Theory]
+    [InlineData("alignment", null)]
+    [InlineData("characters", "x")]
+    public async Task ElevenLabs_times_that_do_not_fit_never_cost_the_recording(string part, string? wrong)
+    {
+        var json = Timed(new byte[4800], "Hello");
+        json = wrong is null ? json.Replace("\"alignment\":{", "\"alignment\":null,\"" + part + "2\":{") : json.Replace("\"H\"", "\"" + wrong + "\"");
+        var result = await new ElevenLabsSpeechClient(MediaSamples.Http(new((_, _) => StubHandler.Json(json))), "m", "k", false).SpeakAsync(new("v", "Hello", null, null), default);
+        Assert.Equal(MediaOutcomeKind.Ok, result.Kind);
+        Assert.Null(result.Value!.CharStarts);
+    }
+
+    [Fact]
+    public async Task ElevenLabs_times_count_an_emoji_as_two_chars_and_no_sound_is_a_failure()
+    {
+        var http = new StubHandler((_, _) => StubHandler.Json(Timed(new byte[4800], "a😀b")));
+        var result = await new ElevenLabsSpeechClient(MediaSamples.Http(http), "m", "k", false).SpeakAsync(new("v", "a😀b", null, null), default);
+        Assert.Equal([0, 0.1, 0.1, 0.2], result.Value!.CharStarts!);
+        foreach (var bad in (string[])["{}", "[]", "sound", """{"audio_base64":"?"}"""])
+            Assert.Equal(MediaOutcomeKind.Failed, (await new ElevenLabsSpeechClient(MediaSamples.Http(new((_, _) => StubHandler.Json(bad))), "m", "k", false).SpeakAsync(new("v", "a", null, null), default)).Kind);
+    }
+
     [Fact]
     public async Task ElevenLabs_sends_neighbouring_text_and_wraps_the_samples()
     {
         var http = new StubHandler((r, _) => r.Method == HttpMethod.Get
             ? StubHandler.Json("""{"voices":[{"voice_id":"v1","name":"Clara","labels":{"gender":"female","accent":"british"}},{"name":"broken"}]}""")
-            : StubHandler.Bytes(new byte[48_000]));
+            : StubHandler.Json(Timed(new byte[48_000], "Open the door.")));
         var client = new ElevenLabsSpeechClient(MediaSamples.Http(http), "eleven_multilingual_v2", "k", false);
         var result = await client.SpeakAsync(new("v1", "Open the door.", "Freya said:", null), default);
-        Assert.Equal(1, WavFile.Seconds(result.Value!.Data), 3);
-        Assert.Equal("/v1/text-to-speech/v1?output_format=pcm_24000", http.Sent[0].Uri.PathAndQuery);
+        Assert.Equal(1, WavFile.Seconds(result.Value!.Audio.Data), 3);
+        Assert.Equal(14, result.Value.CharStarts!.Count);
+        Assert.Equal(1.4, result.Value.CharEnds![^1], 3);
+        Assert.Equal("/v1/text-to-speech/v1/with-timestamps?output_format=pcm_24000", http.Sent[0].Uri.PathAndQuery);
         Assert.Contains("previous_text", http.Sent[0].Body);
         Assert.DoesNotContain("next_text", http.Sent[0].Body);
         var voice = Assert.Single(await client.ListVoicesAsync(default));
@@ -157,10 +188,10 @@ public class MediaClientTests
         Assert.EndsWith("The house fell down.", beats[2]);
         Assert.Equal(3, MediaWork.Beats("Too few words here", 3).Count);
 
-        var second = MediaWork.MotionPrompt("Straw house", ImageStyle.Cartoon, 1, beats);
+        var second = MediaWork.MotionPrompt("Straw house", ImageStyle.Cartoon, new(8, 8, []), beats[1], continues: true);
         Assert.Contains("last frame of the previous clip", second);
-        Assert.Contains("Already shown: " + beats[0], second);
-        Assert.Contains("Show only this moment now: " + beats[1], second);
+        Assert.Contains("Action: " + beats[1], second);
+        Assert.DoesNotContain(beats[0], second);
         Assert.DoesNotContain(beats[2], second);
     }
 
@@ -205,5 +236,39 @@ public class MediaClientTests
         Assert.Equal("mara-a", index.Voice("Mara", "A")?.VoiceId);
         Assert.Equal("new-a", index.Voice(null, "A")?.VoiceId);
         Assert.Equal("narrator-b", index.Voice(null, "B")?.VoiceId);
+    }
+
+    static readonly LipSyncRequest Lips = new(new("video/mp4", [0, 0, 0, 24, .. "ftypmp42"u8]), new("audio/wav", MediaSamples.Wav()));
+    static (ElevenLabsLipSyncClient Client, StubHandler Http) LipSync(params HttpResponseMessage[] looks)
+    {
+        var (look, http) = (0, (StubHandler?)null);
+        http = new((r, _) => r.Method == HttpMethod.Post ? StubHandler.Json("""{"lipsync_id":"job 1","status":"preparing"}""", HttpStatusCode.Accepted)
+            : r.RequestUri!.Host == "files.example" ? StubHandler.Bytes([7]) : looks[Math.Min(look++, looks.Length - 1)]);
+        return (new(MediaSamples.Http(http), "m", "secret-key", (_, _) => Task.CompletedTask), http);
+    }
+
+    [Fact]
+    public async Task Lip_sync_is_asked_for_once_and_downloaded_without_the_key()
+    {
+        var (client, http) = LipSync(StubHandler.Json("""{"status":"processing"}"""), new(HttpStatusCode.BadGateway),
+            StubHandler.Json("""{"status":"completed","outputs":{"synced_video":"https://files.example/a.mp4?signature=x"}}"""));
+        var result = await client.SyncAsync(Lips, default);
+        Assert.Equal([7], result.Value!.Data);
+        var post = Assert.Single(http.Sent, s => s.Method == HttpMethod.Post);
+        Assert.Equal(("api.elevenlabs.io", "/v1/lipsync"), (post.Uri.Host, post.Uri.AbsolutePath));
+        foreach (var field in new[] { "video_file", "audio_file", "model_id" }) Assert.Contains(field, post.Body);
+        Assert.Equal("/v1/lipsync/job%201", http.Sent[1].Uri.AbsolutePath);
+        Assert.Equal("secret-key", http.Sent[1].Headers["xi-api-key"]);
+        Assert.DoesNotContain("secret-key", string.Concat(http.Sent[^1].Headers.Values));
+    }
+
+    [Fact]
+    public async Task Lip_sync_that_fails_says_why_and_is_not_repeated()
+    {
+        var (client, http) = LipSync(StubHandler.Json("""{"status":"failed","error":{"code":"no_face","message":"No face found"}}"""));
+        var result = await client.SyncAsync(Lips, default);
+        Assert.Equal(MediaOutcomeKind.Failed, result.Kind);
+        Assert.Contains("No face found", result.Message);
+        Assert.Single(http.Sent, s => s.Method == HttpMethod.Post);
     }
 }

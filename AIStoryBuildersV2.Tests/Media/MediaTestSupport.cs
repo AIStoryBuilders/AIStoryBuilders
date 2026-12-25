@@ -47,6 +47,14 @@ public static class MediaSamples
     public static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 9, 9];
     public static byte[] Wav(double seconds = 1) => WavFile.Wrap(new byte[(int)(WavFile.SampleRate * seconds) * 2]);
 
+    /// <summary>A recording without a sample of exact silence, like a provider's.</summary>
+    public static byte[] Sound(double seconds)
+    {
+        var pcm = new byte[(int)Math.Round(WavFile.SampleRate * seconds) * 2];
+        for (var i = 0; i < pcm.Length; i += 2) pcm[i] = 1;
+        return WavFile.Wrap(pcm);
+    }
+
     public static MediaHttp Http(StubHandler handler, List<TimeSpan>? waits = null) =>
         new(new HttpClient(handler), (t, _) => { waits?.Add(t); return Task.CompletedTask; });
 

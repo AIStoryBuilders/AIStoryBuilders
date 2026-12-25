@@ -63,6 +63,23 @@ public sealed class MediaHttp(HttpClient http, Func<TimeSpan, CancellationToken,
         }
     }
 
+    /// <summary>Gets a finished file from the address a provider gave. It can be on any host, so no key is sent.</summary>
+    public async Task<MediaReply> DownloadAsync(Uri address, CancellationToken ct)
+    {
+        if (address.Scheme != Uri.UriSchemeHttps) return new([], null, "The provider returned an address that isn't secure.");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromMinutes(MediaConstants.RequestTimeoutMinutes));
+        try
+        {
+            using var response = await http.GetAsync(address, timeout.Token);
+            return response.IsSuccessStatusCode ? new(await response.Content.ReadAsByteArrayAsync(timeout.Token), response.StatusCode, null)
+                : new([], response.StatusCode, $"The finished file couldn't be downloaded ({(int)response.StatusCode}).");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        // The address holds a signature, so it is never quoted.
+        catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException) { return new([], null, "The finished file couldn't be downloaded."); }
+    }
+
     static MediaReply Failure(HttpStatusCode status, byte[] body)
     {
         var text = System.Text.Encoding.UTF8.GetString(body, 0, Math.Min(body.Length, 4000));

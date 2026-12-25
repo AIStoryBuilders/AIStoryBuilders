@@ -10,6 +10,7 @@ public static class MediaCatalog
         (MediaProvider.GoogleAI, MediaFeature.Motion) => "gemini-omni-1.2-flash",
         (MediaProvider.OpenAI, MediaFeature.Image) => "gpt-image-2.6-flare",
         (MediaProvider.ElevenLabs, MediaFeature.Speech) => "eleven_multilingual_v2",
+        (MediaProvider.ElevenLabs, MediaFeature.LipSync) => "eleven_lipsync_v1",
         (MediaProvider.Fake, _) => "fake",
         _ => null,
     };
@@ -38,7 +39,7 @@ public static class MediaCatalog
     {
         MediaProvider.GoogleAI => "Images, voices, motion clips",
         MediaProvider.OpenAI => "Images",
-        MediaProvider.ElevenLabs => "Voices",
+        MediaProvider.ElevenLabs => "Voices, lip sync",
         _ => "Test images and tones",
     };
 
