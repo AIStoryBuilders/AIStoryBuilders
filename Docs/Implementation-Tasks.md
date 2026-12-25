@@ -546,8 +546,8 @@ Plan: [Agent-Spend-Without-Asking-Plan.md](Agent-Spend-Without-Asking-Plan.md). 
 Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before ticking.
 
 - [x] **AS-T1 Gate, settings update and agent hint.** *Done when:* the new tests and all existing `AgentAccessTests`/`McpToolTests` pass, and with asking on, a paid call behaves exactly as before.
-- [ ] **AS-T2 Settings switch.** *Done when:* manual checks M1 and M4 pass in both apps, and the delete option behaves as before. **Open:** the code is in and both apps build; the manual checks need a person ([DE §5](Development-And-Testing.md#de-5-steps-that-need-a-person)).
-- [ ] **AS-T3 Spend toast.** *Done when:* manual checks M2, M3 and M5 pass in both apps. **Open:** the code is in; the toast, its click and de-duplication can only be checked by a person with an agent.
+- [ ] **AS-T2 Settings switch.** *Done when:* manual checks M1 and M4 pass in both apps, and the delete option behaves as before. **Open:** M1 and M4 passed in the browser app (scripted Chrome 159); the Windows app needs a person ([DE §5](Development-And-Testing.md#de-5-steps-that-need-a-person)).
+- [ ] **AS-T3 Spend toast.** *Done when:* manual checks M2, M3 and M5 pass in both apps. **Open:** M2, M3 and M5 passed in the browser app (scripted Chrome 159, [WM §9](Development-And-Testing.md#wm-9-test-plan-webmcp-and-the-shared-agent-limits)); the Windows app and a real agent need a person.
 - [ ] **AS-T4 Docs and screenshots.** *Done when:* no doc mentions only the old checkbox, and screenshots 65 and 66 show the new switch. **Open:** the docs are done; screenshots 65 and 66 still show the old checkbox and need retaking.
 
 ### AS 13. Acceptance criteria

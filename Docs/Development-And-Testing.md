@@ -598,7 +598,7 @@ Run all of them with `dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Test
 | Side-by-side stories | An agent's story opens beside the open one; a late save keeps every file; a newer copy from another tab never replaces the open story | Unit (`ZipStoryPersistenceTests`) |
 | Browser | Below | Scripted browser |
 
-**Browser check.** Test a published Release build, because trimming can break the tools in ways a Debug build doesn't show. Use a separate Chrome profile started with `--enable-features=WebMCPTesting` (or the flag `chrome://flags/#enable-webmcp-testing`), and the `Fake` provider of a Debug build for the paid call, so nothing is charged. In the page, `document.modelContext.getTools()` lists the tools and `document.modelContext.executeTool(tool, input)` calls one.
+**Browser check.** Test a published Release build, because trimming can break the tools in ways a Debug build doesn't show. Use a separate Chrome profile started with `--enable-features=WebMCPTesting,WebMCP` (Chrome 159.0.8154 needs both; `WebMCPTesting` alone leaves `document.modelContext` undefined), or the flag `chrome://flags/#enable-webmcp-testing`, and the `Fake` provider of a Debug build for the paid call, so nothing is charged. In the page, `document.modelContext.getTools()` lists the tools and `document.modelContext.executeTool(tool, input)` calls one; it returns the result as a JSON string.
 
 | Checked on 21 December 2026 with Chrome 159 | Result |
 |---|---|
@@ -611,3 +611,5 @@ Run all of them with `dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Test
 | Chrome without the flag shows the unsupported message | Pass |
 | Windows app: panel, check, groups, paid call declined, live refresh, delete allowed | Pass |
 | Edge, and a real AI agent in a browser | Not done; needs a person with a WebMCP agent |
+| AS M1–M5 on 24 December 2026, Debug build, scripted with Playwright and Chrome 159: switch warning (**Keep asking** / **Turn on**); with asking on, the dialog shows and **Don't allow** declines; with the switch on, the estimate carries `confirmWithUser`, no dialog, one toast per call (three identical calls, three toasts); a second tab follows; clicking a toast shows "Asking again", turns the switch off in both tabs, and the next paid call shows the dialog. The paid call was `settings_test_connection` with no key saved, so nothing was charged. | Pass |
+| AS M1–M5 in the Windows app, and from a real agent | Not done; needs a person |
