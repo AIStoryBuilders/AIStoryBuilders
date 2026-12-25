@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reads .stybld and .stybldmedia files and story folders. Used by the desktop and browser apps, and by AIStoryBuilders
+       Worlds through a private package. It has no UI, AI or host code, and must stay that way. The namespaces are those the
+       code had in AIStoryBuildersV2.Shared, so callers didn't change when it moved here. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AIStoryBuildersV2.Shared</RootNamespace>
+    <PackageId>AIStoryBuilders.StoryFiles</PackageId>
+    <!-- Raise this whenever the code here changes, so Worlds moves to it on purpose. -->
+    <Version>1.0.0</Version>
+    <Authors>AIStoryBuilders</Authors>
+    <Description>Reads AI Story Builders story files.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+</Project>
