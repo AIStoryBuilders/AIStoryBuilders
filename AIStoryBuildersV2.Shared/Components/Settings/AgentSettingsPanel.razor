@@ -40,7 +40,7 @@
                     <div class="kgb-callout da" role="alert"><span class="mi" aria-hidden="true">error</span><div>@(Browser ? "Couldn't register tools" : "Couldn't start"): @Status.Error</div></div>
                     break;
                 case McpServerState.Unsupported:
-                    <div class="kgb-callout wa" role="status"><span class="mi" aria-hidden="true">warning</span><div>This browser doesn't support WebMCP yet. <a href="help#14-connect-an-ai-agent">See which browsers do and how to turn it on</a>.</div></div>
+                    <div class="kgb-callout wa" role="status"><span class="mi" aria-hidden="true">warning</span><div>This browser doesn't support WebMCP yet. To turn it on, close every window of this browser, open Command Prompt and run <code>start chrome --enable-features=WebMCPTesting,WebMCP</code> for Chrome or <code>start msedge --enable-features=WebMCPTesting,WebMCP</code> for Edge, then open this page again. <a href="help#14-connect-an-ai-agent">See which browsers do and how to turn it on</a>.</div></div>
                     break;
                 default:
                     <div class="kgb-callout ne" role="status"><span class="mi" aria-hidden="true">block</span><div>Off. Agents can't see or use any tools.@(Browser ? " This browser supports WebMCP." : "")</div></div>
@@ -90,7 +90,15 @@
             {
                 <RadzenButton Text="Copy client settings" Icon="content_copy" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="CopyAsync" />
             }
+            else if (Browser && Status.State == McpServerState.Running)
+            {
+                <RadzenButton Text="Copy prompt" Icon="content_copy" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" Click="CopyPromptAsync" />
+            }
         </div>
+        @if (Browser && Status.State == McpServerState.Running)
+        {
+            <p class="asb-note">There are no settings to copy: an agent in this browser finds the tools on this page. Paste the prompt into your browser agent's chat to get it started. An agent outside this browser can't reach the tab; use the Windows app for that.</p>
+        }
         <p class="asb-note">Agents can read and change your stories and spend on your API keys. Anything that costs money needs an estimate first. Your keys are never shown to them.</p>
     }
 </div>
@@ -181,6 +189,19 @@
             Notify.Notify(NotificationSeverity.Success, "Copied", "Paste it into your agent's MCP settings.", 3000);
         }
         catch (Exception) { Notify.Notify(NotificationSeverity.Info, "Client settings", json, 15000); }
+    }
+
+    const string AgentPrompt = "This browser tab is AI StoryBuilders, an app for writing stories. It offers its features to you as WebMCP tools on this page, so call them directly; there is nothing to install or connect. Start with list_stories to see my stories. Before anything that costs money, get an estimate and show it to me. Ask me before you delete anything. I'll keep this tab open while you work.";
+
+    /// <summary>WebMCP has no address to paste, so the browser app offers a prompt that points the agent at the page's tools.</summary>
+    async Task CopyPromptAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", AgentPrompt);
+            Notify.Notify(NotificationSeverity.Success, "Copied", "Paste it into your browser agent's chat.", 3000);
+        }
+        catch (Exception) { Notify.Notify(NotificationSeverity.Info, "Prompt", AgentPrompt, 15000); }
     }
 
     public void Dispose()

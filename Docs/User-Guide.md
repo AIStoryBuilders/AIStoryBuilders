@@ -526,7 +526,8 @@ An AI agent, such as a coding assistant or an assistant in your browser, can use
 1. Open **Settings** and scroll to **AI agents in this browser**.
 2. Turn on **Let AI agents in this browser use AI StoryBuilders**. It starts at once.
 3. When it says **Ready**, click **Check from this page** to make sure it works.
-4. Keep the tab open and ask your browser's agent to use AI StoryBuilders.
+4. Click **Copy prompt** and paste it into your browser agent's chat. There are no settings to paste: the agent finds the tools on the page, and the prompt tells it where to start.
+5. Keep the tab open while the agent works.
 
 ![Browser app: the AI agents panel](images/user-guide/66-settings-webmcp-browser.png)
 
@@ -534,7 +535,27 @@ WebMCP is new, and most browsers don't have it turned on yet. If yours doesn't, 
 
 ![Browser app: the message in a browser without WebMCP](images/user-guide/67-webmcp-unsupported.png)
 
-In a recent version of Chrome you can try it: open `chrome://flags/#enable-webmcp-testing`, choose **Enabled** and restart Chrome. This is a test feature that applies to every site, so turn it off again if you don't need it. You also need an agent that can use WebMCP. An agent outside the browser can't reach the tab; use the Windows version for that.
+In a recent version of Chrome or Microsoft Edge you can try it:
+
+1. Close every window of that browser. If it keeps running in the background (its icon stays near the clock), right-click that icon and choose **Exit** (Chrome) or **Close Microsoft Edge** (Edge). The browser ignores the next step if it's already running.
+2. Start the browser with WebMCP turned on. Open **Command Prompt** (not PowerShell) and run the line for your browser:
+
+   | Browser | Command |
+   |---|---|
+   | Chrome | `start chrome --enable-features=WebMCPTesting,WebMCP` |
+   | Edge | `start msedge --enable-features=WebMCPTesting,WebMCP` |
+
+   Typing just `chrome.exe` or `msedge.exe` there doesn't work, because Command Prompt doesn't look in the browser's folder; `start` does. The browser needs both names. The flag `chrome://flags/#enable-webmcp-testing` turns on only the first, which isn't enough by itself.
+3. Open the app, go to **Settings** and scroll to **AI agents in this browser**. The message is gone, and the switch connects.
+
+If the message is still there, the browser was still running and ignored the command. To check, open `chrome://version` in Chrome or `edge://version` in Edge: the **Command line** row must include `--enable-features=WebMCPTesting,WebMCP`. If it doesn't, the browser is probably set to keep running after you close its windows:
+
+- **Chrome:** turn off **Settings** > **System** > **Continue running background apps when Google Chrome is closed**.
+- **Edge:** in **Settings** > **System and performance**, turn off **Startup boost** and **Continue running background extensions and apps when Microsoft Edge is closed**.
+
+Or end every **chrome.exe** or **msedge.exe** in Task Manager. Then repeat steps 1 to 3.
+
+This is a test feature that applies to every site while the browser runs this way. To turn it off, close the browser and start it as usual. You also need an agent that can use WebMCP. An agent outside the browser can't reach the tab; use the Windows version for that.
 
 ### Choose what agents may do
 

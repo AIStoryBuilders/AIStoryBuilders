@@ -925,11 +925,11 @@ One panel, `AgentSettingsPanel`, last on the Settings page. `{where}` is "on thi
 | Status: ready | "Ready: {n} tools available to agents on this computer. Address: {url}" | "Ready: {n} tools available to agents in this browser." |
 | Status: off | "Off. Agents can't see or use any tools." | The same, plus "This browser supports WebMCP." |
 | Status: failed | "Couldn't start: {error}" | "Couldn't register tools: {error}" |
-| Status: unsupported | — | "This browser doesn't support WebMCP yet. See which browsers do and how to turn it on." (links to Help) |
+| Status: unsupported | — | "This browser doesn't support WebMCP yet. To turn it on, close every window of this browser, open Command Prompt and run `start chrome --enable-features=WebMCPTesting,WebMCP` for Chrome or `start msedge --enable-features=WebMCPTesting,WebMCP` for Edge, then open this page again. See which browsers do and how to turn it on." (the last sentence links to Help) |
 | What agents may do | Read stories, Edit stories, AI writing, Media, Knowledge base, Settings, Import and export, Delete. All ticked by default. | The same |
 | Safety | Switch "Let agents spend money without asking me", off by default, with the note "Your agent should show you each estimate in its chat instead. Paid calls still need an estimate first." Checkbox "Ask me before anything that deletes", ticked by default. | The same |
 | Port | 1024–65535, default 47321 | — |
-| Buttons | **Check from this app**; **Copy client settings** while running | **Check from this page** |
+| Buttons | **Check from this app**; **Copy client settings** while running | **Check from this page**; **Copy prompt** while ready, with the note "There are no settings to copy: an agent in this browser finds the tools on this page. Paste the prompt into your browser agent's chat to get it started. An agent outside this browser can't reach the tab; use the Windows app for that." The prompt is in MC §6.9. |
 
 Unticking "Ask me before anything that deletes" while **Delete** is ticked asks "Agents will be able to delete stories, chapters and media without asking you. Turn this off?" (**Turn off** / **Keep asking**).
 

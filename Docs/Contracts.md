@@ -1147,6 +1147,8 @@ public enum StoryChangeKind { Story, Chapters, Sections, Characters, Locations, 
 | Running | Ready: {n} tools available to agents on this computer. Address: {url} |
 | Failed | Couldn't start: {error} |
 | Copy button | Copy client settings |
+| Copy button, browser | Copy prompt |
+| Copied prompt, browser | This browser tab is AI StoryBuilders, an app for writing stories. It offers its features to you as WebMCP tools on this page, so call them directly; there is nothing to install or connect. Start with list_stories to see my stories. Before anything that costs money, get an estimate and show it to me. Ask me before you delete anything. I'll keep this tab open while you work. |
 | Tool error, no window | Open the AI StoryBuilders window first. |
 | Tool error, job running | Something is already being created. Call media_status, or media_cancel. |
 
