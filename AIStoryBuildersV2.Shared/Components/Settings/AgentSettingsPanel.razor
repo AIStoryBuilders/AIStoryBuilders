@@ -64,10 +64,11 @@
 
         <div class="asb-field" role="group" aria-label="Safety">
             <label>Safety</label>
-            <div class="asb-agent-opt">
-                <RadzenCheckBox TValue="bool" Value="s.ConfirmPaid" ValueChanged="@((bool v) => SaveAsync(s with { ConfirmPaid = v }))" Name="agents-ask-paid" />
-                <label for="agents-ask-paid">Ask me before anything that costs money</label>
+            <div class="asb-agent-switch">
+                <RadzenSwitch @key="paidKey" Value="!s.ConfirmPaid" ValueChanged="SetSpendWithoutAskingAsync" Name="agents-spend-without-asking" />
+                <RadzenLabel Text="Let agents spend money without asking me" Component="agents-spend-without-asking" />
             </div>
+            <p class="asb-note">Your agent should show you each estimate in its chat instead. Paid calls still need an estimate first.</p>
             <div class="asb-agent-opt">
                 <RadzenCheckBox @key="deleteKey" TValue="bool" Value="s.ConfirmDestructive" ValueChanged="SetConfirmDeleteAsync" Name="agents-ask-delete" />
                 <label for="agents-ask-delete">Ask me before anything that deletes</label>
@@ -109,7 +110,7 @@
 
     McpSettings? settings;
     bool checking;
-    int deleteKey;
+    int deleteKey, paidKey;
 
     bool Browser => Host.SupportsWebMcp;
     string Where => Browser ? "in this browser" : "on this computer";
@@ -141,6 +142,21 @@
             return;
         }
         await SaveAsync(settings with { ConfirmDestructive = ask });
+    }
+
+    /// <summary>Spending without asking is opt-in, so turning it on warns first (AS-D2).</summary>
+    async Task SetSpendWithoutAskingAsync(bool on)
+    {
+        if (on && await Dialogs.Confirm("Agents will be able to use your API keys for AI text, images, audio and video without asking you here. Turn this on?", "Spend without asking",
+                new ConfirmOptions { OkButtonText = "Turn on", CancelButtonText = "Keep asking" }) != true)
+        {
+            paidKey++;   // draws the switch off again
+            return;
+        }
+        // Applied to the latest saved settings, so a change made meanwhile isn't lost (AS-D10).
+        try { await Settings.UpdateAsync(s => s with { ConfirmPaid = !on }); }
+        catch (Exception ex) { Notify.Notify(NotificationSeverity.Error, "Error", ex.Message, 5000); }
+        settings = await Settings.GetAsync();
     }
 
     async Task CheckAsync()

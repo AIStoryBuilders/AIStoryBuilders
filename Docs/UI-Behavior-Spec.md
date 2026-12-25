@@ -927,11 +927,15 @@ One panel, `AgentSettingsPanel`, last on the Settings page. `{where}` is "on thi
 | Status: failed | "Couldn't start: {error}" | "Couldn't register tools: {error}" |
 | Status: unsupported | — | "This browser doesn't support WebMCP yet. See which browsers do and how to turn it on." (links to Help) |
 | What agents may do | Read stories, Edit stories, AI writing, Media, Knowledge base, Settings, Import and export, Delete. All ticked by default. | The same |
-| Safety | "Ask me before anything that costs money", "Ask me before anything that deletes". Both ticked by default. | The same |
+| Safety | Switch "Let agents spend money without asking me", off by default, with the note "Your agent should show you each estimate in its chat instead. Paid calls still need an estimate first." Checkbox "Ask me before anything that deletes", ticked by default. | The same |
 | Port | 1024–65535, default 47321 | — |
 | Buttons | **Check from this app**; **Copy client settings** while running | **Check from this page** |
 
 Unticking "Ask me before anything that deletes" while **Delete** is ticked asks "Agents will be able to delete stories, chapters and media without asking you. Turn this off?" (**Turn off** / **Keep asking**).
+
+Turning on "Let agents spend money without asking me" asks first: titled "Spend without asking", "Agents will be able to use your API keys for AI text, images, audio and video without asking you here. Turn this on?" (**Turn on** / **Keep asking**). **Keep asking** or closing leaves the switch off. Turning it off saves at once.
+
+**Spend toast** (switch on): each paid agent call goes ahead without a dialog, and, when the window is open, an info toast for 8 s says "An AI agent is spending" with "{Tool}: {up to three facts}. Click to ask me first next time." Clicking it turns the switch off and shows "Asking again" / "The app will ask you before agents spend money." With no window open there is no toast; the call still runs.
 
 **Confirmation** (`AgentConfirmDialog`): titled "An AI agent wants to spend money" or "An AI agent wants to delete". It shows the tool, the story and other short arguments, and the estimate. Buttons: **Don't allow**, and **Allow** or **Delete**. Closing it means no. After 2 minutes it closes and the agent gets "The user didn't answer in time. Ask them, then call again." A no returns "The user declined." The Windows app flashes its taskbar button when another window is in front.
 

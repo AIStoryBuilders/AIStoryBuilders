@@ -589,6 +589,8 @@ Run all of them with `dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Test
 | Same list, same result | `AgentToolBridge` lists the catalog's tools with the same schemas and flags, and returns the same JSON as the MCP path | Unit (`AgentAccessTests`) |
 | Groups | A group that is off is not listed, and is refused through the bridge and the MCP path | Unit |
 | Confirmation | No window, declined, timed out and allowed, for a delete; declined and allowed for a paid call; an estimate never asks | Unit |
+| Spending without asking (AS) | With `ConfirmPaid` off: the call runs with no question and one notice per call, with or without a window; `confirmWithUser` is in the estimate only then; a held, throwing or log-throwing notice never blocks; an open delete question doesn't delay it; estimate ids still apply; a verified model change gives no notice; paid descriptions tell the agent to ask; `UpdateAsync` keeps changes saved meanwhile | Unit (`AgentAccessTests`, `McpSettingsJsonTests`) |
+| Spend toast and switch (AS M1–M5) | M1 switch warning; M2 paid call from an agent: no dialog, toast; M3 click the toast: asking is back on; M4 two browser tabs follow each other; M5 the same call twice gives two toasts | Manual, both apps; needs a person with an agent |
 | Estimate ids | A paid tool without a fresh id only estimates, whatever the confirmation setting | Unit |
 | Keys | No result or log line contains a key. The bridge runs the same tools as the MCP path, so the MC Keys test applies. | Unit |
 | Unsupported browser | With no WebMCP API the state is `Unsupported` and no error is logged | Scripted browser |

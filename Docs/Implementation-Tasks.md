@@ -527,3 +527,37 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 | WA8 | Changes made by an agent appear on the open page without reloading. |
 | WA9 | The Windows app's MCP server still passes its tests, and its Settings panel matches the browser app's. |
 | WA10 | All documentation and screenshots are updated for both the Windows app and the browser app. |
+
+## Spending without the app's dialog (AS)
+
+Plan: [Agent-Spend-Without-Asking-Plan.md](Agent-Spend-Without-Asking-Plan.md). Decisions: [AS](Decisions.md#spending-without-the-apps-dialog-as).
+
+### AS 8. File-by-file changes
+| File | New/Modified | Change |
+|---|---|---|
+| `S/Mcp/McpSettings.cs` | Modified | `McpSettingsService.UpdateAsync` |
+| `S/Mcp/AgentGate.cs` | Modified | `IAgentPrompt.NotifySpendAsync`, `ConfirmWithUser`, `AsksBeforeSpendingAsync`, fire-and-forget `TellAsync`, `LogService` |
+| `S/Mcp/McpToolCatalog.cs` | Modified | Paid description sentence; `confirmWithUser` in estimates |
+| `S/Components/Agents/DialogAgentPrompt.cs` | Modified | The spend toast and its click |
+| `S/Components/Settings/AgentSettingsPanel.razor` | Modified | The switch and its warning |
+| `AIStoryBuildersV2.Tests/Mcp/AgentAccessTests.cs` | Modified | [AS tests](Development-And-Testing.md#wm-9-test-plan-webmcp-and-the-shared-agent-limits) |
+
+### AS 12. Implementation tasks
+Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before ticking.
+
+- [x] **AS-T1 Gate, settings update and agent hint.** *Done when:* the new tests and all existing `AgentAccessTests`/`McpToolTests` pass, and with asking on, a paid call behaves exactly as before.
+- [ ] **AS-T2 Settings switch.** *Done when:* manual checks M1 and M4 pass in both apps, and the delete option behaves as before. **Open:** the code is in and both apps build; the manual checks need a person ([DE §5](Development-And-Testing.md#de-5-steps-that-need-a-person)).
+- [ ] **AS-T3 Spend toast.** *Done when:* manual checks M2, M3 and M5 pass in both apps. **Open:** the code is in; the toast, its click and de-duplication can only be checked by a person with an agent.
+- [ ] **AS-T4 Docs and screenshots.** *Done when:* no doc mentions only the old checkbox, and screenshots 65 and 66 show the new switch. **Open:** the docs are done; screenshots 65 and 66 still show the old checkbox and need retaking.
+
+### AS 13. Acceptance criteria
+| # | Criterion |
+|---|---|
+| AS1 | With default settings, a paid agent call shows the dialog exactly as before, in both apps. |
+| AS2 | With the switch on, no paid agent call opens the spend dialog, and the gate doesn't refuse it for lack of a window. File pickers, delete dialogs and tools that need the window are unchanged. |
+| AS3 | With the switch on and the window open, each approved paid call shows its own toast, and clicking it turns asking back on. A stuck or failing toast never delays or stops the call. |
+| AS4 | Every call that enters the priced flow still needs a fresh, matching estimate id. Switching to a verified model stays free. |
+| AS5 | Paid tool descriptions, and estimates while the switch is on, tell the agent to confirm with the user. |
+| AS6 | Delete confirmations are unchanged. |
+| AS7 | No log line, toast or result contains an API key or tool arguments beyond the schema facts the dialog already shows. |
+| AS8 | Docs and screenshots 65 and 66 match the new switch. |

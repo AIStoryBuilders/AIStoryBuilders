@@ -60,8 +60,26 @@ public sealed class NoMcpSettingsStore : IMcpSettingsStore
 public sealed class McpSettingsService(IMcpSettingsStore store)
 {
     McpSettings? _current;
+    readonly SemaphoreSlim _update = new(1, 1);
 
     public event Action? Changed;
+
+    /// <summary>
+    /// Applies <paramref name="change"/> to the latest stored settings, one update at a time, then saves (AS-D10).
+    /// Reading first means a change saved meanwhile, for example in another tab, isn't overwritten.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The changed port is outside 1024–65535.</exception>
+    public async Task<McpSettings> UpdateAsync(Func<McpSettings, McpSettings> change)
+    {
+        await _update.WaitAsync();
+        try
+        {
+            var changed = change(Valid(await store.LoadAsync()));
+            await SaveAsync(changed);
+            return changed;
+        }
+        finally { _update.Release(); }
+    }
 
     public async Task<McpSettings> GetAsync() => _current ??= Valid(await store.LoadAsync());
 

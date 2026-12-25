@@ -19,8 +19,22 @@ sealed class FakePrompt : IAgentPrompt
 {
     public AgentAnswer Answer = AgentAnswer.No;
     public readonly List<AgentQuestion> Asked = [];
-    public Task<AgentAnswer> ConfirmAsync(AgentQuestion question) { Asked.Add(question); return Task.FromResult(Answer); }
+    public readonly List<AgentQuestion> Notices = [];
+    public bool ThrowOnNotify;
+    public TaskCompletionSource? HoldNotify, HoldConfirm;
+    public async Task<AgentAnswer> ConfirmAsync(AgentQuestion question)
+    {
+        Asked.Add(question);
+        if (HoldConfirm is { } hold) await hold.Task;
+        return Answer;
+    }
     public Task<AgentFile?> PickFileAsync(string tool, IReadOnlyList<string> extensions, long maxBytes) => Task.FromResult<AgentFile?>(null);
+    public async Task NotifySpendAsync(AgentQuestion question)
+    {
+        Notices.Add(question);
+        if (ThrowOnNotify) throw new InvalidOperationException("toast failed");
+        if (HoldNotify is { } hold) await hold.Task;
+    }
 }
 
 /// <summary>The stub settings, until a test puts the real service in.</summary>
@@ -215,10 +229,13 @@ public sealed partial class McpToolTests
         }
         Assert.Empty(_probe.Calls);
 
-        // A verified model needs no test, so changing to it is free.
+        // A verified model needs no test, so changing to it is free, even when the app doesn't ask.
         _prompt.Asked.Clear();
         Assert.True((await Call("settings_set_model", new { model = "first" })).GetProperty("saved").GetBoolean());
         Assert.Empty(_prompt.Asked);
+        await Set(_store.Saved with { ConfirmPaid = false });
+        Assert.True((await Call("settings_set_model", new { model = "first" })).GetProperty("saved").GetBoolean());
+        Assert.Empty(_prompt.Notices);
     }
 
     [Fact]
@@ -257,6 +274,109 @@ public sealed partial class McpToolTests
         await Beats((await Beats(null)).GetProperty("estimateId").GetString());
         Assert.NotEmpty(chat.Requests);
     }
+
+    /// <summary>The gate let the call through; the scripted AI may still make the tool itself fail.</summary>
+    static void PastTheGate(JsonElement result) =>
+        Assert.DoesNotContain(Error(result), new[] { AgentGate.Declined, AgentGate.NoAnswer, AgentGate.NeedsWindow, UiScope.NoWindow, UiScope.WindowClosed });
+
+    async Task<JsonElement> BeatsViaBridge(string? id) => await Invoke("ai_story_beats", new { title = Title, chapter = 1, section = 1, estimateId = id });
+
+    [Fact]
+    public async Task Asking_on_keeps_the_estimate_plain()
+    {
+        await Set(_store.Saved with { ConfirmPaid = true });
+        Assert.False((await BeatsViaBridge(null)).TryGetProperty("confirmWithUser", out _));
+    }
+
+    [Fact]
+    public async Task Spending_without_asking_runs_and_tells_the_user()
+    {
+        await Set(_store.Saved with { ConfirmPaid = false });
+        OpenWindow();
+        var chat = (ScriptedChatClient)_f.Chat;
+
+        var estimate = await BeatsViaBridge(null);
+        Assert.Equal(AgentGate.ConfirmWithUser, estimate.GetProperty("confirmWithUser").GetString());
+        PastTheGate(await BeatsViaBridge(estimate.GetProperty("estimateId").GetString()));
+        Assert.NotEmpty(chat.Requests);
+        Assert.Empty(_prompt.Asked);
+        var notice = Assert.Single(_prompt.Notices);
+        Assert.True(notice.CostsMoney);
+        Assert.Contains(notice.Facts, f => f.Key == "Input tokens");
+        Assert.Contains(_f.Log.Lines, l => l.EndsWith("MCP|ai_story_beats|auto-approved"));
+
+        // Each call is told about, even when it is the same as the last.
+        await BeatsViaBridge((await BeatsViaBridge(null)).GetProperty("estimateId").GetString());
+        Assert.Equal(2, _prompt.Notices.Count);
+    }
+
+    [Fact]
+    public async Task Spending_without_asking_runs_with_no_window()
+    {
+        await Set(_store.Saved with { ConfirmPaid = false });
+        var result = await BeatsViaBridge((await BeatsViaBridge(null)).GetProperty("estimateId").GetString());
+        PastTheGate(result);
+        Assert.Empty(_prompt.Notices);
+        Assert.NotEmpty(((ScriptedChatClient)_f.Chat).Requests);
+    }
+
+    [Fact]
+    public async Task Spending_without_asking_still_needs_a_fresh_estimate()
+    {
+        await Set(_store.Saved with { ConfirmPaid = false });
+        OpenWindow();
+        var chat = (ScriptedChatClient)_f.Chat;
+        var id = (await BeatsViaBridge(null)).GetProperty("estimateId").GetString();
+        Assert.Empty(chat.Requests);   // an estimate runs nothing
+        await BeatsViaBridge(id);
+        var calls = chat.Requests.Count;
+        Assert.Contains("Get a new estimate", Error(await BeatsViaBridge(id)));
+        Assert.Equal(calls, chat.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("hold")]
+    [InlineData("throw")]
+    [InlineData("log")]
+    public async Task A_stuck_or_failing_notice_does_not_stop_the_call(string how)
+    {
+        await Set(_store.Saved with { ConfirmPaid = false });
+        OpenWindow();
+        if (how == "hold") _prompt.HoldNotify = new();
+        if (how == "throw") _prompt.ThrowOnNotify = true;
+        if (how == "log") _f.Log.Changed += () => { if (_f.Log.Lines[0].Contains("auto-approved")) throw new InvalidOperationException("subscriber failed"); };
+
+        var call = BeatsViaBridge((await BeatsViaBridge(null)).GetProperty("estimateId").GetString());
+        Assert.Same(call, await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(10))));
+        PastTheGate(await call);
+        Assert.NotEmpty(((ScriptedChatClient)_f.Chat).Requests);
+        if (how == "throw") Assert.Contains(_f.Log.Lines, l => l.EndsWith("MCP|ai_story_beats|notice failed: InvalidOperationException"));
+        _prompt.HoldNotify?.SetResult();
+    }
+
+    [Fact]
+    public async Task A_spend_waits_for_no_open_question()
+    {
+        await Set(_store.Saved with { ConfirmPaid = false, ConfirmDestructive = true });
+        OpenWindow();
+        _prompt.HoldConfirm = new();
+        var delete = Call("delete_chapter", new { title = Title, chapter = 1 });   // its question stays open
+
+        var spend = BeatsViaBridge((await BeatsViaBridge(null)).GetProperty("estimateId").GetString());
+        Assert.Same(spend, await Task.WhenAny(spend, Task.Delay(TimeSpan.FromSeconds(10))));
+        PastTheGate(await spend);
+        Assert.False(delete.IsCompleted);
+
+        _prompt.HoldConfirm.SetResult();
+        Assert.Equal(AgentGate.Declined, Error(await delete));
+    }
+
+    [Fact]
+    public void Paid_descriptions_tell_the_agent_to_ask()
+    {
+        const string sentence = "Show the estimate to the user and call again only if they agree.";
+        Assert.All(_catalog.Tools, t => Assert.Equal(t.Paid, t.Function.Description.Contains(sentence)));
+    }
 }
 
 public sealed class McpSettingsJsonTests
@@ -269,5 +389,21 @@ public sealed class McpSettingsJsonTests
         Assert.Equal(new McpSettings(), McpSettings.FromJson("not json"));
         var s = new McpSettings(true, 50000, AgentToolGroups.Read | AgentToolGroups.Media, false, false);
         Assert.Equal(s, McpSettings.FromJson(s.ToJson()));
+    }
+
+    [Fact]
+    public async Task Updates_apply_to_the_latest_settings()
+    {
+        var store = new MemoryMcpSettings();
+        var service = new McpSettingsService(store);
+        await service.GetAsync();
+        store.Saved = store.Saved with { Groups = AgentToolGroups.Read };   // saved elsewhere, for example in another tab
+
+        await service.UpdateAsync(s => s with { ConfirmPaid = false });
+        Assert.Equal((AgentToolGroups.Read, false), (store.Saved.Groups, store.Saved.ConfirmPaid));
+
+        await Task.WhenAll(service.UpdateAsync(s => s with { ConfirmPaid = true }), service.UpdateAsync(s => s with { ConfirmDestructive = false }));
+        Assert.Equal((AgentToolGroups.Read, true, false), (store.Saved.Groups, store.Saved.ConfirmPaid, store.Saved.ConfirmDestructive));
+        Assert.Equal(store.Saved, await service.GetAsync());
     }
 }

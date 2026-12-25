@@ -76,10 +76,12 @@ public sealed partial class McpToolCatalog
     void Paid(List<McpTool> list, string name, string description, Delegate method) => Add(list, name, description, method, paid: true);
 
     const string DeleteConfirm = "Confirm with the user before calling.";
+    // The app's own spend prompt can be turned off in Settings, so the agent must ask in its chat instead (AS-D5).
+    const string PaidConfirm = " Show the estimate to the user and call again only if they agree.";
 
     void Add(List<McpTool> list, string name, string description, Delegate method, bool readOnly = false, bool destructive = false, bool paid = false)
     {
-        var text = paid ? description + " Costs money: the first call returns an estimate and an estimateId; call again with the same arguments plus estimateId to run it." : description;
+        var text = paid ? description + " Costs money: the first call returns an estimate and an estimateId; call again with the same arguments plus estimateId to run it." + PaidConfirm : description;
         // The app's own delete prompt can be turned off in Settings, so the agent must ask in its chat instead.
         if (destructive && !text.Contains(DeleteConfirm, StringComparison.Ordinal)) text += " " + DeleteConfirm;
         var tool = new McpTool(AIFunctionFactory.Create(method, name, text, Json), readOnly, destructive, paid, GroupOf(name, readOnly, destructive));
@@ -169,7 +171,9 @@ public sealed partial class McpToolCatalog
         {
             var (shown, counts) = await estimate();
             var id = _ledger.Issue(tool, element, counts);
-            return new { estimateId = id, expiresInSeconds = (int)EstimateLedger.Lifetime.TotalSeconds, estimate = shown };
+            // Null is left out of the JSON, so the field only appears when the app won't ask (AS-D5).
+            var confirm = await Get<AgentGate>().AsksBeforeSpendingAsync() ? null : AgentGate.ConfirmWithUser;
+            return new { estimateId = id, expiresInSeconds = (int)EstimateLedger.Lifetime.TotalSeconds, estimate = shown, confirmWithUser = confirm };
         }
         if (!_ledger.TryRedeem(tool, element, estimateId, out var before)) throw new McpToolException(EstimateLedger.RedeemError(tool));
         var (price, now) = await estimate();

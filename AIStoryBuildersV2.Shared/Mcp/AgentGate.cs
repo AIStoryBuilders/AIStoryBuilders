@@ -21,17 +21,21 @@ public interface IAgentPrompt
 
     /// <summary>The browser has no file paths, so the user picks the file. Null when they didn't.</summary>
     Task<AgentFile?> PickFileAsync(string tool, IReadOnlyList<string> extensions, long maxBytes);
+
+    /// <summary>Tells the user an agent's paid call is running without asking (AS-D4). Doesn't wait for the user.</summary>
+    Task NotifySpendAsync(AgentQuestion question);
 }
 
 /// <summary>
 /// The user's limits on agents (WM §7): which tool groups they may use, and asking first before spending or deleting.
 /// The catalog applies it to every call, so neither host can go around it.
 /// </summary>
-public sealed class AgentGate(McpSettingsService settings, UiScope ui, IHostCapabilities host)
+public sealed class AgentGate(McpSettingsService settings, UiScope ui, IHostCapabilities host, LogService log)
 {
     public const string Declined = "The user declined.";
     public const string NoAnswer = "The user didn't answer in time. Ask them, then call again.";
     public const string NeedsWindow = "Open the AI StoryBuilders window first, so the user can answer.";
+    public const string ConfirmWithUser = "The app won't ask the user. Show them this estimate and call again only if they agree.";
     readonly SemaphoreSlim _one = new(1, 1);
 
     /// <exception cref="McpToolException">The tool's group is off, or the user said no.</exception>
@@ -65,11 +69,39 @@ public sealed class AgentGate(McpSettingsService settings, UiScope ui, IHostCapa
 
     static McpToolException Off(AgentToolGroups group) => new($"The user turned off \"{Label(group)}\" for AI agents in Settings.");
 
-    /// <summary>Called between a paid tool's estimate and its run.</summary>
+    /// <summary>True when the app asks the user before paid calls (<see cref="McpSettings.ConfirmPaid"/>).</summary>
+    public async Task<bool> AsksBeforeSpendingAsync() => (await settings.GetAsync()).ConfirmPaid;
+
+    /// <summary>
+    /// Called between a paid tool's estimate and its run. When the user lets agents spend without asking, the call goes
+    /// ahead at once and the user is told without being asked (AS-D4, AS-D9).
+    /// </summary>
     /// <exception cref="McpToolException">The user said no.</exception>
     public async Task ConfirmPaidAsync(string tool, JsonElement args, JsonElement estimate)
     {
-        if ((await settings.GetAsync()).ConfirmPaid) await AskAsync(new(tool, true, [.. Facts(args), .. Facts(estimate)]));
+        AgentQuestion question = new(tool, true, [.. Facts(args), .. Facts(estimate)]);
+        if (await AsksBeforeSpendingAsync()) await AskAsync(question);
+        else _ = TellAsync(question);
+    }
+
+    /// <summary>
+    /// Not awaited: a busy or closed window, or a failing log subscriber, never delays or stops the call. It doesn't take
+    /// the one-question lock either, so an open delete question doesn't hold it up.
+    /// </summary>
+    async Task TellAsync(AgentQuestion question)
+    {
+        try
+        {
+            log.WriteToLog($"MCP|{question.Tool}|auto-approved");
+            if (!ui.IsOpen) return;
+            await ui.RunAsync(async sp => { await sp.GetRequiredService<IAgentPrompt>().NotifySpendAsync(question); return true; });
+        }
+        catch (McpToolException) { }   // the window closed meanwhile
+        catch (Exception ex)
+        {
+            try { log.WriteToLog($"MCP|{question.Tool}|notice failed: {ex.GetType().Name}"); }
+            catch (Exception) { }
+        }
     }
 
     public async Task<AgentFile> PickFileAsync(string tool, IReadOnlyList<string> extensions, long maxBytes) =>

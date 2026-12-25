@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let agents spend without the app's dialog: infographic</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#edebf2,#15141c);--panel:light-dark(#fffdf9,#1f1d29);--ink:light-dark(#1c1a27,#f0eef6);
+  --muted:light-dark(#5d5868,#aca6ba);--line:light-dark(#d9d5e4,#373346);--accent:light-dark(#5B4FD6,#a79ff5);
+  --soft:light-dark(#e4dffa,#2d2850);--ok:light-dark(#1F7A46,#6fd09a);--bad:light-dark(#BE123C,#ff8fa6);--warm:light-dark(#B45309,#f2b063)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:0;max-width:68ch}.m{color:var(--muted)}small{font-size:14px;color:var(--muted)}
+code,pre{font:.9em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{margin:0;white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:12px;font-size:13.5px}
+.in{max-width:1180px;margin:auto;padding:0 max(4vw,18px)}
+header{padding:56px 0 40px}header p{font-size:19px;margin-top:14px}
+section{padding:38px 0;border-top:1px solid var(--line)}section>.in{display:grid;gap:22px}
+.head{display:grid;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.c.hl{border-top:4px solid var(--accent)}.c.w{border-top:4px solid var(--warm)}.c.ok{border-top:4px solid var(--ok)}.c.x{border-top:4px solid var(--bad)}
+.c ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:15px}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:620px}th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--muted)}.y{color:var(--ok);font-weight:650}.n{color:var(--muted)}.x{color:var(--bad);font-weight:650}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;counter-reset:s}
+ol.flow li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:14px;font-size:15px}
+ol.flow li::before{content:counter(s);font:700 22px Georgia,serif;color:var(--accent);display:block}
+ol.flow li.app{border-top-color:var(--ok)}ol.flow li.agent{border-top-color:var(--warm)}
+ol.flow b{display:block}
+.pill{display:inline-block;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:650}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:14px}
+.sw{display:flex;align-items:center;gap:10px;font-size:15px}.sw i{width:38px;height:22px;border-radius:11px;background:var(--accent);position:relative;flex:none}
+.sw i::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--panel)}
+.sw.off i{background:var(--line)}.sw.off i::after{right:auto;left:3px}
+.chk{font-size:14.5px}.chk::before{content:"☑ ";color:var(--accent)}
+.status{border-radius:8px;padding:10px 12px;font-size:14.5px;border-left:4px solid var(--ok);background:var(--soft)}
+.status.wa{border-left-color:var(--warm)}.status.da{border-left-color:var(--bad)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns span{padding:7px 16px;border-radius:6px;border:1px solid var(--line);font-size:15px}.btns .p{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:12px 14px;display:grid;gap:4px;box-shadow:0 6px 20px rgb(0 0 0/.12);max-width:420px}
+.toast b{font-size:15px}.toast span{font-size:14px;color:var(--muted)}
+.layers{display:grid;gap:8px}.layers div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:baseline}
+.layers b{min-width:190px;color:var(--accent)}.layers .new{border-color:var(--accent);border-width:2px}
+.tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.tasks .c b.id{color:var(--accent);font-family:ui-monospace,Consolas,monospace}
+footer{padding:26px 0 50px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header><div class="in">
+  <span class="pill">Plan · AS · Docs/Agent-Spend-Without-Asking-Plan.md</span>
+  <h1 style="margin-top:14px">Let AI agents spend without the app's dialog</h1>
+  <p>Today a paid agent call, such as <code>media_create</code>, stops at <b>"An AI agent wants to spend money"</b> until someone clicks <b>Allow</b>. With a new opt-in switch, the app approves the call by itself, the <b>agent confirms the estimate with you in its own chat</b>, and the app shows a toast you can click to start asking again. Off by default, the same in the Windows app (MCP) and the browser app (WebMCP).</p>
+</div></header>
+
+<section><div class="in">
+  <div class="head"><h2>Before and after</h2><p class="m">The code can already skip the dialog: unticking "Ask me before anything that costs money" sets <code>ConfirmPaid = false</code>. The plan makes that a clear choice and adds a visible trace.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>Today, asking on (default)</th><th>Today, asking off</th><th>After, switch on</th></tr></thead>
+    <tbody>
+      <tr><td>App spend dialog</td><td>Shown; blocks up to 2 min</td><td class="y">None</td><td class="y">None</td></tr>
+      <tr><td>Who confirms</td><td>You, in the app</td><td class="x">Nobody</td><td>You, in the agent's chat (<code>confirmWithUser</code>)</td></tr>
+      <tr><td>Visible trace in the app</td><td>The dialog</td><td class="x">None</td><td class="y">A toast per call</td></tr>
+      <tr><td>One-click stop</td><td class="n">n/a</td><td class="x">Go to Settings</td><td class="y">Click the toast</td></tr>
+      <tr><td>Needs the window open</td><td>Yes</td><td>No</td><td>No (toast skipped)</td></tr>
+      <tr><td>Estimate id, single use, "costs rose" check</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes, unchanged</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>A paid call with the switch on</h2><p class="m"><span style="color:var(--warm)">■</span> agent and you &nbsp; <span style="color:var(--accent)">■</span> catalog &nbsp; <span style="color:var(--ok)">■</span> app window</p></div>
+  <ol class="flow">
+    <li class="agent"><b>Agent calls</b><code>media_create</code> with no <code>estimateId</code></li>
+    <li><b>Estimate back</b>with <code>estimateId</code> and <code>confirmWithUser</code></li>
+    <li class="agent"><b>Agent asks you</b>shows the estimate in its chat; you agree</li>
+    <li class="agent"><b>Second call</b>same arguments plus <code>estimateId</code></li>
+    <li><b>Ledger checks</b>redeem once, re-estimate, refuse if counts rose</li>
+    <li><b>Gate approves</b>starts <code>TellAsync</code> without waiting</li>
+    <li><b>Tool runs</b>result goes back to the agent</li>
+    <li class="app"><b>Toast</b>log line, then a toast if a window is open</li>
+  </ol>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>What you'll see</h2></div>
+  <div class="g3">
+    <div class="dlg">
+      <h3>Settings → AI agents → Safety</h3>
+      <div class="sw off"><i></i>Let agents spend money without asking me</div>
+      <small>Your agent should show you each estimate in its chat instead. Paid calls still need an estimate first.</small>
+      <span class="chk">Ask me before anything that deletes</span>
+    </div>
+    <div class="dlg">
+      <h3>Turning it on</h3>
+      <div class="status wa"><b>Spend without asking</b><br>Agents will be able to use your API keys for AI text, images, audio and video without asking you here. Turn this on?</div>
+      <div class="btns"><span>Keep asking</span><span class="p">Turn on</span></div>
+    </div>
+    <div class="dlg">
+      <h3>Each approved call</h3>
+      <div class="toast"><b>An AI agent is spending</b><span>Media create: Title The Lighthouse · Kind video · Chapter 1. Click to ask me first next time.</span></div>
+      <small>Info, 8 s, a unique payload so identical calls each get a toast. Click → "Asking again".</small>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Contracts at a glance</h2></div>
+  <div class="g2">
+    <div class="c hl"><h3>Code</h3>
+<pre>// McpSettings: unchanged shape
+// switch ON  ⇔  ConfirmPaid == false
+
+// McpSettingsService (new)
+Task&lt;McpSettings&gt; UpdateAsync(
+    Func&lt;McpSettings, McpSettings&gt; change);
+
+// IAgentPrompt (new member)
+Task NotifySpendAsync(AgentQuestion q);
+
+// AgentGate (new)
+const string ConfirmWithUser;
+Task&lt;bool&gt; AsksBeforeSpendingAsync();
+Task TellAsync(AgentQuestion q); // not awaited</pre></div>
+    <div class="c hl"><h3>Estimate response, switch on</h3>
+<pre>{ "estimateId": "e-&lt;random&gt;",
+  "expiresInSeconds": 600,
+  "estimate": { "model": "&lt;model&gt;",
+    "inputTokens": 1200,
+    "maxOutputTokens": 800, "calls": 1 },
+  "confirmWithUser": "The app won't ask
+    the user. Show them this estimate and
+    call again only if they agree." }</pre>
+      <small>Absent while asking is on. Paid tool descriptions also gain: "Show the estimate to the user and call again only if they agree."</small></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Key decisions</h2></div>
+  <div class="g3">
+    <div class="c ok"><h3>AS-D1 · Reuse <code>ConfirmPaid</code></h3><p>No new field and no migration. <span class="m">Rejected: a separate <code>AutoApprovePaid</code> that could disagree.</span></p></div>
+    <div class="c ok"><h3>AS-D2 · Opt-in with a warning</h3><p>Off by default, like delete. <span class="m">Rejected: tying it to the AI writing and Media groups, which are on by default.</span></p></div>
+    <div class="c ok"><h3>AS-D3 · Skip, don't auto-click</h3><p>No dialog opens. <span class="m">Rejected: a dialog that clicks itself or counts down.</span></p></div>
+    <div class="c ok"><h3>AS-D5 · Tell the agent twice</h3><p>A fixed sentence in the descriptions (clients cache them), plus <code>confirmWithUser</code> in each estimate.</p></div>
+    <div class="c ok"><h3>AS-D9 · Fire and forget</h3><p>The toast never takes the question semaphore and is never awaited, so a stuck window can't stall spending.</p></div>
+    <div class="c ok"><h3>AS-D10 · Serialized updates</h3><p><code>UpdateAsync</code> re-reads the store, so a toast click can't undo a newer change.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Safety layers</h2><p class="m">Only the human click in the app is replaced. Everything else stays.</p></div>
+  <div class="layers">
+    <div><b>Agent access switch</b><span>Off by default (MC-D3)</span></div>
+    <div><b>Tool groups</b><span>AI writing, Media, Files, Settings can each be turned off</span></div>
+    <div><b>Estimate id</b><span>Bound to tool and arguments, used once, 10 min, refused if counts rose (MC-D4)</span></div>
+    <div class="new"><b>Agent's own chat</b><span>Told to confirm the estimate with you (new)</span></div>
+    <div class="new"><b>Toast + log line</b><span><code>MCP|{tool}|auto-approved</code>, never arguments (new)</span></div>
+    <div><b>Accepted risk E-9</b><span>Still no spend cap; the text is updated to name the agent's chat as the human gate</span></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Tasks: one PR each</h2></div>
+  <div class="tasks">
+    <div class="c hl"><b class="id">AS-T1</b><h3>Gate, update and hint</h3><p><code>UpdateAsync</code>, <code>NotifySpendAsync</code>, fire-and-forget <code>TellAsync</code>, <code>confirmWithUser</code>, nine unit tests.</p><small>Done when: all <code>AgentAccessTests</code> and <code>McpToolTests</code> pass, and with asking on nothing changes.</small></div>
+    <div class="c hl"><b class="id">AS-T2</b><h3>Settings switch</h3><p>Replace the checkbox; warning; save after it closes.</p><small>Done when: M1 and M4 pass in both apps.</small></div>
+    <div class="c hl"><b class="id">AS-T3</b><h3>Spend toast</h3><p>Radzen toast, unique payload, click turns asking back on.</p><small>Done when: M2, M3 and M5 pass in both apps.</small></div>
+    <div class="c hl"><b class="id">AS-T4</b><h3>Docs and screenshots</h3><p>UI spec §21, user guide §14, Contracts, Architecture, Decisions, SecurityReview E-9, README part row; retake 65 and 66.</p><small>Done when: no doc mentions only the old checkbox.</small></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Tests that guard it</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>Test</th><th>Proves</th></tr></thead>
+    <tbody>
+      <tr><td><code>Spending_without_asking_runs_and_tells_the_user</code></td><td>No question, one notice per call, <code>confirmWithUser</code> present</td></tr>
+      <tr><td><code>Spending_without_asking_runs_with_no_window</code></td><td>The gate doesn't need a window</td></tr>
+      <tr><td><code>A_stuck_or_failing_notice_does_not_stop_the_call</code></td><td>A held, throwing, or log-throwing notice never blocks</td></tr>
+      <tr><td><code>A_spend_waits_for_no_open_question</code></td><td>An open delete dialog doesn't delay spending</td></tr>
+      <tr><td><code>Spending_without_asking_still_needs_a_fresh_estimate</code></td><td>MC-D4 holds</td></tr>
+      <tr><td><code>A_verified_model_change_stays_free</code></td><td>No toast for free calls</td></tr>
+      <tr><td><code>Updates_apply_to_the_latest_settings</code></td><td>No lost updates</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Open questions</h2></div>
+  <div class="g3">
+    <div class="c w"><h3>AS Q1</h3><p>Sticky toasts for media and video?</p><small>Default: no, 8 s for all.</small></div>
+    <div class="c w"><h3>AS Q2</h3><p>Should the switch cover <code>chat_apply</code>?</p><small>Default: no change; it doesn't spend.</small></div>
+    <div class="c w"><h3>AS Q3</h3><p>Hide the switch when no paid group is ticked?</p><small>Default: always shown.</small></div>
+  </div>
+</div></section>
+
+<footer><div class="in"><small>Source: <a href="Agent-Spend-Without-Asking-Plan.md">Agent-Spend-Without-Asking-Plan.md</a>. Counts only, never prices (SM22). No keys, hostnames or personal data.</small></div></footer>
+</body>
+</html>
