@@ -201,6 +201,10 @@ h3.asb-sec { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; margin:
 .asb-lib-empty .mi { font-size: 34px; color: var(--asb-accent); opacity: .8; }
 .asb-lib-empty p { margin: 0; font-size: 13.5px; }
 .asb-nomodel { display: flex; align-items: center; gap: 12px; max-width: none; }
+.asb-worlds { display: flex; align-items: flex-start; gap: 14px; max-width: none; margin: 24px 0 0; }
+.asb-worlds .mi { font-size: 28px; color: var(--asb-purple); }
+.asb-worlds p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: var(--asb-muted); }
+.asb-worlds a { font-size: 13.5px; font-weight: 600; color: var(--asb-purple); }
 .asb-mb { margin-bottom: 12px; }
 
 /* Opening a story. Only transform and opacity are animated: the browser keeps those moving while the app is busy loading. */

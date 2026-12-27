@@ -70,6 +70,7 @@ Layout: [Library.dc.html](Design/Library.dc.html) top bar. Logo, wordmark "AI St
 | Logs | menu · `assignment` | always | navigate `/logs` | — | selected state | — |
 | Settings | menu · `line_style` | always | navigate `/settings` | — | selected state | — |
 | Help **(new, Plan Q18)** | menu · `help_outline` | always | navigate `/help` | — | selected state | — |
+| AIStoryBuilders.com **(new, Plan Q42)** | footer link, between the copyright link and the version · — | always | open `<aistorybuilders-site>` outside the app | — | — | — |
 
 - Icons are V1's ([Index.razor:20-32](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Index.razor)).
 - V1 hides its menu until a key is set. V2 always shows Home, Logs, Settings and Help ([V2 §5.6](Architecture.md#v2-56-ui-composition), Q18). **First run:** when `Settings.GetAsync()` returns `ApiKeyConfigured == false` for a provider that needs a key, the first navigation to `/` redirects to `/settings` once per app start ([V2 §5.4](Architecture.md#v2-54-maui-coexistence-with-v1-d4) "The first run starts at Settings").
@@ -92,6 +93,7 @@ Header: "Your stories" **(design)**, sub "Start a new manuscript, import a proje
 | Story card **Select** | Light · — | not busy | WASM: `await Persist.OpenAsync(title)` first. Then navigate `/story/{EscapeDataString(title)}`. | — | The Workspace opens on the Chapters tab | WASM, zip missing or corrupt: the card shows "Story data is missing from browser storage" **(plan, §7.1)** and a **Remove from library** button. Quota while flushing another story: the quota banner text from §9 as an Error toast, and the selected story does not open ([V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence)). |
 | Remove from library | Danger · `delete` | only on a card in the missing-data state (WASM) | `Svc.DeleteStoryAsync(title)` | **Remove from library** / "Are you sure?" **(new)** | Reload the list | Global |
 | No-model card: Open Settings **(new)** | Primary · `line_style` | shown when `AppSettings.VerifiedModels` is empty | navigate `/settings` | — | — | — |
+| Worlds panel: Visit AIStoryBuilders Worlds **(new, Plan Q42)** | text link in a panel below the stories · `public` | always | open `<worlds-site-url>` outside the app | — | — | — |
 
 | Item | Spec |
 |---|---|

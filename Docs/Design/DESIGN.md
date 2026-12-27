@@ -72,7 +72,8 @@ Developmental Edit Report** (plan Q24) then **AIStoryBuilders Worlds** (plan Q41
   a `.stybld` project), **Import docx / pdf / txt** (info, `description` — manuscript import with a
   progress bar). Below: a grid of **story cards**, each a cover + title + meta + **Select** button.
   New Story opens the New Story dialog (Title ≤20 chars, Synopsis ≤1000, Chapters 1–3, AI Model,
-  **Create Story**).
+  **Create Story**). Below the cards, a full-width panel describes **AIStoryBuilders Worlds** and links to it
+  (plan Q42, not in the artboard).
 - **Settings** — AI Provider (Blazor DataExchange, OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama; the
   artboard shows fewer, UI-Behavior-Spec §6 has the full form), API Key, an endpoint for Azure OpenAI, Ollama or the
   DataExchange gateway (no Api Version, plan D8), Default AI Model (with a **refresh** button that lists models from
