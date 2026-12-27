@@ -72,8 +72,8 @@ a { color: var(--asb-accent); }
 .asb-pro-pill:focus-visible { outline: 2px solid var(--asb-purple); outline-offset: 2px; }
 .asb-update { flex: 0 0 auto; padding: 8px 20px; text-align: center; font-size: 13px; font-weight: 600;
   background: var(--asb-accent-soft); border-bottom: 1px solid var(--asb-accent-line); }
-/* The pill makes the main bar wider than the workspace bar, so it moves its menu to a second row sooner. */
-@media (max-width: 900px) {
+/* The two pills make the main bar wider than the workspace bar, so it moves its menu to a second row sooner. */
+@media (max-width: 1120px) {
   .asb-main-top { flex-wrap: wrap; height: auto; padding: 10px 14px; gap: 8px; }
   .asb-main-top .asb-menu.rz-menu { order: 3; width: 100%; overflow-x: auto; }
 }

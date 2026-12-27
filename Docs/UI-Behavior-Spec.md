@@ -65,6 +65,7 @@ Layout: [Library.dc.html](Design/Library.dc.html) top bar. Logo, wordmark "AI St
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
 | Get a Developmental Edit Report **(new, Plan Q24)** | purple pill link, left of Home · — | always | open `<pro-site-url>` outside the app | — | — | — |
+| AIStoryBuilders Worlds **(new, Plan Q41)** | purple pill link, right of the Developmental Edit Report pill, left of Home · — | always | open `<worlds-site-url>` outside the app | — | — | — |
 | Home | `RadzenMenuItem` · `home` | always | navigate `/` | — | Item shows the selected state | — |
 | Logs | menu · `assignment` | always | navigate `/logs` | — | selected state | — |
 | Settings | menu · `line_style` | always | navigate `/settings` | — | selected state | — |
