@@ -60,7 +60,7 @@ Rules for citing:
 
 ## Reference repositories
 
-Links into other repositories assume the sibling checkout layout below. `<repos>` is the local source folder. Never modify them.
+Links into other repositories go to GitHub (V1 links use the `v1-final` tag). For local work, check them out in the sibling layout below. `<repos>` is the local source folder. Never modify them.
 
 | Name | Location | Role |
 |---|---|---|

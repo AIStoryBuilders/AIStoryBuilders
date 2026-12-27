@@ -499,7 +499,8 @@ Screenshots in [images/user-guide](images/user-guide):
 |---|---|
 | `01` to `04` | Checked and kept: the agent panel is below the part they show |
 | `59-logs.png`, `64-help.png` | Retaken |
-| `65-settings-mcp-server-windows.png`, `66-settings-webmcp-browser.png`, `67-webmcp-unsupported.png`, `68-agent-confirm-paid.png`, `69-agent-edit-refreshes.png` | Added |
+| `65-settings-mcp-server-windows.png`, `66-settings-webmcp-browser.png` | Added; retaken 2026-12-27 to show the spending switch |
+| `67-webmcp-unsupported.png`, `68-agent-confirm-paid.png`, `69-agent-edit-refreshes.png` | Added |
 | Help video | Not re-recorded: its Settings scene shows only the provider list |
 
 ### WM 12. Implementation tasks
@@ -548,7 +549,7 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 - [x] **AS-T1 Gate, settings update and agent hint.** *Done when:* the new tests and all existing `AgentAccessTests`/`McpToolTests` pass, and with asking on, a paid call behaves exactly as before.
 - [ ] **AS-T2 Settings switch.** *Done when:* manual checks M1 and M4 pass in both apps, and the delete option behaves as before. **Open:** M1 and M4 passed in the browser app (scripted Chrome 159); the Windows app needs a person ([DE §5](Development-And-Testing.md#de-5-steps-that-need-a-person)).
 - [ ] **AS-T3 Spend toast.** *Done when:* manual checks M2, M3 and M5 pass in both apps. **Open:** M2, M3 and M5 passed in the browser app (scripted Chrome 159, [WM §9](Development-And-Testing.md#wm-9-test-plan-webmcp-and-the-shared-agent-limits)); the Windows app and a real agent need a person.
-- [ ] **AS-T4 Docs and screenshots.** *Done when:* no doc mentions only the old checkbox, and screenshots 65 and 66 show the new switch. **Open:** the docs are done; screenshots 65 and 66 still show the old checkbox and need retaking.
+- [x] **AS-T4 Docs and screenshots.** *Done when:* no doc mentions only the old checkbox, and screenshots 65 and 66 show the new switch. Both were retaken on 2026-12-27 with the default settings.
 
 ### AS 13. Acceptance criteria
 | # | Criterion |

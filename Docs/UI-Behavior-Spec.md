@@ -24,7 +24,7 @@
 
 - **Toast** = `NotificationService.Notify`, written as `Severity · "Summary" / "Detail" · duration`. Example: `Success · "Saved" / "The file was saved successfully." · 4 s`.
 - **Confirm** = `DialogService.Confirm(text, title, new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" })`, written as **title** / text. Every V1 confirm uses Yes / No; keep that.
-- **KGB choice dialog** = `DialogExtensions.ChooseAsync` ([DialogExtensions.cs](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Common/DialogExtensions.cs)).
+- **KGB choice dialog** = `DialogExtensions.ChooseAsync` ([DialogExtensions.cs](https://github.com/ADefWebserver/KnowledgeGraphBuilder/blob/main/KnowledgeGraphBuilder.Shared/Components/Common/DialogExtensions.cs)).
 - **Style/icon** = Radzen `ButtonStyle` · Material icon name. `—` means no icon.
 - Service calls name the V2 contract from [V2 §6](Contracts.md#v2-6-contracts). `Svc` = `AIStoryBuildersService`, `Orch` = `OrchestratorMethods`, `Settings` = `IAppSettingsService`, `Persist` = `IStoryPersistence`, `Export` = `IFileExportService`, `Host` = `IHostCapabilities`, `CurKb` = `ICurrentStoryKnowledgeBase.Current`.
 
@@ -33,7 +33,7 @@
 | Topic | Rule | Source |
 |---|---|---|
 | Unexpected exception in any handler | `Error · "Error" / ex.Message · 4 s`, then `LogService.WriteToLog(ex.Message)`. Clear any busy flag. Unless a row says otherwise, this is the "Failure result". | V1 (every component) |
-| Service progress events | Library and Workspace subscribe to `Svc.TextEvent` and `Orch.ReadTextEvent` and show `Info · "" / e.Message · e.DisplayLength × 1000 ms`. Unsubscribe on dispose. | [Index.razor:437-461](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor) |
+| Service progress events | Library and Workspace subscribe to `Svc.TextEvent` and `Orch.ReadTextEvent` and show `Info · "" / e.Message · e.DisplayLength × 1000 ms`. Unsubscribe on dispose. | [Index.razor:437-461](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Index.razor) |
 | File export | Every download calls `Export.SaveAsync(name, stream, contentType)`. `false` (MAUI save dialog cancelled) shows **no** toast **(new)**. The browser always returns `true`. | Plan D19 |
 | File pick | `InputFile` in both apps, with `accept` set. Over the size cap: `Error · "Error" / "The file is larger than {N} MB." · 4 s` **(new)**, nothing is read. | Plan D19, §9 |
 | Model dropdowns | Every AI model dropdown lists `AppSettings.VerifiedModels` only. Default selection is `AppSettings.Model`, else the first item. With an empty list the dropdown is disabled and shows "No verified models. Verify a model in Settings." **(new)** with a link to `/settings`, and the action that needs a model is disabled. | [V2 §5.6](Architecture.md#v2-56-ui-composition), D9 |
@@ -71,7 +71,7 @@ Layout: [Library.dc.html](Design/Library.dc.html) top bar. Logo, wordmark "AI St
 | Settings | menu · `line_style` | always | navigate `/settings` | — | selected state | — |
 | Help **(new, Plan Q18)** | menu · `help_outline` | always | navigate `/help` | — | selected state | — |
 
-- Icons are V1's ([Index.razor:20-32](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor)).
+- Icons are V1's ([Index.razor:20-32](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Index.razor)).
 - V1 hides its menu until a key is set. V2 always shows Home, Logs, Settings and Help ([V2 §5.6](Architecture.md#v2-56-ui-composition), Q18). **First run:** when `Settings.GetAsync()` returns `ApiKeyConfigured == false` for a provider that needs a key, the first navigation to `/` redirects to `/settings` once per app start ([V2 §5.4](Architecture.md#v2-54-maui-coexistence-with-v1-d4) "The first run starts at Settings").
 - The menu and the pill are hidden inside `/story/*`, which has its own top bar ([StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html)).
 - **Update check, browser app only (V1 Online, Plan Q24):** once per app start, `GET <aistorybuilders-site>/api/VersionOnline/getversiononline?paramGUID={guid}&paramCurrentVersion={version}`. If the published version is newer, a strip under the top bar links "* Update Available - Close web browser and reload *" to the documentation site. A failed check shows nothing. The Windows app makes no check.
@@ -80,7 +80,7 @@ Layout: [Library.dc.html](Design/Library.dc.html) top bar. Logo, wordmark "AI St
 
 ## 2. Library (`/`)
 
-Layout: [Library.dc.html](Design/Library.dc.html), Home view. V1: [Index.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor).
+Layout: [Library.dc.html](Design/Library.dc.html), Home view. V1: [Index.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Index.razor).
 
 Header: "Your stories" **(design)**, sub "Start a new manuscript, import a project, or open one you're working on." **(design)**.
 
@@ -108,7 +108,7 @@ Header: "Your stories" **(design)**, sub "Start a new manuscript, import a proje
 
 ## 3. New Story dialog
 
-V1: [NewStory.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Story/NewStory.razor) → [StoryEdit.razor:13-39](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Story/StoryEdit.razor). Layout: Library artboard "NEW STORY dialog". Dialog title "New Story", eyebrow "Create" **(design)**, width 650 px.
+V1: [NewStory.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Story/NewStory.razor) → [StoryEdit.razor:13-39](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Story/StoryEdit.razor). Layout: Library artboard "NEW STORY dialog". Dialog title "New Story", eyebrow "Create" **(design)**, width 650 px.
 
 | Field | Control | Limits | Default | Validation (on Create Story) |
 |---|---|---|---|---|
@@ -130,7 +130,7 @@ V1: [NewStory.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Con
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
-| Create Story | Success · `add` | a model is selected | Validate, then close the dialog with the story. The Library shows the busy bar. Set `story.Theme` to V1's default system message (quote it exactly from [Index.razor:169](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor)). Then `await Svc.AddStory(story, modelId)`, then `await Svc.EnsureGraphExistsAsync(title)`. | — | Busy off. Navigate `/story/{title}?tab=chapters` (V1 opened the story right away). Progress toasts come from `TextEvent` ("Create the Character files", "Create the Location files", "Create the Timeline file", "Create Chapter {N}") and `ReadTextEvent` ("Calling AI provider..."). "Calling AI provider..." closes when `ReadTextEnded` says the call is over, whether it succeeded or failed; its 70-second display time is only a fallback. | Validation: the dialog stays open with the toast above. Service exception: Global; the Library returns to normal. |
+| Create Story | Success · `add` | a model is selected | Validate, then close the dialog with the story. The Library shows the busy bar. Set `story.Theme` to V1's default system message (quote it exactly from [Index.razor:169](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Index.razor)). Then `await Svc.AddStory(story, modelId)`, then `await Svc.EnsureGraphExistsAsync(title)`. | — | Busy off. Navigate `/story/{title}?tab=chapters` (V1 opened the story right away). Progress toasts come from `TextEvent` ("Create the Character files", "Create the Location files", "Create the Timeline file", "Create Chapter {N}") and `ReadTextEvent` ("Calling AI provider..."). "Calling AI provider..." closes when `ReadTextEnded` says the call is over, whether it succeeded or failed; its 70-second display time is only a fallback. | Validation: the dialog stays open with the toast above. Service exception: Global; the Library returns to normal. |
 | Close (X) | icon button · `close` | not busy | Close, return nothing | — | — | — |
 
 Keyboard: Esc closes.
@@ -139,7 +139,7 @@ Keyboard: Esc closes.
 
 ## 4. Import Story (`.stybld`)
 
-V1: [Index.razor:214-284](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor). [V2 §7.7](Architecture.md#v2-77-import-a-stybld), D6, D22. There is no dialog; the button opens the file picker.
+V1: [Index.razor:214-284](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Index.razor). [V2 §7.7](Architecture.md#v2-77-import-a-stybld), D6, D22. There is no dialog; the button opens the file picker.
 
 | Step | Behavior |
 |---|---|
@@ -155,7 +155,7 @@ V1: [Index.razor:214-284](../../../ADefWebserver/AIStoryBuilders/Components/Page
 
 ## 5. Import Manuscript dialog (`ImportManuscriptDialog`)
 
-V1: [Index.razor:286-362](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Index.razor). V1 has no dialog: a picker, then a progress bar on the Library. V2 puts both in a small dialog **(new)** titled "Import docx / pdf / txt" **(design)**, width 520 px.
+V1: [Index.razor:286-362](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Index.razor). V1 has no dialog: a picker, then a progress bar on the Library. V2 puts both in a small dialog **(new)** titled "Import docx / pdf / txt" **(design)**, width 520 px.
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
@@ -173,7 +173,7 @@ V1: [Index.razor:286-362](../../../ADefWebserver/AIStoryBuilders/Components/Page
 
 ## 6. Settings (`/settings`)
 
-Layout: Library artboard Settings view. Header "Settings" **(design)**, sub "Connect an AI provider. Embeddings run locally — no cloud embedding calls needed." **(design)**. The form is KGB's [LlmSettingsForm.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Settings/LlmSettingsForm.razor) ([V2 §5.6](Architecture.md#v2-56-ui-composition), D7), with the probe ([V2 §5.9](Architecture.md#v2-59-model-capability-probe-feature-10), [V2 §7.3](Architecture.md#v2-73-settings-save-with-the-capability-probe)). V1: [Settings.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Settings.razor).
+Layout: Library artboard Settings view. Header "Settings" **(design)**, sub "Connect an AI provider. Embeddings run locally — no cloud embedding calls needed." **(design)**. The form is KGB's [LlmSettingsForm.razor](https://github.com/ADefWebserver/KnowledgeGraphBuilder/blob/main/KnowledgeGraphBuilder.Shared/Components/Settings/LlmSettingsForm.razor) ([V2 §5.6](Architecture.md#v2-56-ui-composition), D7), with the probe ([V2 §5.9](Architecture.md#v2-59-model-capability-probe-feature-10), [V2 §7.3](Architecture.md#v2-73-settings-save-with-the-capability-probe)). V1: [Settings.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Settings.razor).
 
 ### 6.1 Fields
 
@@ -276,7 +276,7 @@ Shown when `Host.SupportsMedia`. Header "Images, voices and video" with an "Opti
 
 ## 7. Logs (`/logs`)
 
-V1: [Logs.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Logs.razor). Layout: Library artboard Logs view. Header "Logs" **(design)**, sub "Activity and error log for this installation." **(design)**.
+V1: [Logs.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Logs.razor). Layout: Library artboard Logs view. Header "Logs" **(design)**, sub "Activity and error log for this installation." **(design)**.
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
@@ -312,7 +312,7 @@ Keep the guide's headings stable: the Help contents list and any `help#…` link
 
 ## 9. Story Workspace shell (`/story/{title}`)
 
-Layout: [StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html) top bar and tab strip. V1: [StoryControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Story/StoryControl.razor). [V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence), [V2 §5.6](Architecture.md#v2-56-ui-composition), [V2 §5.7](Architecture.md#v2-57-knowledge-base-per-story), D13, D20.
+Layout: [StoryWorkspace.dc.html](Design/StoryWorkspace.dc.html) top bar and tab strip. V1: [StoryControl.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Story/StoryControl.razor). [V2 §5.5](Architecture.md#v2-55-wasm-persistence-zipstorypersistence), [V2 §5.6](Architecture.md#v2-56-ui-composition), [V2 §5.7](Architecture.md#v2-57-knowledge-base-per-story), D13, D20.
 
 ### 9.1 Open and close
 
@@ -360,7 +360,7 @@ Tabs, left to right: "Details", "Timelines", "Locations", "Characters", "Chapter
 
 ## 10. Details tab
 
-V1: [StoryEdit.razor:40-111](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Story/StoryEdit.razor). Layout: workspace artboard DETAILS. [V2 §5.6](Architecture.md#v2-56-ui-composition) Details row.
+V1: [StoryEdit.razor:40-111](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Story/StoryEdit.razor). Layout: workspace artboard DETAILS. [V2 §5.6](Architecture.md#v2-56-ui-composition) Details row.
 
 ### 10.1 Fields
 
@@ -385,7 +385,7 @@ No validation on Save (V1).
 | Delete | Danger · `delete` | not busy | `await Svc.DeleteStoryAsync(title)`, then navigate `/` **without** the flush in §9.1 | **Delete Story** / "Are you sure?" | Library. `Success · "Deleted" / "{Title} was deleted." · 4 s` **(new)** | Global |
 | Re-load Story | Warning · `sync` | not busy | Open the progress dialog (below), then `await Svc.ReloadStoryAsync(story, progress)` | **Re-load Story** / "This will regenerate all vector embeddings and rebuild the Knowledge Graph. Continue?" | `Success · "Complete" / "All embeddings regenerated and Knowledge Graph rebuilt." · 4 s`. The dialog shows **Close**. | Progress dialog shows a danger alert with ex.Message and **Close**; also the 8 s Error toast (V1); log it |
 
-**Re-load progress dialog** (V1 [ProgressDialog.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/UtilityControls/ProgressDialog.razor), [V2 §5.6](Architecture.md#v2-56-ui-composition)). Title "Re-load Story", width 440 px, no close button and no Esc while running. Indeterminate bar plus the current message. It starts with "Re-loading Story: Processing all paragraphs, chapters, characters, locations, and Knowledge Graph..." (V1's toast text, used as the first message). Then the `IProgress<string>` messages: "Step 1/5: Saving all story files…", "Step 2/5: Re-embedding paragraphs…", "Step 3/5: Re-embedding chapters, characters, locations…", "Step 4/5: Rebuilding Knowledge Graph…", "Step 5/5: Reloading story data…", "Re-load complete!". V1 also showed each step as a toast; V2 shows them only in the dialog **(new)**. In WASM the first run may load the embedding model; show "Loading the embedding model…" **(new)** until the first embed returns (R12).
+**Re-load progress dialog** (V1 [ProgressDialog.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/UtilityControls/ProgressDialog.razor), [V2 §5.6](Architecture.md#v2-56-ui-composition)). Title "Re-load Story", width 440 px, no close button and no Esc while running. Indeterminate bar plus the current message. It starts with "Re-loading Story: Processing all paragraphs, chapters, characters, locations, and Knowledge Graph..." (V1's toast text, used as the first message). Then the `IProgress<string>` messages: "Step 1/5: Saving all story files…", "Step 2/5: Re-embedding paragraphs…", "Step 3/5: Re-embedding chapters, characters, locations…", "Step 4/5: Rebuilding Knowledge Graph…", "Step 5/5: Reloading story data…", "Re-load complete!". V1 also showed each step as a toast; V2 shows them only in the dialog **(new)**. In WASM the first run may load the embedding model; show "Loading the embedding model…" **(new)** until the first embed returns (R12).
 
 Keyboard: none.
 
@@ -414,7 +414,7 @@ The state is loaded with `GetLexicalFingerprintAsync(title, logInvalid: true)` w
 
 ## 11. Timelines tab and Timeline dialog
 
-V1: [TimelinesControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Timelines/TimelinesControl.razor), [TimelinesEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Timelines/TimelinesEdit.razor). Layout: workspace artboard TIMELINES and ENTITY DIALOG.
+V1: [TimelinesControl.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Timelines/TimelinesControl.razor), [TimelinesEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Timelines/TimelinesEdit.razor). Layout: workspace artboard TIMELINES and ENTITY DIALOG.
 
 ### 11.1 Tab
 
@@ -449,7 +449,7 @@ Width 650 px. Eyebrow "Story element" **(design)**.
 
 ## 12. Locations tab and Location dialogs
 
-V1: [LocationsControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Locations/LocationsControl.razor), [LocationEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Locations/LocationEdit.razor), [LocationDescriptionEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Locations/LocationDescriptionEdit.razor).
+V1: [LocationsControl.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Locations/LocationsControl.razor), [LocationEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Locations/LocationEdit.razor), [LocationDescriptionEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Locations/LocationDescriptionEdit.razor).
 
 ### 12.1 Tab
 
@@ -496,7 +496,7 @@ Title "Edit Location Description" (V1), or "New Location Description" **(new)** 
 
 ## 13. Characters tab and Character dialogs
 
-V1: [CharactersEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Characters/CharactersEdit.razor), [CharacterEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Characters/CharacterEdit.razor), [CharacterBackgroundEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Characters/CharacterBackgroundEdit.razor).
+V1: [CharactersEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Characters/CharactersEdit.razor), [CharacterEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Characters/CharacterEdit.razor), [CharacterBackgroundEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Characters/CharacterBackgroundEdit.razor).
 
 ### 13.1 Tab
 
@@ -542,7 +542,7 @@ Title "Edit Character Background  - {Type}" (V1, two spaces), or "New Character 
 
 ## 14. Manuscript Editor (Chapters tab)
 
-V1: [ChaptersControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chapters/ChaptersControl.razor), [ChaptersEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chapters/ChaptersEdit.razor). Layout: [ManuscriptEditor.dc.html](Design/ManuscriptEditor.dc.html) (and the Chapters block of the workspace artboard). [V2 §5.6](Architecture.md#v2-56-ui-composition) Manuscript Editor row. The artboard's own top bar ("Saved", **Preview**, Display settings) is **not** built; the workspace top bar replaces it (Q6).
+V1: [ChaptersControl.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Chapters/ChaptersControl.razor), [ChaptersEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Chapters/ChaptersEdit.razor). Layout: [ManuscriptEditor.dc.html](Design/ManuscriptEditor.dc.html) (and the Chapters block of the workspace artboard). [V2 §5.6](Architecture.md#v2-56-ui-composition) Manuscript Editor row. The artboard's own top bar ("Saved", **Preview**, Display settings) is **not** built; the workspace top bar replaces it (Q6).
 
 ### 14.1 Data and selection
 
@@ -591,7 +591,7 @@ Empty paper: "This chapter has no paragraphs yet." **(design)**. Loading: indete
 
 ## 15. Paragraph editor popup (`ParagraphEditorDialog`)
 
-V1: [ParagraphEdit.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), [ParagraphPrompt.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphPrompt.razor), the selectors, and [CharacterAttributes.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/CharacterAttributes.razor). Layout: the artboards' PARAGRAPH EDITOR popup. [V2 §5.6](Architecture.md#v2-56-ui-composition) Paragraph editor row, §5.8, §7.5, D15, D16.
+V1: [ParagraphEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), [ParagraphPrompt.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Paragraphs/ParagraphPrompt.razor), the selectors, and [CharacterAttributes.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Paragraphs/CharacterAttributes.razor). Layout: the artboards' PARAGRAPH EDITOR popup. [V2 §5.6](Architecture.md#v2-56-ui-composition) Paragraph editor row, §5.8, §7.5, D15, D16.
 
 One modal (width 760 px **(new)**) with five views. The header shows an eyebrow and a title for each view **(design)**:
 
@@ -671,7 +671,7 @@ Empty **(new)**: "This story has no characters yet. Add them on the Characters t
 
 ### 15.6 Autodetect Attributes (Save ▾ item)
 
-V1 [ParagraphEdit.razor:284-472](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), [V2 §5.6](Architecture.md#v2-56-ui-composition). Runs inside the Save busy state, before `UpdateParagraph`.
+V1 [ParagraphEdit.razor:284-472](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), [V2 §5.6](Architecture.md#v2-56-ui-composition). Runs inside the Save busy state, before `UpdateParagraph`.
 
 | Step | Behavior |
 |---|---|
@@ -690,7 +690,7 @@ Keyboard (popup): Esc closes (with the unsaved check) when not busy. No other sh
 
 ## 16. Chat tab (`StoryChatTab`)
 
-V1: [ChatControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chat/ChatControl.razor), [ChatMessageRenderer.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/Controls/Chat/ChatMessageRenderer.razor). Layout: workspace artboard CHAT. [V2 §5.6](Architecture.md#v2-56-ui-composition) Chat row, §5.8, §6.5, §7.4.
+V1: [ChatControl.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Chat/ChatControl.razor), [ChatMessageRenderer.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Chat/ChatMessageRenderer.razor). Layout: workspace artboard CHAT. [V2 §5.6](Architecture.md#v2-56-ui-composition) Chat row, §5.8, §6.5, §7.4.
 
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
@@ -722,7 +722,7 @@ V1: [ChatControl.razor](../../../ADefWebserver/AIStoryBuilders/Components/Pages/
 
 ## 17. Knowledgebase tab (`KnowledgeBaseTab`)
 
-Layout: workspace artboard KNOWLEDGEBASE. Code: KGB [ExplorerPane.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Explorer/ExplorerPane.razor), [EditorPane.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Editor/EditorPane.razor), [LinksPanel.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Editor/LinksPanel.razor), [GraphPage.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Pages/GraphPage.razor) (as `KnowledgeGraphView`), [Common/](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Components/Common/DialogExtensions.cs) dialogs, routed as in [WorkspacePage.razor](../../../KnowledgeGraphBuilder/KnowledgeGraphBuilder.Shared/Pages/WorkspacePage.razor). [V2 §5.6](Architecture.md#v2-56-ui-composition) Knowledgebase row, §5.7, D11–D13.
+Layout: workspace artboard KNOWLEDGEBASE. Code: KGB [ExplorerPane.razor](https://github.com/ADefWebserver/KnowledgeGraphBuilder/blob/main/KnowledgeGraphBuilder.Shared/Components/Explorer/ExplorerPane.razor), [EditorPane.razor](https://github.com/ADefWebserver/KnowledgeGraphBuilder/blob/main/KnowledgeGraphBuilder.Shared/Components/Editor/EditorPane.razor), [LinksPanel.razor](https://github.com/ADefWebserver/KnowledgeGraphBuilder/blob/main/KnowledgeGraphBuilder.Shared/Components/Editor/LinksPanel.razor), [GraphPage.razor](https://github.com/ADefWebserver/KnowledgeGraphBuilder/blob/main/KnowledgeGraphBuilder.Shared/Pages/GraphPage.razor) (as `KnowledgeGraphView`), [Common/](https://github.com/ADefWebserver/KnowledgeGraphBuilder/blob/main/KnowledgeGraphBuilder.Shared/Components/Common/DialogExtensions.cs) dialogs, routed as in [WorkspacePage.razor](https://github.com/ADefWebserver/KnowledgeGraphBuilder/blob/main/KnowledgeGraphBuilder.Shared/Pages/WorkspacePage.razor). [V2 §5.6](Architecture.md#v2-56-ui-composition) Knowledgebase row, §5.7, D11–D13.
 
 Every KGB component reads `CurKb.Workspace`, `CurKb.Graph`, `CurKb.State` and `CurKb.Links` instead of injected singletons (D13). Every link uses `CurKb.Links.PageHref` or `CreateHref`. All KB writes mark the story dirty (§5.7). KGB's chat, tour and help are not ported.
 

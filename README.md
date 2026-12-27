@@ -26,7 +26,7 @@ Publishing is by invitation for now. [Watch the 30-second video](https://worlds.
 
 ## A Project of [AIStoryBuilders](https://github.com/AIStoryBuilders)
 
-* [AIStoryBuilders](https://github.com/AIStoryBuilders/AIStoryBuilders): V1, the original Windows app. V2's
+* [AIStoryBuilders](https://github.com/AIStoryBuilders/AIStoryBuilders/tree/v1-final): V1, the original Windows app. V2's
   Windows app reads and writes its story files unchanged.
 * [AIStoryBuildersOnline](https://github.com/AIStoryBuilders/AIStoryBuildersOnline): the V1 browser version. V2's
   browser app has replaced it at [online.aistorybuilders.com](https://online.aistorybuilders.com/)
@@ -34,13 +34,14 @@ Publishing is by invitation for now. [Watch the 30-second video](https://worlds.
 
 ## New in version 5.0
 
-- **Images beside your text**, each with a guiding prompt you can edit, as storyboard sketches, cartoons or realistic pictures
+- **Images beside your text**, each with a guiding prompt you can edit, as storyboard sketches, cartoons or realistic pictures, made by Google AI or OpenAI
 - **Reference sheets** that keep characters, places and times looking the same
 - **Audiobooks** with a narrator and a voice for each character
 - **Videos** of selected sections, a chapter or the whole story, from narrated stills or AI motion clips
 - **`.stybldmedia` files** that carry a story with its media. Earlier versions can't open them; `.stybld` files haven't changed.
 
-All of it is optional and uses your own Google AI, OpenAI or ElevenLabs key. Without a key, none of it appears.
+All of it is optional and uses your own key. Google AI makes pictures, voices and motion clips, OpenAI makes pictures, and
+ElevenLabs makes voices. Without a key, none of it appears.
 See [Add images, audio and video](Docs/User-Guide.md#13-add-images-audio-and-video) in the user guide.
 
 ## About V2

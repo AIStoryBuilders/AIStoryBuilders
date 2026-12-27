@@ -401,7 +401,7 @@ Use this to restore a backup or open a story exported from another computer.
 
 ## 13. Add images, audio and video
 
-You can give each section a picture, give each character a voice, and turn any part of your story into an audiobook or a video. This is optional. It uses your own key from Google AI, OpenAI or ElevenLabs, and that company charges you directly. Nothing is made until you confirm the numbers.
+You can give each section a picture, give each character a voice, and turn any part of your story into an audiobook or a video. This is optional. It uses your own key from Google AI, OpenAI or ElevenLabs, and that company charges you directly. Both **Google AI** and **OpenAI** make pictures, and Google AI also makes voices and motion clips, so one Google AI key covers all three. Nothing is made until you confirm the numbers.
 
 ### Turn it on
 
@@ -422,6 +422,8 @@ You can give each section a picture, give each character a voice, and turn any p
 > The AI model you chose for writing also writes picture prompts, describes characters and places, and works out who is speaking. Without one, your own text is used as it is.
 
 ### Create a picture for a section
+
+Google AI or OpenAI makes the picture, whichever you chose for **Images** in **Settings**. The pictures in this guide were made with Google AI.
 
 1. Open the **Chapters** tab. Choose **Storyboard**, **Cartoon** or **Realistic** above the sections. Pictures in the other styles are kept.
 2. Beside a section, type a **Guiding prompt**, or leave it empty and let the AI write one. **Suggest a prompt** (the sparkle button) writes one for you to edit.

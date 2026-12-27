@@ -69,7 +69,7 @@ dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj
 
 ## Reference code (read-only, outside this repo)
 
-The docs link to these as sibling checkouts ([Docs/README.md](Docs/README.md#reference-repositories)). If you can't reach them, stop and ask. Don't rebuild V1 from memory.
+The docs link to these on GitHub; check them out locally as siblings ([Docs/README.md](Docs/README.md#reference-repositories)). If you can't reach them, stop and ask. Don't rebuild V1 from memory.
 
 | Name | Path relative to this repo | Use it for |
 |---|---|---|

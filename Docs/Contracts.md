@@ -114,7 +114,7 @@ public static class StoryStorageConstants
   | `AddStory` (already async) | writes the library entry through `IStoryLibraryStore` |
   | `LogService.WriteToLog(string)` | unchanged and sync; buffered with a debounced save over `IAppDataStore`, plus `InitializeAsync()` and `FlushAsync()` (D25) |
 
-  Callers of these methods become async too, for example `CreateMasterStory`, which looks up the story through `GetStorys()` ([MasterStory.cs:85](../../../ADefWebserver/AIStoryBuilders/Services/AIStoryBuildersService.MasterStory.cs)).
+  Callers of these methods become async too, for example `CreateMasterStory`, which looks up the story through `GetStorys()` ([MasterStory.cs:85](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.MasterStory.cs)).
 - **MarkDirty list:** these methods end with `_persistence.MarkDirty(title)` after their last file write. A test (`MarkDirtyCoverageTests`) checks this exact list against a recording `IStoryPersistence`:
   - `AddStory`, `UpdateStoryAsync`, `ImportProjectAsync`, `PersistImportedStoryAsync`, `ReloadStoryAsync`, `ReEmbedStory`
   - `AddTimeline`, `UpdateTimeline`, `UpdateTimelineAndTimelineNameAsync`, `DeleteTimelineAndTimelineNameAsync`
@@ -128,11 +128,11 @@ public static class StoryStorageConstants
 - **Byte methods:** `ExportWordDocument` and `ExportProject` keep returning `byte[]`. They build in memory with no `Path.GetTempPath()`, and the UI passes the bytes to `IFileExportService`.
 - **Import:** `ImportProjectAsync`:
   1. Validates the manifest `Title` with `StoryTitle.Validate`.
-  2. Checks existence through `IStoryLibraryStore`, not `Directory.Exists` ([ExportImport.cs:327](../../../ADefWebserver/AIStoryBuilders/Services/AIStoryBuildersService.ExportImport.cs) only sees MEMFS in WASM).
+  2. Checks existence through `IStoryLibraryStore`, not `Directory.Exists` ([ExportImport.cs:327](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.ExportImport.cs) only sees MEMFS in WASM).
   3. Extracts manually (D22) and validates every entry path (Zip Slip).
   4. Skips `Manifest.config` when copying, and reads `WorldFacts` if it is present.
   5. Returns the same messages as V1.
-- **Removed:** `Thread.Sleep` retries ([Story.cs:337,341](../../../ADefWebserver/AIStoryBuilders/Services/AIStoryBuildersService.Story.cs)) become `await Task.Delay` (MAUI) or are dropped (MEMFS). The unused `using Microsoft.Maui.Devices.Sensors` lines are removed.
+- **Removed:** `Thread.Sleep` retries ([Story.cs:337,341](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)) become `await Task.Delay` (MAUI) or are dropped (MEMFS). The unused `using Microsoft.Maui.Devices.Sensors` lines are removed.
 
 **Sample `asb2:stories` value (WASM):**
 
