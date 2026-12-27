@@ -44,7 +44,7 @@ The task lists (§12), acceptance criteria (§13) and file-by-file change lists 
 | `Shared/Llm/**`, `Shared/Settings/**` | New | KGB code with the [V2 §6.3](Contracts.md#v2-63-settings-llm-and-probe-sharedsettings-sharedllm) changes. `GoogleAIChatClient` comes from Online. Add `ModelCapabilityProbe` and `ProbeFixtures`. |
 | `Shared/Knowledge/**`, `Shared/Markdown/**` | New | KGB code minus the D12 exclusions. Add `StoryKnowledgeBaseProvider`. Remove the `kgb:` constants from shared code. |
 | `Shared/KnowledgeAssist/**` | New | [V2 §6.4](Contracts.md#v2-64-knowledge-base-sharedknowledge-sharedknowledgeassist) |
-| `Shared/Layout/MainLayout.razor` | Modified | Logo, the Get a Developmental Edit Report pill (Q24), `RadzenMenu` (Home, Logs, Settings, Help), footer with the version |
+| `Shared/Layout/MainLayout.razor` | Modified | Logo, the Get a Developmental Edit Report pill (Q24), the AIStoryBuilders Worlds pill (Q41), `RadzenMenu` (Home, Logs, Settings, Help), footer with the version |
 | `Shared/Pages/Home.razor` | Deleted | Replaced by `Library.razor` |
 | `Shared/Pages/Library.razor`, `Logs.razor`, `Settings.razor`, `Help.razor`, `StoryWorkspace.razor`, `ConnectDataExchange.razor` | New | [V2 §5.6](Architecture.md#v2-56-ui-composition), Q18, D34 |
 | `Shared/Components/Library/*` | New | `StoryCard`, `NewStoryDialog`, `ImportStoryButton`, `ImportManuscriptDialog` |

@@ -15,17 +15,12 @@ public sealed record MediaImportResult(bool Imported, string Title, string Messa
 public sealed class MediaPackageService(AIStoryBuildersService stories, MediaIndexService index, IMediaStore store, IStoryPersistence persistence,
                                         IHostCapabilities host, LogService log)
 {
-    const string ManifestName = "Manifest.config", StoryName = "story.stybld", IndexName = "media/media.json";
-    const long GB = 1024L * 1024 * 1024, MB = 1024 * 1024;
+    const string ManifestName = StoryPackage.ManifestName, StoryName = StoryPackage.StoryName, IndexName = StoryPackage.IndexName;
+    const long MB = 1024 * 1024;
 
-    public const string NewerFormatMessage = "This file was made by a newer version of AI Story Builders. Please update.";
-
-    public static ZipLimits Limits(bool isBrowser) => isBrowser
-        ? new(MaxEntries: 10_000, MaxEntryBytes: 200 * MB, MaxTotalBytes: 250 * MB)
-        : new(MaxEntries: 50_000, MaxEntryBytes: 2 * GB, MaxTotalBytes: 8 * GB);
-
-    sealed record Manifest(string Version, string Title, string Style, string Theme, string Synopsis, string ExportedDate, string WorldFacts,
-                           string? Format, int FormatVersion, int AssetCount, long AssetBytes);
+    public const string NewerFormatMessage = StoryPackage.NewerFormatMessage;
+    public static ZipLimits Limits(bool isBrowser) => StoryPackage.MediaLimits(isBrowser);
+    public static bool IsMediaPackage(Stream source) => StoryPackage.IsMediaPackage(source);
 
     // Export
 
@@ -53,7 +48,7 @@ public sealed class MediaPackageService(AIStoryBuildersService stories, MediaInd
 
         using var zip = new ZipArchive(target, ZipArchiveMode.Create, leaveOpen: true);
         // First entry, so a reader finds the version before anything else.
-        Write(zip, ManifestName, JsonSerializer.SerializeToUtf8Bytes(new Manifest(MediaConstants.PackageManifestVersion, story.Title, "", "", "",
+        Write(zip, ManifestName, JsonSerializer.SerializeToUtf8Bytes(new StoryPackageManifest(MediaConstants.PackageManifestVersion, story.Title, "", "", "",
             DateTimeOffset.UtcNow.ToString("O"), "", MediaConstants.PackageFormat, MediaConstants.PackageFormatVersion, files.Count, total)));
         Write(zip, StoryName, stories.ExportProject(full));
         Write(zip, IndexName, JsonSerializer.SerializeToUtf8Bytes(copy, MediaJson.Options));
@@ -81,30 +76,6 @@ public sealed class MediaPackageService(AIStoryBuildersService stories, MediaInd
 
     // Import
 
-    /// <summary>Whether a file is a media package. Anything else, even a damaged file, answers false and takes the ordinary import.</summary>
-    public static bool IsMediaPackage(Stream source)
-    {
-        var start = source.Position;
-        try
-        {
-            using var zip = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
-            return ReadManifest(zip)?.Format == MediaConstants.PackageFormat;
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException) { return false; }
-        finally { source.Position = start; }
-    }
-
-    static Manifest? ReadManifest(ZipArchive zip)
-    {
-        if (zip.GetEntry(ManifestName) is not { Length: < 1_000_000 } entry) return null;
-        try
-        {
-            using var stream = entry.Open();
-            return JsonSerializer.Deserialize<Manifest>(stream);
-        }
-        catch (JsonException) { return null; }
-    }
-
     public async Task<MediaImportResult> ImportAsync(Stream source, IProgress<int>? percent = null, CancellationToken ct = default)
     {
         string? title = null;
@@ -113,7 +84,7 @@ public sealed class MediaPackageService(AIStoryBuildersService stories, MediaInd
             var limits = Limits(host.IsBrowser);
             using var zip = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
             var entries = SafeZip.ValidatedEntries(zip, limits);
-            if (ReadManifest(zip) is not { Format: MediaConstants.PackageFormat } manifest) return new(false, "", AIStoryBuildersService.ImportMessages.Incompatible);
+            if (StoryPackage.ReadManifest(zip) is not { Format: MediaConstants.PackageFormat } manifest) return new(false, "", AIStoryBuildersService.ImportMessages.Incompatible);
             if (manifest.FormatVersion > MediaConstants.PackageFormatVersion) return new(false, "", NewerFormatMessage);
             var byPath = entries.GroupBy(e => e.Path).ToDictionary(g => g.Key, g => g.First().Entry);
             if (!byPath.TryGetValue(StoryName, out var story)) return new(false, "", AIStoryBuildersService.ImportMessages.Incompatible);
@@ -173,7 +144,7 @@ public sealed class MediaPackageService(AIStoryBuildersService stories, MediaInd
     static string? InnerTitle(byte[] stybld)
     {
         using var zip = new ZipArchive(new MemoryStream(stybld), ZipArchiveMode.Read);
-        return ReadManifest(zip)?.Title;
+        return StoryPackage.ReadManifest(zip)?.Title;
     }
 
     static byte[] Read(ZipArchiveEntry entry, long max)

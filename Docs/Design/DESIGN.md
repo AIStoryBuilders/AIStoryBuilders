@@ -65,8 +65,8 @@ HTML + inline SVG only because they are static mockups.
 
 ## 1. Library / Home  (`Library.dc.html`)
 
-Top bar: the AIStoryBuilders logo + wordmark, then a `RadzenMenu` with **Home · Logs · Settings · Help** (plan Q18). The selected menu item swaps the page body. A purple pill link (`--asb-purple`), **Get a
-Developmental Edit Report**, sits to the left of the menu (plan Q24).
+Top bar: the AIStoryBuilders logo + wordmark, then a `RadzenMenu` with **Home · Logs · Settings · Help** (plan Q18). The selected menu item swaps the page body. Two purple pill links (`--asb-purple`), **Get a
+Developmental Edit Report** (plan Q24) then **AIStoryBuilders Worlds** (plan Q41), sit to the left of the menu.
 
 - **Home** — action row: **New Story** (success, `add`), **Import Story** (light, `publish` — opens
   a `.stybld` project), **Import docx / pdf / txt** (info, `description` — manuscript import with a

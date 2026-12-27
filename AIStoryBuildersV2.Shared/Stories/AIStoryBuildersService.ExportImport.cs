@@ -149,18 +149,5 @@ public partial class AIStoryBuildersService
     }
 
     /// <summary>V1's version gate: at most 3 numeric segments, not above 03.62.00 (D6). Anything unparseable is refused.</summary>
-    public static bool IsSupportedVersion(string version)
-    {
-        if (string.IsNullOrWhiteSpace(version)) return false;
-        var segments = version.Split('.');
-        if (segments.Length > 3) return false;
-        int[] multipliers = [10000, 100, 1];
-        var value = 0;
-        for (var i = 0; i < segments.Length; i++)
-        {
-            if (!int.TryParse(segments[i], out var n)) return false;
-            value += n * multipliers[i];
-        }
-        return value <= 36200;
-    }
+    public static bool IsSupportedVersion(string version) => StoryPackage.IsSupportedVersion(version);
 }

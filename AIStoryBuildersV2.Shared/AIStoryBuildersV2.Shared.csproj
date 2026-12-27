@@ -50,6 +50,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AIStoryBuildersV2.StoryFiles\AIStoryBuildersV2.StoryFiles.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="AIStoryBuildersV2.Tests" />
   </ItemGroup>
 
