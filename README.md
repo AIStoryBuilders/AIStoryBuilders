@@ -16,6 +16,14 @@ Write your next novel faster and easier.
 A two-minute tour of 4.0: connect an AI provider, create a story, write with AI, Story Chat, the Knowledge Base and
 Writing Voice. The video is made from the user-guide screenshots with [tools/QuickStartVideo](tools/QuickStartVideo).
 
+## Share your story on AIStoryBuilders Worlds
+
+[![Watch the 30-second AIStoryBuilders Worlds video](Docs/images/worlds-video.jpg)](https://worlds.aistorybuilders.com/tour)
+
+[AIStoryBuilders Worlds](https://worlds.aistorybuilders.com) turns a story made in this app into a world that readers can
+step into: they read the book, talk to its characters and write what happens next.
+Publishing is by invitation for now. [Watch the 30-second video](https://worlds.aistorybuilders.com/tour).
+
 ## A Project of [AIStoryBuilders](https://github.com/AIStoryBuilders)
 
 * [AIStoryBuilders](https://github.com/AIStoryBuilders/AIStoryBuilders): V1, the original Windows app. V2's
