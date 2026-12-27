@@ -4,3 +4,5 @@ out/
 public/opener.mp4
 # Copy of Assets/Video/Minimal Logo Reveal_1080p.mp4; kept out of git (5 MB)
 public/logo-reveal.mp4
+# The Lighthouse movie, made with the app; kept out of git (13 MB)
+public/features/lighthouse.mp4

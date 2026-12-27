@@ -8,6 +8,8 @@
     "render": "remotion render QuickStart out/AIStoryBuilders-4.0-QuickStart.mp4 --codec h264 --crf 20",
     "render:nocaptions": "remotion render QuickStartNoCaptions out/AIStoryBuilders-4.0-QuickStart-NoCaptions.mp4 --codec h264 --crf 20",
     "render:vertical": "remotion render QuickStartVertical out/AIStoryBuilders-4.0-QuickStart-Vertical.mp4 --codec h264 --crf 20",
+    "render:movie": "remotion render MovieFeatures out/AIStoryBuilders-MovieFeatures-YouTube.mp4 --codec h264 --crf 18",
+    "render:movie:vertical": "remotion render MovieFeaturesVertical out/AIStoryBuilders-MovieFeatures-Instagram.mp4 --codec h264 --crf 18",
     "web":"node scripts/web.mjs out/AIStoryBuilders-4.0-QuickStart.mp4 out/AIStoryBuilders-4.0-QuickStart-NoCaptions.mp4"
   },
   "dependencies": {

@@ -10,6 +10,7 @@ video. The narration is made with ElevenLabs text-to-speech.
 | `public/audio/` | Narration clips, one per scene, from `npm run narrate` |
 | `public/opener.mp4` | The 10-second opener clip. It is not in git: copy `AIInnovative Opener_1080p.mp4` from the project's video assets here before you render. |
 | `public/logo-reveal.mp4` | The 7-second closing clip. It is not in git: copy `Minimal Logo Reveal_1080p.mp4` from the project's video assets here before you render. |
+| `public/features/lighthouse.mp4` | The Lighthouse movie, made with the app, for the movie features video. It is not in git: put your copy here before you render that video. |
 | `src/` | The compositions: `QuickStart` (with captions), `QuickStartNoCaptions` (for sites that add their own captions) and `QuickStartVertical` (1080x1920 with captions, for YouTube Shorts and Instagram Reels) |
 
 ## Make the video
@@ -45,3 +46,22 @@ npm run web
 ```
 
 The output goes to `out/`, which is not in git. Use `npm run studio` to preview and tweak scenes.
+
+## Movie features video (32 seconds)
+
+`src/MovieFeatures.tsx` makes a short video about the story media features: the 10-second opener, 15 seconds of features
+that end on AIStoryBuilders.com, then the 7-second closing. `MovieFeatures` is 1920x1080 for YouTube and
+`MovieFeaturesVertical` is 1080x1920 for Instagram Reels and YouTube Shorts.
+
+```bash
+npm run render:movie
+```
+
+```bash
+npm run render:movie:vertical
+```
+
+Its files are in `public/features/`: screenshots from `Docs/images/`, a movie made with the app (`lighthouse.mp4`, not in git), music
+made with ElevenLabs, and `valerie.wav`. The voice is the ElevenLabs voice "Valerie Lehman" (model `eleven_v4`), with
+three pauses shortened (by 0.15 s, 0.25 s and 0.2 s) and played at 1.1 times its speed. If you record it again, update the
+word times in `MovieFeatures.tsx`.
