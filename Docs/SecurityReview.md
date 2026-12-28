@@ -7,7 +7,7 @@
 | Review date | 2026-12-22 |
 | Applications | `AIStoryBuildersV2` (.NET MAUI Blazor Hybrid, Windows, with an optional local MCP server), `AIStoryBuildersV2.Web` (Blazor WebAssembly, static files, with optional WebMCP tools), shared Razor class library `AIStoryBuildersV2.Shared` |
 | Target framework | .NET 11 GA (`global.json` 11.0.100, `rollForward: latestFeature`; SDK 11.0.101 and runtime 11.0.1 installed) |
-| Deployment | The browser app is **not deployed yet** and may go public later. The Windows app ships through the Microsoft Store. |
+| Deployment | The browser app is **public**, on Azure App Service (Windows). The Windows app ships through the Microsoft Store. |
 
 ---
 
@@ -30,7 +30,7 @@ The untrusted inputs are the imported content, the LLM that reads that content a
 **Medium:**
 
 - **SEC-011:** Story Chat proposals are never checked against the story. Apply re-runs a positional edit ("delete chapter 3") after the story may have changed. An injected `DeleteChapter(0)` renumbers every chapter folder and breaks the V1 layout.
-- **SEC-003 and SEC-004:** the browser app keeps up to four billable keys in plaintext `localStorage`, and neither host defines a Content-Security-Policy or other security headers. Not exploitable today, because the app is not deployed. Fix both before it goes public.
+- **SEC-003 and SEC-004:** the browser app keeps up to four billable keys in plaintext `localStorage`, and that app is public. The security headers for it are now in `web.config`. The Windows app still has no Content-Security-Policy.
 
 All fixes stay inside the Shared library, the two hosts and `web.config`. None changes V1's file formats.
 
@@ -66,7 +66,7 @@ All fixes stay inside the Shared library, the two hosts and `web.config`. None c
 
 | Assumption | Effect on this review |
 |---|---|
-| The browser app is not deployed yet but may become public, on an origin chosen later | SEC-003, SEC-004 and SEC-014 are rated for a public deployment, with the current exposure stated |
+| The browser app was not deployed when this review was written. It has been public since | SEC-003, SEC-004 and SEC-014 are rated for a public deployment |
 | Each install has one user, who owns the keys and the stories | No multi-user authorization model is expected |
 | Users import `.stybld`, `.stybldmedia` and manuscripts from other people | Imported content is untrusted |
 | The agent (MCP or WebMCP) is the user's own, but may be steered by prompt injection in what it reads | Tool input is untrusted even though the caller is "trusted" (MC-D4) |
@@ -262,7 +262,7 @@ The browser app has no server pipeline. It is static files. Its agent calls go f
 | [SEC-001](#sec-001---ai-chat-mutation-tools-were-confirmed-by-the-model) | AI chat mutation tools were "confirmed" by the model | High | A04 Insecure Design; LLM06 Excessive Agency | **Fixed** (proposal queue); the remaining gap is SEC-011 |
 | [SEC-002](#sec-002---knowledge-base-preview-rendered-javascript-links) | Knowledge-base Preview rendered `javascript:` links | Medium | A03 Injection (XSS) | **Fixed** |
 | [SEC-003](#sec-003---browser-app-stores-up-to-four-api-keys-in-plaintext-localstorage) | Browser app stores up to four API keys in plaintext `localStorage` | Medium | A02 Cryptographic Failures | Open (wider since 5.0) |
-| [SEC-004](#sec-004---no-content-security-policy-or-security-headers) | No Content-Security-Policy or security headers | Medium | A05 Security Misconfiguration | Open |
+| [SEC-004](#sec-004---no-content-security-policy-or-security-headers) | No Content-Security-Policy or security headers | Medium | A05 Security Misconfiguration | Partly fixed: browser app headers added; Windows app open |
 | [SEC-005](#sec-005---no-limit-on-the-uncompressed-size-of-imported-archives) | No limit on the uncompressed size of imported archives | Medium | A04 Insecure Design | **Fixed**; small gaps in SEC-025 |
 | [SEC-006](#sec-006---logs-hold-story-prose-tool-arguments-and-unredacted-provider-errors) | Logs hold story prose, tool arguments and unredacted provider errors | Low | A09 Logging and Monitoring Failures | Open |
 | [SEC-007](#sec-007---api-keys-can-be-sent-over-plain-http) | API keys can be sent over plain HTTP | Low | A02 Cryptographic Failures | Open |
@@ -973,7 +973,7 @@ public ValueTask OpenUrlAsync(string url) => js.InvokeVoidAsync("open", url, "_b
 
 | | |
 |---|---|
-| Severity | **Medium**: any script that runs in the app's origin (an XSS, a malicious extension, another app on the same origin) can read up to four billable keys; today the app is not deployed, so exposure is limited to developers. |
+| Severity | **Medium**: any script that runs in the app's origin (an XSS, a malicious extension, another app on the same origin) can read up to four billable keys. The app is public. |
 | Category | A02 Cryptographic Failures; A04 Insecure Design |
 | Location | `S/Settings/AppSettingsService.cs:233-249` (`BrowserSettingsStore`, key `asb2:settings`); `S/Media/Settings/MediaSettingsService.cs:116-121` (`BrowserMediaSettingsStore`, key `asb2:media-settings`, `MediaConstants.cs:19`) |
 | Status | Open (documented design decision D7; wider since 5.0, which added Google AI, OpenAI and ElevenLabs media keys) |
@@ -1217,10 +1217,14 @@ if (request.RequestUri.Host != host.Host || request.RequestUri.Scheme != Uri.Uri
 
 | | |
 |---|---|
-| Severity | **Medium**: without a CSP, any future injection can read the keys of SEC-003 and send them anywhere, and the Settings page can be framed; the app is not deployed yet. |
+| Severity | **Medium**: without a CSP, any future injection can read the keys of SEC-003 and send them anywhere, and the Settings page can be framed. |
 | Category | A05 Security Misconfiguration |
 | Location | `AIStoryBuildersV2.Web/wwwroot/index.html:3-18`; `AIStoryBuildersV2.Web/web.config:69-122`; `AIStoryBuildersV2/wwwroot/index.html:3-11` |
-| Status | Open (carried over) |
+| Status | Partly fixed (2026-12-27): the browser app's headers are in `web.config`. Open: the CSP `<meta>` in the MAUI `index.html` |
+
+**What was done.** `web.config` sends the five headers below on every response, and publishing fills in the import map's hash (`SetImportMapHash` in the Web project). Differences from the recommended fix: `connect-src` also allows `blob:` (movies are built from blob URLs) and any port on `localhost` and `127.0.0.1` (Ollama); HSTS leaves out `includeSubDomains`, because the app may be hosted at a root domain; the inline style stays, because `style-src` needs `'unsafe-inline'` for Radzen anyway. Blazored.LocalStorage lists its keys with `eval`, which the policy blocks, so `LocalStorageKeyValueStore` uses `asb.storageKeys` instead. Because `connect-src` allows any https host, the policy does not stop an injected script from sending keys away; it makes injecting one much harder.
+
+Checked with the published app on IIS Express: no violations on the Library, Settings, Logs, Help and every shown story tab, story import, export and Word export, the embedding model, and blob and data media. Remote images, inline scripts, `eval`, other http hosts and framing are blocked. Not checked: real AI calls, the Media tab, making a movie, and speech-to-text.
 
 **Description.** Neither `index.html` has a CSP meta tag, and the new `web.config` sets only MIME maps, a SPA fallback and `Cache-Control`. There is no `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors` or HSTS. `index.html` also has an inline `<style>` block and a build-filled import map, which a strict CSP must allow by hash. `connect-src` has to stay broad (`https:`), because Azure OpenAI, DataExchange and custom endpoints are typed in by the user.
 

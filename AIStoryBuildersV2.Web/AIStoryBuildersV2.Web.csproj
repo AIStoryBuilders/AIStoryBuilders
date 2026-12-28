@@ -35,6 +35,37 @@
   <!-- IIS / Azure App Service settings: a web.config in the project replaces the SDK's generated one, but is not published by default (same as Online). -->
   <Target Name="CopyWebConfigToPublish" AfterTargets="Publish">
     <Copy SourceFiles="$(MSBuildProjectDirectory)\web.config" DestinationFolder="$(PublishDir)" />
+    <SetImportMapHash IndexHtml="$(PublishDir)wwwroot\index.html" WebConfig="$(PublishDir)web.config" />
   </Target>
+
+  <!-- SEC-004: the Content-Security-Policy allows index.html's inline import map by its hash. The build fills in the map, so the
+       hash is only known after publishing. Browsers hash the text with LF line endings. -->
+  <UsingTask TaskName="SetImportMapHash" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <IndexHtml ParameterType="System.String" Required="true" />
+      <WebConfig ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Security.Cryptography" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var maps = Regex.Matches(File.ReadAllText(IndexHtml), "<script type=\"importmap\">(.*?)</script>", RegexOptions.Singleline);
+        var config = File.ReadAllText(WebConfig);
+        if (maps.Count != 1 || !config.Contains("IMPORTMAP_HASH"))
+        {
+            Log.LogError("SEC-004: expected one import map in index.html and IMPORTMAP_HASH in web.config. The published app would not start.");
+            return false;
+        }
+        using (var sha = SHA256.Create())
+        {
+            var text = maps[0].Groups[1].Value.Replace("\r\n", "\n");
+            var hash = Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(text)));
+            File.WriteAllText(WebConfig, config.Replace("sha256-IMPORTMAP_HASH", "sha256-" + hash));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
 
 </Project>

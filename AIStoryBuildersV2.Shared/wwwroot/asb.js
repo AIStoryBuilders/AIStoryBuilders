@@ -78,6 +78,8 @@ window.asb = (function () {
 
         storageGet: function (key) { return window.localStorage.getItem(key); },
 
+        storageKeys: function () { return Object.keys(window.localStorage); },
+
         // Browser host only: report the tab going to the background so the open story can be flushed (§5.5 step 4).
         // Best effort: the browser does not wait for the async .NET call to finish.
         registerVisibilityListener: function (target) {

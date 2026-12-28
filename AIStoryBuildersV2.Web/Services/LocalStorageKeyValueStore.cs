@@ -10,7 +10,7 @@ namespace AIStoryBuildersV2.Web.Services;
 /// <see cref="IKeyValueStore"/> over window.localStorage (KGB). Values are raw strings, not JSON-quoted (§5.5).
 /// A quota error becomes <see cref="StorageQuotaExceededException"/> and is never swallowed (G5).
 /// </summary>
-public sealed class LocalStorageKeyValueStore(ILocalStorageService storage) : IKeyValueStore
+public sealed class LocalStorageKeyValueStore(ILocalStorageService storage, IJSRuntime js) : IKeyValueStore
 {
     public async Task<string?> GetAsync(string key) => await storage.GetItemAsStringAsync(key);
 
@@ -30,7 +30,8 @@ public sealed class LocalStorageKeyValueStore(ILocalStorageService storage) : IK
 
     public async Task<IReadOnlyList<string>> KeysAsync(string prefix)
     {
-        var keys = await storage.KeysAsync();
+        // Not storage.KeysAsync(): Blazored runs it through eval, which the Content-Security-Policy blocks (SEC-004).
+        var keys = await js.InvokeAsync<string[]>("asb.storageKeys");
         return keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList();
     }
 

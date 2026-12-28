@@ -76,6 +76,8 @@ Serve `AIStoryBuildersV2.Web/bin/Release/net11.0/publish/wwwroot` from any stati
 
 Before serving, set `DataExchange:BaseUrl` (`https://<gateway-host>/v1/`) and `DataExchange:ExchangeUrl` (`https://<exchange-origin>/`) in `wwwroot/appsettings.json`, or leave them empty to turn off the one-click connect (D34). The WASM host loads `appsettings.json` and `appsettings.{Environment}.json` at startup; a published app's environment is `Production`. `web.config` serves `appsettings.json` with `Cache-Control: no-cache`.
 
+**Security headers (SEC-004).** `web.config` also sends the security headers. Publishing writes the hash of `index.html`'s import map into its Content-Security-Policy, so always deploy `web.config` and `wwwroot` from the same publish: with a hash from another build the app does not start. Another server needs the same headers, copied from the published `web.config`.
+
 ### DE 4a. Building the Microsoft Store package
 The Windows app ships as an update to V1's Store listing (plan Q25). Its identity is in `AIStoryBuildersV2/Platforms/Windows/Package.appxmanifest`. Before each submission, raise `Identity/@Version` above the version that is live in the Store, and keep its last part `0`.
 

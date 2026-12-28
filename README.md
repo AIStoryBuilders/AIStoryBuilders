@@ -210,7 +210,8 @@ Serve `publish/wwwroot` from any static file server. The server must:
 - for a sub-path, set `<base href="/your-path/">` in `index.html`.
 
 On IIS or Windows Azure App Service, deploy the `web.config` and `wwwroot` from the publish folder together. The
-`web.config` does all of the above, and has the MIME types IIS lacks for `.onnx` and `.mjs`.
+`web.config` does all of the above, and has the MIME types IIS lacks for `.onnx` and `.mjs`. It also sends the security headers, whose
+Content-Security-Policy matches only the `index.html` from the same publish.
 
 No file is loaded from a CDN: the ONNX runtime, the model and the fonts are in the publish output.
 
