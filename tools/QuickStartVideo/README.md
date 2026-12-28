@@ -61,7 +61,14 @@ npm run render:movie
 npm run render:movie:vertical
 ```
 
-Its files are in `public/features/`: screenshots from `Docs/images/`, a movie made with the app (`lighthouse.mp4`, not in git), music
-made with ElevenLabs, and `valerie.wav`. The voice is the ElevenLabs voice "Valerie Lehman" (model `eleven_v4`), with
+Its files are in `public/features/`: screenshots from `Docs/images/`, a movie made with the app (`lighthouse.mp4`), music
+made with ElevenLabs, and `valerie.wav`. The voice is the ElevenLabs voice Valerie (model `eleven_v4`), with
 three pauses shortened (by 0.15 s, 0.25 s and 0.2 s) and played at 1.1 times its speed. If you record it again, update the
 word times in `MovieFeatures.tsx`.
+
+`lighthouse.mp4` is not in git (13 MB). It is a re-encoded copy, without sound, of `The Lighthouse - Selected sections.mp4`,
+which the app exported. Make it before you render:
+
+```bash
+ffmpeg -i "The Lighthouse - Selected sections.mp4" -an -c:v libx264 -crf 16 -g 15 -pix_fmt yuv420p public/features/lighthouse.mp4
+```
