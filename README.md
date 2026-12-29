@@ -22,7 +22,7 @@ Writing Voice. The video is made from the user-guide screenshots with [tools/Qui
 
 [AIStoryBuilders Worlds](https://worlds.aistorybuilders.com) turns a story made in this app into a world that readers can
 step into: they read the book, talk to its characters and write what happens next.
-Publishing is by invitation for now. [Watch the 30-second video](https://worlds.aistorybuilders.com/tour).
+Anyone can publish, for a one-time fee per story. [Watch the 30-second video](https://worlds.aistorybuilders.com/tour).
 
 ## A Project of [AIStoryBuilders](https://github.com/AIStoryBuilders)
 
