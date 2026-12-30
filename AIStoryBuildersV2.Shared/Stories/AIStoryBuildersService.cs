@@ -263,6 +263,15 @@ public partial class AIStoryBuildersService
 
     // JSON Conversion Methods
 
+    /// <summary>
+    /// Whether a character or location detail belongs in a section's prompt: the section has no timeline, the detail has
+    /// none (it always applies, as in <see cref="SimplifyCharacter"/>), or they match. V1 dropped details with none (V2 Q43).
+    /// </summary>
+    private static bool AppliesToTimeline(Timeline detail, Timeline section) =>
+        string.IsNullOrEmpty(section.TimelineName)
+        || string.IsNullOrEmpty(detail?.TimelineName)
+        || detail.TimelineName == section.TimelineName;
+
     #region public List<Models.JSON.Character> ConvertToJSONCharacter(List<Models.Character> colCharacters, Paragraph objParagraph)
     public List<Models.JSON.Character> ConvertToJSONCharacter(List<Models.Character> colCharacters, Paragraph objParagraph)
     {
@@ -272,21 +281,20 @@ public partial class AIStoryBuildersService
         {
             Models.JSON.Character objCharacter = new Models.JSON.Character
             {
-                name = character.CharacterName,
-                descriptions = character.CharacterBackground != null ? new Descriptions[character.CharacterBackground.Count] : new Descriptions[0]
+                name = character.CharacterName
             };
 
-            int i = 0;
+            var descriptions = new List<Descriptions>();
             foreach (var background in character.CharacterBackground ?? Enumerable.Empty<CharacterBackground>())
             {
-                bool shouldAddDescription = ((objParagraph.Timeline.TimelineName == null || objParagraph.Timeline.TimelineName.Length == 0)
-                                            || background.Timeline.TimelineName == objParagraph.Timeline.TimelineName);
+                bool shouldAddDescription = AppliesToTimeline(background.Timeline, objParagraph.Timeline);
 
                 if (shouldAddDescription)
                 {
                     string strTimelineName = "";
 
-                    if (background.Timeline != null)
+                    // A detail with no timeline is not labelled with the section's
+                    if (!string.IsNullOrEmpty(background.Timeline?.TimelineName))
                     {
                         strTimelineName = objParagraph.Timeline.TimelineName;
                     }
@@ -298,9 +306,10 @@ public partial class AIStoryBuildersService
                         timeline_name = strTimelineName
                     };
 
-                    objCharacter.descriptions[i++] = objDescriptions;
+                    descriptions.Add(objDescriptions);
                 }
             }
+            objCharacter.descriptions = descriptions.ToArray();
 
             colCharactersInTimeline.Add(objCharacter);
         }
@@ -359,30 +368,20 @@ public partial class AIStoryBuildersService
         {
             objLocations.name = objParamLocation.LocationName.Replace("\n", " ");
 
+            var descriptions = new List<string>();
             if (objParamLocation.LocationDescription != null)
             {
-                objLocations.descriptions = new string[objParamLocation.LocationDescription.Count];
-            }
-            else
-            {
-                objLocations.descriptions = new string[0];
-            }
-
-            if (objParamLocation.LocationDescription != null)
-            {
-                int i = 0;
                 foreach (var location in objParamLocation.LocationDescription)
                 {
-                    bool shouldAddDescription = ((objParagraph.Timeline.TimelineName == null || objParagraph.Timeline.TimelineName.Length == 0)
-                                    || location.Timeline.TimelineName == objParagraph.Timeline.TimelineName);
+                    bool shouldAddDescription = AppliesToTimeline(location.Timeline, objParagraph.Timeline);
 
                     if (shouldAddDescription)
                     {
-                        objLocations.descriptions[i] = location.Description.Replace("\n", " ");
-                        i++;
+                        descriptions.Add(location.Description.Replace("\n", " "));
                     }
                 }
             }
+            objLocations.descriptions = descriptions.ToArray();
         }
 
         return objLocations;

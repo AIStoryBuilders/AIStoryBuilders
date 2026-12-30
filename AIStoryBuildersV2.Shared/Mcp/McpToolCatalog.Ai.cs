@@ -46,7 +46,7 @@ public sealed partial class McpToolCatalog
                 var p = SectionOf(c, section);
                 var args = new { title, chapter, section, prompt, words, searchKnowledgeBase };
                 return await Priced("ai_write_section", args, estimateId,
-                    () => AiPrice(StoryContext(story, c, section) + prompt.Length, Math.Clamp(words, 20, 4000) * 2, searchKnowledgeBase ? 2 : 1),
+                    () => AiPrice(StoryContext(story, c, p) + prompt.Length, Math.Clamp(words, 20, 4000) * 2, searchKnowledgeBase ? 2 : 1),
                     async () =>
                     {
                         var model = await ModelAsync();
@@ -54,6 +54,8 @@ public sealed partial class McpToolCatalog
                         string text;
                         using (await _locks.TakeAsync(story.Title))
                         {
+                            // A section file holds only the location's name; the prompt needs its descriptions, as in the app's editor.
+                            p.Location = LocationOf(story, p) ?? p.Location;
                             text = await Get<ParagraphAiHelper>().GenerateAsync(story, c, p, _svc.GetCharacters(story), new AIPrompt
                             {
                                 AIPromptText = prompt, NumberOfWords = Math.Clamp(words, 20, 4000).ToString(), ModelId = model, SearchKnowledgeBase = searchKnowledgeBase,
@@ -117,10 +119,15 @@ public sealed partial class McpToolCatalog
             }));
     }
 
-    /// <summary>The story text a section prompt is built from: synopsis, the chapter so far and the characters' facts.</summary>
-    int StoryContext(Story story, Chapter chapter, int section) =>
+    /// <summary>The section's location with its descriptions, or null when the story has no such location.</summary>
+    Location? LocationOf(Story story, Paragraph section) =>
+        _svc.GetLocations(story).FirstOrDefault(l => l.LocationName == section.Location?.LocationName);
+
+    /// <summary>The story text a section prompt is built from: synopsis, the chapter so far, the location and the characters' facts.</summary>
+    int StoryContext(Story story, Chapter chapter, Paragraph section) =>
         (story.Synopsis ?? "").Length + (chapter.Synopsis ?? "").Length
-        + _svc.GetParagraphs(chapter).Where(p => p.Sequence < section).Sum(p => (p.ParagraphContent ?? "").Length)
+        + _svc.GetParagraphs(chapter).Where(p => p.Sequence < section.Sequence).Sum(p => (p.ParagraphContent ?? "").Length)
+        + (LocationOf(story, section)?.LocationDescription ?? []).Sum(d => (d.Description ?? "").Length)
         + _svc.GetCharacters(story).Sum(c => (c.CharacterBackground ?? []).Sum(b => (b.Description ?? "").Length));
 
     void ChatTools(List<McpTool> list)

@@ -44,6 +44,8 @@ public sealed partial class McpToolTests : IDisposable
         services.AddSingleton(_f.Service);
         services.AddSingleton(_f.Log);
         services.AddSingleton(_f.Orchestrator);
+        // The last two are only for "Search knowledgebase", which no test here turns on.
+        services.AddSingleton(new ParagraphAiHelper(_f.Service, _f.Orchestrator, null!, null!));
         services.AddSingleton(_f.GraphCache);
         services.AddSingleton<IHostCapabilities>(new TestHost(_f.Dir.Path));
         services.AddSingleton<IAppSettingsService>(_settings);
@@ -254,6 +256,24 @@ public sealed partial class McpToolTests : IDisposable
         Assert.Null(Error(made));
         Assert.Equal(2, (await Call("list_chapters", new { title = "Fresh Start" })).GetArrayLength());
         Assert.Contains("already exists", Error(await Call("create_story", new { title = "Fresh Start" })));
+    }
+
+    [Fact]
+    public async Task Writing_a_section_sends_the_descriptions_of_its_location()
+    {
+        var chat = (ScriptedChatClient)_f.Chat;
+        chat.EnqueueText("""{"paragraph_content":"Freya knelt in the heather."}""");
+        const string prompt = "Freya looks around.";
+        var id = (await Call("ai_write_section", new { title = Title, chapter = 2, section = 2, prompt })).GetProperty("estimateId").GetString();
+
+        Assert.Null(Error(await Call("ai_write_section", new { title = Title, chapter = 2, section = 2, prompt, estimateId = id })));
+
+        Assert.Contains("A windswept ridge above the fjord.", Assert.Single(chat.Requests).Last().Text);
+        // The save still writes just the location's name.
+        var saved = _f.Service.GetParagraphs(_f.Chapter(2)).Single(p => p.Sequence == 2);
+        Assert.Equal("Freya knelt in the heather.", saved.ParagraphContent);
+        Assert.Equal("Ridge", saved.Location.LocationName);
+        Assert.Equal("Present Day", saved.Timeline.TimelineName);
     }
 
     [Fact]

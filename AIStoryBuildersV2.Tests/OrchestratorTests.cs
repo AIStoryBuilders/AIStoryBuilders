@@ -259,6 +259,50 @@ public class OrchestratorTests : IDisposable
         Assert.False(string.IsNullOrEmpty(master.TimelineSummary));
     }
 
+    [Fact]
+    public async Task Details_with_no_timeline_reach_the_prompt_of_a_section_that_has_one()
+    {
+        var story = (await _f.Service.GetStorysAsync()).Single();
+        var chapter = _f.Chapter(1);
+        chapter.Story = story;
+        chapter.Synopsis = "x";
+        chapter.Paragraph = _f.Service.GetParagraphs(chapter);
+        var characters = _f.Service.GetCharacters(story);
+        var paragraph = new Paragraph
+        {
+            Sequence = 1,
+            ParagraphContent = "",
+            Timeline = new Timeline { TimelineName = "Present Day" },
+            Location = _f.Service.GetLocations(story).Single(l => l.LocationName == "Ridge"),
+            Characters = characters,
+        };
+        paragraph.Location.LocationDescription.Add(new LocationDescription
+        {
+            Description = "Littered with broken shields.",
+            Timeline = new Timeline { TimelineName = "Years Before" },
+        });
+
+        var master = await _f.Service.CreateMasterStory(chapter, paragraph, characters, [], Go());
+
+        // Freya's one detail has no timeline, so it isn't labelled with the section's.
+        var freya = Assert.Single(master.CharacterList.Single(c => c.name == "Freya").descriptions);
+        Assert.Equal("Red hair, always carries a bow.", freya.description);
+        Assert.Equal("", freya.timeline_name);
+        // Details that are left out leave no empty entries behind.
+        Assert.Empty(master.CharacterList.Single(c => c.name == "Father").descriptions);
+        Assert.All(master.CharacterList, c => Assert.DoesNotContain(null, c.descriptions));
+        Assert.Equal(["A windswept ridge above the fjord."], master.CurrentLocation.descriptions);
+
+        _chat.EnqueueText("""{"paragraph_content":"a"}""");
+        await _f.Orchestrator.WriteParagraph(master, Go(), "test-model");
+        var prompt = _chat.Requests[^1].Last().Text;
+        Assert.Contains("Red hair, always carries a bow.", prompt);
+        Assert.Contains("A windswept ridge above the fjord.", prompt);
+        // Details that belong to another timeline still stay out.
+        Assert.DoesNotContain("Vanished after the battle at the ridge.", prompt);
+        Assert.DoesNotContain("Littered with broken shields.", prompt);
+    }
+
     const string Card = "<writing_style_fingerprint name=\"V\">\nProfile: plain.\n</writing_style_fingerprint>";
 
     static JSONMasterStory Small(string? card = null, string? notes = null) => new()
