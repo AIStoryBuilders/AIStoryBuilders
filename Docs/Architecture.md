@@ -1649,7 +1649,7 @@ flowchart TD
 
 | | |
 |---|---|
-| Status | Built 2026-12-21. WM-T1, WM-T7 and WM-T8 have open checks ([WM §12](Implementation-Tasks.md#wm-12-implementation-tasks)) |
+| Status | Built 2026-12-21. WM-T1 and WM-T8 have open checks ([WM §12](Implementation-Tasks.md#wm-12-implementation-tasks)) |
 | Tasks | WM-T1–WM-T8 |
 | Decisions | [WM-D1–WM-D11](Decisions.md#webmcp-in-the-browser-app-wm) |
 | Builds on | [MC](#create-all-media-and-the-mcp-server-mc): the tool catalog, estimate ids and `StoryChanged` |
