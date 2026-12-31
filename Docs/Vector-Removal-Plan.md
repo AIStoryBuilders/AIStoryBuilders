@@ -349,6 +349,30 @@ If the weights change, delete `answers.csv` by hand and judge again. The judge r
 
 The reports contain manuscript text. They stay in `ASB_COMPARE_DIR` and are never committed or sent to a provider.
 
+#### Result (2026-12-31)
+
+The bar is met. 39 cases from 3 stories (13 each; one is an imported manuscript), with the weights of VR-T1 unchanged.
+
+| Cases | Count | New better | Same | Old better | New better or the same | Bar |
+|---|---|---|---|---|---|---|
+| All | 39 | 32 | 1 | 6 | 84.6% | 80% |
+| Empty | 27 | 22 | 0 | 5 | 81.5% | 80% |
+| Stored | 12 | 10 | 1 | 1 | 91.7% | None |
+| Facts | 24 | 19 | 1 | 4 | 83.3% | None |
+| Theme | 15 | 13 | 0 | 2 | 86.7% | 50% |
+
+| Scores | Median | Lowest | Highest |
+|---|---|---|---|
+| Old | 0.28 | 0.09 | 0.93 |
+| New | 0.26 | 0.10 | 0.46 |
+
+The medians are within 0.15 of each other (R2).
+
+- **Judged by AI, not a person.** At the owner's request, Claude judged the report: six independent judges each read a part of it, and none of them opened `key.csv`. The answers were written to `answers.csv` before the key was read. Two cases were judged a second time, and the answers matched.
+- **The margin on the empty cases is one case.** With one more empty case lost, the share would be 77.8%. Some answers on both sides were close calls.
+- **Where the old list won:** five empty cases (three facts, two theme) and one stored facts case. In one of them, only the old list held the earlier event that the prompt depends on.
+- **Where the new list won clearly:** in the two stories with many one-line sections, the old list was often ten short lines of dialogue with nothing to use.
+
 ### 6.4 Story file format
 
 | File | Before | After VR-T4 |
@@ -635,8 +659,8 @@ Each task is one PR that builds and passes its tests. Every task except VR-T4 al
 
 - [x] **VR-T1: The picker.** Add `RelatedParagraphPicker` and `PickRelatedParagraphsAsync`, with their tests. Nothing calls them yet.
   *Done when:* `RelatedParagraphPickerTests` pass; `Combine(0.60f, 0.50f, 1f, 0.50f, true)` is 0.645 and `Combine(0.20f, 1f, 0f, 1f, false)` is 0.308 (± 0.001); a candidate with only a word score of 0.05 isn't kept; and the app behaves as before.
-- [ ] **VR-T2: The comparison.** Add `RelatedComparisonTests`. A person prepares the copy and `cases.csv`, and judges the report without looking at `key.csv`.
-  *Done when:* `Answers_meet_the_bar` passes and the counts are in the PR. **This is a gate: don't start VR-T3 without it.** Needs a person.
+- [x] **VR-T2: The comparison.** Add `RelatedComparisonTests`. A person prepares the copy and `cases.csv`, and judges the report without looking at `key.csv`.
+  *Done when:* `Answers_meet_the_bar` passes and the counts are in the PR. **This is a gate: don't start VR-T3 without it.** Needs a person. Passed on 2026-12-31 with AI judging; the counts are in [§6.3](#result-2026-12-31).
 - [ ] **VR-T3: Use the picker.** Switch `CreateMasterStory`, add `chapter` to related passages, and update the service test.
   *Done when:* Generate works with `Embeddings.Fail = true` in a test, and a passage from another timeline carries that timeline's name in the prompt.
 - [ ] **VR-T4: Write empty vectors.** All writers in §4.1, `WriteParagraphRecord` and `RewriteFilesAsync`, with the format tests, the comparer and the import-failure test (§10). In the same PR, so that no rule contradicts the code: the vector parts of [File-Formats.md](File-Formats.md#v1f-5-vector-serialization), D30, and the vector rule in [AGENTS.md](../AGENTS.md), which becomes "Leave vector fields empty and keep their `|`. Never write `[]`."
