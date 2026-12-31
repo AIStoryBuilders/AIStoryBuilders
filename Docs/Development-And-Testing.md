@@ -281,7 +281,7 @@ For each operation:
 
 - Compare every file byte for byte, **except**:
   - `Graph/**` is ignored, because V1 may build it when a story is opened
-  - in `[...]` vector fields, only the format is checked: 384 numbers that parse with the invariant culture
+  - V1's vectors count as empty, because V2 writes empty vector fields (VR-D4). V2's file may hold a vector only where V1's file has the same one (a file the operation didn't touch); any other is reported as "new vector"
 - `AIStoryBuildersStories.csv` is compared on the fixture row only, ignoring the Id field. V1 assigns Ids by row count.
 - If V1 did not create a `Graph/` folder, its absence is fine.
 
@@ -305,7 +305,7 @@ V2 readers must handle bad records one at a time ([V1F §7](File-Formats.md#v1f-
 | `Chapters/Notes/` (not `Chapter{N}`) | Ignored with a log entry; the real chapters load |
 | `Paragraph1 - Copy.txt` | Ignored with a log entry |
 | `Manifest.config` inside the story folder | Ignored by readers. Not copied back into the folder on import. Never included in V2's export (the fresh manifest wins). |
-| A vector serialized under de-DE: `[0,0123,-0,0456,...]` | The vector is treated as missing (the count isn't 384), and it is re-embedded on the next Re-load |
+| A vector serialized under de-DE: `[0,0123,-0,0456,...]` | The text reads normally. The vector is dropped when the file is next written |
 
 **Write rules (V2 → V1 compatibility):**
 
@@ -453,12 +453,12 @@ sounds and record every paid call. They run over the "Forgetting Baldur" fixture
 ### V2 10. Test plan: core app
 | Area | Type | Cases |
 |---|---|---|
-| V1 format compatibility | Unit, temp dir with `Fixtures/V1Story` | Read every file type. Run each operation on `before/` and compare with V1's golden `after-<operation>/`: add paragraph, rename character (prose rewrite), rename timeline (cascade), delete chapter (restructure). **The comparison ignores the `[vector]` field**, which is checked only for format: 384 invariant-culture floats. Tests use a deterministic `FakeEmbeddingGenerator`. `AIStoryBuildersStories.csv` round trip. |
+| V1 format compatibility | Unit, temp dir with `Fixtures/V1Story` | Read every file type. Run each operation on `before/` and compare with V1's golden `after-<operation>/`: add paragraph, rename character (prose rewrite), rename timeline (cascade), delete chapter (restructure). **V1's vectors count as empty, and a new vector on V2's side fails** ([TD §3](#td-3-golden-operations-t2b-one-time-manual-step)). `AIStoryBuildersStories.csv` round trip. |
 | Golden fixtures (how they are made) | One-time manual step in T2b | Copy `before/` into a V1 install's `Documents\AIStoryBuilders`, perform each operation in the V1 UI, copy the result to `after-<operation>/`, and commit it with a README that lists the steps |
 | `MarkDirtyCoverageTests` | Unit, recording `IStoryPersistence` | Every method in the §6.2 MarkDirty list calls `MarkDirty` once with the right title |
 | `StoryTitle` | Unit | Every D29 rejection rule. Case-insensitive uniqueness. A manifest with title `../x` is refused before any file is written. |
 | `StoryGraphContext` | Unit | Two concurrent async flows with different titles each see their own graph. The context flows into a tool called by `FunctionInvokingChatClient`. |
-| Culture | Unit | With `CurrentCulture = de-DE`: vectors are written invariant; dates are written in de-DE short form, as V1 does, and read back. An en-US date file still reads under de-DE through the fallback (D30). |
+| Culture | Unit | With `CurrentCulture = de-DE`: dates are written in de-DE short form, as V1 does, and read back. An en-US date file still reads under de-DE through the fallback (D30). |
 | Write sanitizing (D32) | Unit | `\|` and line breaks in user text never reach the files in a form V1 misreads. Each reader-tolerance case in [TD §4](Development-And-Testing.md#td-4-reader-tolerance-fixtures-fixturesv1quirks) passes. |
 | `.stybld` | Unit | Export, then import, gives an identical tree including `KnowledgeBase/`. The manifest version is `03.62.00` and has `WorldFacts`. Rejects `Version` 03.63.00, an existing title, and `../evil.txt`. Imports a file exported by V1. |
 | `ZipStoryPersistence` | Unit, KGB's `InMemoryKeyValueStore` with a simulated quota, and a temp dir standing in for MEMFS | Open and extract. Debounce merges 10 `MarkDirty` calls into 1 write. Quota leads to `SaveFailed` with the story still dirty. **Reopening a dirty story keeps the unsaved MEMFS copy.** A missing or corrupt zip. An external key change raises `ChangedElsewhere`, but our own save does not. Usage math. |

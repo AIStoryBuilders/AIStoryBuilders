@@ -17,8 +17,8 @@ public class EntityMutationTests : IDisposable
     }
 
     string Read(string relative) => File.ReadAllText(Path.Combine(_f.StoryDir, relative.Replace('/', Path.DirectorySeparatorChar)));
+    static string NoVectors(string text) => V1TreeComparer.VectorRegex().Replace(text, "");
     string Before(string relative) => FixtureFactory.BeforeFiles()[FixtureFactory.Title + "/" + relative];
-    static string V(string text) => FixtureVectors.Format(text);
 
     Timeline PresentDay()
     {
@@ -39,16 +39,16 @@ public class EntityMutationTests : IDisposable
             "Now|Balt's search begins.|11/3/2026 6:00 AM|11/4/2026 6:00 AM" + CrLf, Read("Timelines.csv"));
 
         // Matching paragraphs are rewritten with a trailing CRLF; the others are untouched.
-        Assert.Equal($"Village|Now|[Balt,Freya]|Years later, Freya found Balt mending nets.|{V("Years later, Freya found Balt mending nets.")}" + CrLf,
+        Assert.Equal($"Village|Now|[Balt,Freya]|Years later, Freya found Balt mending nets.|" + CrLf,
             Read("Chapters/Chapter1/Paragraph3.txt"));
-        Assert.Equal($"Ridge|Now|[Freya]|At the ridge, Freya found a silver necklace in the heather.|{V("At the ridge, Freya found a silver necklace in the heather.")}" + CrLf,
+        Assert.Equal($"Ridge|Now|[Freya]|At the ridge, Freya found a silver necklace in the heather.|" + CrLf,
             Read("Chapters/Chapter2/Paragraph2.txt"));
         Assert.Equal(Before("Chapters/Chapter1/Paragraph1.txt"), Read("Chapters/Chapter1/Paragraph1.txt"));
 
-        // Every location and character file is rewritten and re-embedded, keeping V1's blank lines.
-        Assert.Equal($"A cluster of turf houses by the water.|Now|{V("A cluster of turf houses by the water.")}" + CrLf + CrLf, Read("Locations/Village.csv"));
-        Assert.Equal(Before("Locations/Ridge.csv"), Read("Locations/Ridge.csv"));
-        Assert.Equal(Before("Characters/Balt.csv"), Read("Characters/Balt.csv"));
+        // Every location and character file is rewritten without its vectors, keeping V1's blank lines.
+        Assert.Equal($"A cluster of turf houses by the water.|Now|" + CrLf + CrLf, Read("Locations/Village.csv"));
+        Assert.Equal(NoVectors(Before("Locations/Ridge.csv")), Read("Locations/Ridge.csv"));
+        Assert.Equal(NoVectors(Before("Characters/Balt.csv")), Read("Characters/Balt.csv"));
         Assert.Equal([FixtureFactory.Title], _f.Persistence.Dirty);
     }
 
@@ -91,12 +91,12 @@ public class EntityMutationTests : IDisposable
         await _f.Service.UpdateCharacterNameAsync(freya, "Freya");
 
         Assert.False(File.Exists(Path.Combine(_f.StoryDir, "Characters", "Freya.csv")));
-        Assert.Equal(Before("Characters/Freya.csv"), Read("Characters/Freyja.csv"));
+        Assert.Equal(NoVectors(Before("Characters/Freya.csv")), Read("Characters/Freyja.csv"));
 
         const string prose = "Years later, Freyja found Balt mending nets.";
-        Assert.Equal($"Village|Present Day|[Balt,Freyja]|{prose}|{V(prose)}" + CrLf, Read("Chapters/Chapter1/Paragraph3.txt"));
-        // Unchanged paragraphs are still rewritten with a trailing CRLF, keeping their vector.
-        Assert.Equal(Before("Chapters/Chapter1/Paragraph1.txt") + CrLf, Read("Chapters/Chapter1/Paragraph1.txt"));
+        Assert.Equal($"Village|Present Day|[Balt,Freyja]|{prose}|" + CrLf, Read("Chapters/Chapter1/Paragraph3.txt"));
+        // Unchanged paragraphs are still rewritten with a trailing CRLF, and lose their vector.
+        Assert.Equal(NoVectors(Before("Chapters/Chapter1/Paragraph1.txt")) + CrLf, Read("Chapters/Chapter1/Paragraph1.txt"));
     }
 
     [Theory]
@@ -148,7 +148,7 @@ public class EntityMutationTests : IDisposable
             CharacterBackground = [new CharacterBackground { Type = "Facts", Description = "One-eyed|wise\nold", Timeline = new Timeline { TimelineName = "Years Before" } }],
         };
         await _f.Service.AddUpdateCharacterAsync(c, "Od?in");
-        Assert.Equal($"Facts|Years Before|One-eyedwise old|{V("One-eyedwise old")}" + CrLf + CrLf, Read("Characters/Odin.csv"));
+        Assert.Equal($"Facts|Years Before|One-eyedwise old|" + CrLf + CrLf, Read("Characters/Odin.csv"));
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class EntityMutationTests : IDisposable
             LocationDescription = [new LocationDescription { Description = "Boats.", Timeline = null }],
         };
         await _f.Service.AddLocationAsync(harbor);
-        Assert.Equal($"Boats.||{V("Boats.")}" + CrLf + CrLf, Read("Locations/Harbor.csv"));
+        Assert.Equal($"Boats.||" + CrLf + CrLf, Read("Locations/Harbor.csv"));
         Assert.True(_f.Service.LocationExists(new Location { Story = _f.Story, LocationName = "HARBOR" }));
 
         var ridge = new Location { Story = _f.Story, LocationName = "High Ridge" };
@@ -183,7 +183,7 @@ public class CultureTests : IDisposable
     public void Dispose() => _f.Dispose();
 
     [Fact]
-    public async Task Under_de_DE_vectors_are_invariant_and_dates_use_de_DE()
+    public async Task Under_de_DE_dates_use_de_DE()
     {
         using var _ = new CultureScope("de-DE");
         var start = new DateTime(2026, 11, 9, 10, 15, 0);
@@ -197,10 +197,5 @@ public class CultureTests : IDisposable
         Assert.Equal(3, timelines.Count);
         Assert.Equal(new DateTime(2026, 11, 1, 6, 0, 0), timelines[0].StartDate);
         Assert.Equal(start, timelines.Single(t => t.TimelineName == "Storm").StartDate);
-
-        await _f.Service.AddLocationAsync(new Location { Story = _f.Story, LocationName = "Fjord", LocationDescription = [new LocationDescription { Description = "Cold." }] });
-        var vector = File.ReadAllText(Path.Combine(_f.StoryDir, "Locations", "Fjord.csv")).Split('|')[2].Trim();
-        Assert.NotNull(StoryFormat.ParseVector(vector));
-        Assert.Contains('.', vector);
     }
 }

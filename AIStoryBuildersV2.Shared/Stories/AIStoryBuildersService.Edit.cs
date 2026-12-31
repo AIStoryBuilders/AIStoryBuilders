@@ -5,7 +5,7 @@ using Character = AIStoryBuildersV2.Shared.Models.Character;
 namespace AIStoryBuildersV2.Shared.Stories;
 
 // Story, chapter and paragraph writers and the renumbering of Docs/File-Formats.md, V1F §4.4. Each method in the V2 §6.2 MarkDirty
-// list marks the story dirty once, after its last write.
+// list marks the story dirty once, after its last write. Vector fields are left empty, with their "|" (VR-D4, VR-D6).
 public partial class AIStoryBuildersService
 {
     #region *** Story ***
@@ -57,8 +57,7 @@ public partial class AIStoryBuildersService
                 {
                     if (description == null) continue;
                     var text = StoryFormat.CleanField(description.description);
-                    var withVector = await OrchestratorMethods.GetVectorEmbedding(text, true);
-                    records.Add($"{StoryFormat.CleanField(description.description_type)}|{StoryFormat.CleanField(description.timeline_name)}|{withVector}" + StoryFormat.NewLine);
+                    records.Add($"{StoryFormat.CleanField(description.description_type)}|{StoryFormat.CleanField(description.timeline_name)}|{text}|" + StoryFormat.NewLine);
                 }
                 StoryFormat.WriteAllLines(Path.Combine(charactersPath, StoryFormat.SanitizeFileName(character.name) + ".csv"), records);
             }
@@ -71,9 +70,7 @@ public partial class AIStoryBuildersService
                 // Like V1, a location without descriptions gets one record that uses its name.
                 foreach (var description in location.descriptions ?? [location.name])
                 {
-                    var text = StoryFormat.CleanField(description);
-                    var vector = await OrchestratorMethods.GetVectorEmbedding(text, false);
-                    records.Add($"{text}||{vector}" + StoryFormat.NewLine);
+                    records.Add($"{StoryFormat.CleanField(description)}||" + StoryFormat.NewLine);
                 }
                 StoryFormat.WriteAllLines(Path.Combine(locationsPath, StoryFormat.SanitizeFileName(location.name) + ".csv"), records);
             }
@@ -101,17 +98,15 @@ public partial class AIStoryBuildersService
                 // V1 skips the synopsis file when the model gave none; V2 always writes one, because a chapter
                 // folder without its file hides every chapter from V1 (Docs/File-Formats.md, V1F §7.5).
                 var synopsis = StoryFormat.CleanField(chapter?.chapter_synopsis ?? " ");
-                StoryFormat.WriteAllText(Path.Combine(chapterPath, $"Chapter{chapterNumber}.txt"), await OrchestratorMethods.GetVectorEmbedding(synopsis, true));
+                StoryFormat.WriteAllText(Path.Combine(chapterPath, $"Chapter{chapterNumber}.txt"), synopsis + "|");
 
                 var first = chapter?.paragraphs?.FirstOrDefault();
                 if (first != null)
                 {
                     var location = (first.location_name ?? "").Split(',')[0];
                     var timeline = (first.timeline_name ?? "").Split(',')[0];
-                    var content = StoryFormat.CleanContent(first.contents);
-                    var vector = await OrchestratorMethods.GetVectorEmbedding(StoryFormat.NormalizeLineBreaks(content), false);
                     StoryFormat.WriteAllText(Path.Combine(chapterPath, "Paragraph1.txt"),
-                        StoryFormat.FormatParagraph(location, timeline, first.character_names, first.contents, vector));
+                        StoryFormat.FormatParagraph(location, timeline, first.character_names, first.contents, ""));
                 }
 
                 chapterNumber++;
@@ -214,12 +209,13 @@ public partial class AIStoryBuildersService
 
     #region *** Chapter ***
     /// <summary>Appends a chapter folder named <paramref name="ChapterName"/> (for example "Chapter4").</summary>
-    public async Task AddChapterAsync(Chapter objChapter, string ChapterName)
+    public Task AddChapterAsync(Chapter objChapter, string ChapterName)
     {
         var title = objChapter.Story.Title;
         try
         {
-            await WriteChapterFileAsync(title, ChapterName, objChapter.Synopsis ?? " ");
+            WriteChapterFile(title, ChapterName, objChapter.Synopsis ?? " ");
+            return Task.CompletedTask;
         }
         finally
         {
@@ -228,12 +224,13 @@ public partial class AIStoryBuildersService
     }
 
     /// <summary>Creates Chapter{N} for a chapter named "Chapter N", after <see cref="RestructureChapters"/> made room.</summary>
-    public async Task InsertChapterAsync(Chapter objChapter)
+    public Task InsertChapterAsync(Chapter objChapter)
     {
         var title = objChapter.Story.Title;
         try
         {
-            await WriteChapterFileAsync(title, ChapterFolderName(objChapter), objChapter.Synopsis ?? " ");
+            WriteChapterFile(title, ChapterFolderName(objChapter), objChapter.Synopsis ?? " ");
+            return Task.CompletedTask;
         }
         finally
         {
@@ -241,13 +238,14 @@ public partial class AIStoryBuildersService
         }
     }
 
-    /// <summary>Rewrites the chapter's synopsis and its vector.</summary>
-    public async Task UpdateChapterAsync(Chapter objChapter)
+    /// <summary>Rewrites the chapter's synopsis.</summary>
+    public Task UpdateChapterAsync(Chapter objChapter)
     {
         var title = objChapter.Story.Title;
         try
         {
-            await WriteChapterFileAsync(title, ChapterFolderName(objChapter), objChapter.Synopsis ?? " ");
+            WriteChapterFile(title, ChapterFolderName(objChapter), objChapter.Synopsis ?? " ");
+            return Task.CompletedTask;
         }
         finally
         {
@@ -277,13 +275,12 @@ public partial class AIStoryBuildersService
         }
     }
 
-    /// <summary>"{synopsis}|{vector}" with no trailing newline (Docs/File-Formats.md, V1F §3.9).</summary>
-    private async Task WriteChapterFileAsync(string title, string folderName, string synopsis)
+    /// <summary>"{synopsis}|" with no trailing newline (Docs/File-Formats.md, V1F §3.9).</summary>
+    private void WriteChapterFile(string title, string folderName, string synopsis)
     {
         var folder = Path.Combine(StoryPath(title), "Chapters", folderName);
         CreateDirectory(folder);
-        var text = StoryFormat.CleanField(synopsis);
-        StoryFormat.WriteAllText(Path.Combine(folder, folderName + ".txt"), await OrchestratorMethods.GetVectorEmbedding(text, true));
+        StoryFormat.WriteAllText(Path.Combine(folder, folderName + ".txt"), StoryFormat.CleanField(synopsis) + "|");
     }
 
     /// <summary>
@@ -346,19 +343,17 @@ public partial class AIStoryBuildersService
         }
     }
 
-    /// <summary>Writes the paragraph with a fresh vector. Content line breaks are written as CRLF; no trailing newline.</summary>
-    public async Task UpdateParagraph(Chapter chapter, Paragraph Paragraph)
+    /// <summary>Writes the paragraph. Content line breaks are written as CRLF; no trailing newline.</summary>
+    public Task UpdateParagraph(Chapter chapter, Paragraph Paragraph)
     {
         var title = chapter.Story.Title;
         try
         {
-            var content = StoryFormat.NormalizeLineBreaks((Paragraph.ParagraphContent ?? "").Replace("|", ""));
-            var vector = await OrchestratorMethods.GetVectorEmbedding(content, false);
             var folder = ChapterPath(chapter);
             CreateDirectory(folder);
             StoryFormat.WriteAllText(Path.Combine(folder, $"Paragraph{Paragraph.Sequence}.txt"),
                 StoryFormat.FormatParagraph(Paragraph.Location?.LocationName, Paragraph.Timeline?.TimelineName,
-                    Paragraph.Characters?.Select(c => c.CharacterName), content, vector));
+                    Paragraph.Characters?.Select(c => c.CharacterName), Paragraph.ParagraphContent, ""));
         }
         catch (Exception ex)
         {
@@ -368,6 +363,7 @@ public partial class AIStoryBuildersService
         {
             Touched(title);
         }
+        return Task.CompletedTask;
     }
 
     /// <summary>Deletes the paragraph's file and moves the later ones down by one.</summary>

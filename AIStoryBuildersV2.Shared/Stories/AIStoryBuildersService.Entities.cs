@@ -54,7 +54,7 @@ public partial class AIStoryBuildersService
     }
 
     /// <summary>Renames a timeline and cascades into paragraphs, location files and character files (Docs/File-Formats.md, V1F §6).</summary>
-    public async Task UpdateTimelineAndTimelineNameAsync(Timeline objTimeline, string paramTimelineNameOriginal)
+    public Task UpdateTimelineAndTimelineNameAsync(Timeline objTimeline, string paramTimelineNameOriginal)
     {
         var title = objTimeline.Story.Title;
         try
@@ -64,7 +64,7 @@ public partial class AIStoryBuildersService
             timelines.Add(objTimeline);
             WriteTimelines(title, timelines);
 
-            await ReplaceTimelineReferencesAsync(objTimeline.Story, paramTimelineNameOriginal, objTimeline.TimelineName);
+            ReplaceTimelineReferences(objTimeline.Story, paramTimelineNameOriginal, objTimeline.TimelineName);
             RaiseRenamed(title, Media.MediaEntityKind.Timeline, paramTimelineNameOriginal, objTimeline.TimelineName);
         }
         catch (Exception ex)
@@ -75,16 +75,17 @@ public partial class AIStoryBuildersService
         {
             Touched(title);
         }
+        return Task.CompletedTask;
     }
 
     /// <summary>Deletes a timeline; references to it become "".</summary>
-    public async Task DeleteTimelineAndTimelineNameAsync(Timeline objTimeline, string paramTimelineNameOriginal)
+    public Task DeleteTimelineAndTimelineNameAsync(Timeline objTimeline, string paramTimelineNameOriginal)
     {
         var title = objTimeline.Story.Title;
         try
         {
             WriteTimelines(title, GetTimelines(objTimeline.Story).Where(t => t.TimelineName != paramTimelineNameOriginal));
-            await ReplaceTimelineReferencesAsync(objTimeline.Story, paramTimelineNameOriginal, "");
+            ReplaceTimelineReferences(objTimeline.Story, paramTimelineNameOriginal, "");
         }
         catch (Exception ex)
         {
@@ -94,13 +95,14 @@ public partial class AIStoryBuildersService
         {
             Touched(title);
         }
+        return Task.CompletedTask;
     }
 
     /// <summary>
-    /// V1's cascade: matching paragraphs get the new name; every location and character file is rewritten and
-    /// every record re-embedded, with matching timelines replaced.
+    /// V1's cascade: matching paragraphs get the new name; every location and character file is
+    /// rewritten, with matching timelines replaced.
     /// </summary>
-    private async Task ReplaceTimelineReferencesAsync(Story story, string oldName, string newName)
+    private void ReplaceTimelineReferences(Story story, string oldName, string newName)
     {
         RewriteParagraphs(story, r => r.Timeline == oldName ? r with { Timeline = newName } : null);
 
@@ -110,7 +112,7 @@ public partial class AIStoryBuildersService
             {
                 if (d.Timeline?.TimelineName == oldName) d.Timeline = new Timeline { TimelineName = newName };
             }
-            await WriteLocationFileAsync(story.Title, location.LocationName, location.LocationDescription);
+            WriteLocationFile(story.Title, location.LocationName, location.LocationDescription);
         }
 
         foreach (var character in GetCharacters(story))
@@ -119,7 +121,7 @@ public partial class AIStoryBuildersService
             {
                 if (b.Timeline?.TimelineName == oldName) b.Timeline = new Timeline { TimelineName = newName };
             }
-            await WriteCharacterFileAsync(story.Title, character.CharacterName, character.CharacterBackground);
+            WriteCharacterFile(story.Title, character.CharacterName, character.CharacterBackground);
         }
     }
 
@@ -133,12 +135,12 @@ public partial class AIStoryBuildersService
     #endregion
 
     #region *** Locations ***
-    public async Task AddLocationAsync(Location objLocation)
+    public Task AddLocationAsync(Location objLocation)
     {
         var title = objLocation.Story.Title;
         try
         {
-            await WriteLocationFileAsync(title, StoryFormat.SanitizeFileName(objLocation.LocationName), objLocation.LocationDescription ?? []);
+            WriteLocationFile(title, StoryFormat.SanitizeFileName(objLocation.LocationName), objLocation.LocationDescription ?? []);
         }
         catch (Exception ex)
         {
@@ -148,14 +150,15 @@ public partial class AIStoryBuildersService
         {
             Touched(title);
         }
+        return Task.CompletedTask;
     }
 
-    public async Task UpdateLocationDescriptions(Location objLocation)
+    public Task UpdateLocationDescriptions(Location objLocation)
     {
         var title = objLocation.Story.Title;
         try
         {
-            await WriteLocationFileAsync(title, StoryFormat.SanitizeFileName(objLocation.LocationName), objLocation.LocationDescription ?? []);
+            WriteLocationFile(title, StoryFormat.SanitizeFileName(objLocation.LocationName), objLocation.LocationDescription ?? []);
         }
         catch (Exception ex)
         {
@@ -165,6 +168,7 @@ public partial class AIStoryBuildersService
         {
             Touched(title);
         }
+        return Task.CompletedTask;
     }
 
     /// <summary>Clears the location from paragraphs that use it, then deletes its file.</summary>
@@ -220,15 +224,13 @@ public partial class AIStoryBuildersService
     private string LocationFilePath(string title, string name) =>
         Knowledge.FileSystemKnowledgeStore.MatchCase(Path.Combine(StoryPath(title), "Locations"), [StoryFormat.SanitizeFileName(name) + ".csv"]);
 
-    /// <summary>"{description}|{timeline}|{vector}" per record, each followed by a blank line (V1's UI writers).</summary>
-    private async Task WriteLocationFileAsync(string title, string name, IEnumerable<LocationDescription> descriptions)
+    /// <summary>"{description}|{timeline}|" per record, each followed by a blank line (V1's UI writers).</summary>
+    private void WriteLocationFile(string title, string name, IEnumerable<LocationDescription> descriptions)
     {
         var records = new List<string>();
         foreach (var d in descriptions)
         {
-            var description = StoryFormat.CleanField(d.Description);
-            var vector = await OrchestratorMethods.GetVectorEmbedding(description, false);
-            records.Add($"{description}|{StoryFormat.CleanField(d.Timeline?.TimelineName)}|{vector}" + StoryFormat.NewLine);
+            records.Add($"{StoryFormat.CleanField(d.Description)}|{StoryFormat.CleanField(d.Timeline?.TimelineName)}|" + StoryFormat.NewLine);
         }
         var folder = Path.Combine(StoryPath(title), "Locations");
         CreateDirectory(folder);
@@ -237,13 +239,14 @@ public partial class AIStoryBuildersService
     #endregion
 
     #region *** Characters ***
-    /// <summary>Rewrites the character's whole file at the (sanitized) original name and re-embeds every entry.</summary>
-    public async Task AddUpdateCharacterAsync(Character character, string paramOrginalCharacterName)
+    /// <summary>Rewrites the character's whole file at the (sanitized) original name.</summary>
+    public Task AddUpdateCharacterAsync(Character character, string paramOrginalCharacterName)
     {
         var title = character.Story.Title;
         try
         {
-            await WriteCharacterFileAsync(title, paramOrginalCharacterName, character.CharacterBackground ?? []);
+            WriteCharacterFile(title, paramOrginalCharacterName, character.CharacterBackground ?? []);
+            return Task.CompletedTask;
         }
         finally
         {
@@ -271,17 +274,17 @@ public partial class AIStoryBuildersService
     }
 
     /// <summary>
-    /// Renames a character in every paragraph's list and, as whole words, in the prose, re-embedding changed prose.
-    /// Then moves the character file. Unlike V1, every line of a multi-line paragraph is updated.
+    /// Renames a character in every paragraph's list and, as whole words, in the prose, then moves the character
+    /// file. Unlike V1, every line of a multi-line paragraph is updated.
     /// </summary>
-    public async Task UpdateCharacterNameAsync(Character character, string paramOrginalCharcterName)
+    public Task UpdateCharacterNameAsync(Character character, string paramOrginalCharcterName)
     {
         var title = character.Story.Title;
         try
         {
             character.CharacterName = StoryFormat.CleanField(character.CharacterName).Replace("[", "").Replace("]", "").Replace(",", "");
             var newName = character.CharacterName;
-            if (newName.Trim().Length == 0) return;
+            if (newName.Trim().Length == 0) return Task.CompletedTask;
             var from = CharacterFilePath(title, paramOrginalCharcterName);
             var to = RenameTarget(from, CharacterFilePath(title, newName.Trim()), newName.Trim());
 
@@ -290,13 +293,12 @@ public partial class AIStoryBuildersService
             {
                 var characters = r.Characters.Select(c => c == paramOrginalCharcterName ? newName : c).ToList();
                 var prose = ReplaceCharacterNameInProse(r.Content, paramOrginalCharcterName, newName);
-                var vector = r.Vector;
-                if (prose != r.Content && vector.Length > 0) vector = await OrchestratorMethods.GetVectorEmbedding(prose.Replace("|", ""), false);
-                WriteParagraphRecord(file, r with { Characters = characters, Content = prose, Vector = vector });
+                WriteParagraphRecord(file, r with { Characters = characters, Content = prose });
             }
 
             File.Move(from, to);
             RaiseRenamed(title, Media.MediaEntityKind.Character, paramOrginalCharcterName, newName);
+            return Task.CompletedTask;
         }
         finally
         {
@@ -322,15 +324,13 @@ public partial class AIStoryBuildersService
         return to;
     }
 
-    /// <summary>"{type}|{timeline}|{description}|{vector}" per record, each followed by a blank line (V1's UI writers).</summary>
-    private async Task WriteCharacterFileAsync(string title, string name, IEnumerable<CharacterBackground> backgrounds)
+    /// <summary>"{type}|{timeline}|{description}|" per record, each followed by a blank line (V1's UI writers).</summary>
+    private void WriteCharacterFile(string title, string name, IEnumerable<CharacterBackground> backgrounds)
     {
         var records = new List<string>();
         foreach (var b in backgrounds)
         {
-            var description = StoryFormat.CleanField(b.Description);
-            var withVector = await OrchestratorMethods.GetVectorEmbedding(description, true);
-            records.Add($"{StoryFormat.CleanField(b.Type)}|{StoryFormat.CleanField(b.Timeline?.TimelineName)}|{withVector}" + StoryFormat.NewLine);
+            records.Add($"{StoryFormat.CleanField(b.Type)}|{StoryFormat.CleanField(b.Timeline?.TimelineName)}|{StoryFormat.CleanField(b.Description)}|" + StoryFormat.NewLine);
         }
         var folder = Path.Combine(StoryPath(title), "Characters");
         CreateDirectory(folder);
@@ -354,9 +354,9 @@ public partial class AIStoryBuildersService
         return result;
     }
 
-    /// <summary>Writes a paragraph the way V1's cascades (WriteAllLines) do: one record and a trailing CRLF.</summary>
+    /// <summary>Writes a paragraph the way V1's cascades (WriteAllLines) do: one record and a trailing CRLF. An old vector is dropped (VR-D4).</summary>
     private static void WriteParagraphRecord(string file, StoryFormat.ParagraphRecord r) =>
-        StoryFormat.WriteAllText(file, StoryFormat.FormatParagraph(r.Location, r.Timeline, r.Characters, r.Content, r.Vector) + StoryFormat.NewLine);
+        StoryFormat.WriteAllText(file, StoryFormat.FormatParagraph(r.Location, r.Timeline, r.Characters, r.Content, "") + StoryFormat.NewLine);
 
     /// <summary>Applies <paramref name="change"/> to every paragraph; a null result leaves the file alone.</summary>
     private void RewriteParagraphs(Story story, Func<StoryFormat.ParagraphRecord, StoryFormat.ParagraphRecord> change)

@@ -45,12 +45,14 @@ public class ManuscriptImportTests : IDisposable
     public async Task An_import_that_fails_while_saving_leaves_no_story_behind()
     {
         var story = await ImportAsync(Encoding.UTF8.GetBytes(string.Join("\n\n", Lines) + "\n"), "Clock.txt");
-        _f.Embeddings.Fail = true;
-        await Assert.ThrowsAsync<HttpRequestException>(() => _f.Service.PersistImportedStoryAsync(story));
+        // No file can have a name this long. Its write fails after the story row is saved.
+        var character = new AIStoryBuildersV2.Shared.Models.Character { CharacterName = new string('a', 300), CharacterBackground = [] };
+        (story.Character ??= []).Add(character);
+        await Assert.ThrowsAnyAsync<IOException>(() => _f.Service.PersistImportedStoryAsync(story));
         Assert.DoesNotContain(await _f.Service.GetStorysAsync(), s => s.Title == "Clock");
         Assert.False(Directory.Exists(_f.Service.StoryPath("Clock")));
 
-        _f.Embeddings.Fail = false;
+        character.CharacterName = "Ansel";
         await _f.Service.PersistImportedStoryAsync(story);
         Assert.Contains(await _f.Service.GetStorysAsync(), s => s.Title == "Clock");
     }

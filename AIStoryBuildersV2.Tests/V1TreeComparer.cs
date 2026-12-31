@@ -6,13 +6,11 @@ namespace AIStoryBuildersV2.Tests;
 
 /// <summary>
 /// Compares a story tree written by V2 with V1's golden output (Docs/Development-And-Testing.md, TD §3, comparer rules):
-/// every file byte for byte, except that <c>Graph/**</c> is ignored, a vector field is checked only for its format
-/// (384 invariant-culture numbers), and AIStoryBuildersStories.csv is compared on the fixture row without its Id.
+/// every file byte for byte, except that <c>Graph/**</c> is ignored, V1's vectors are blanked (V2 writes empty
+/// vector fields, VR-D4; it may keep a vector only in a file that V1 left with the same one), and AIStoryBuildersStories.csv is compared on the fixture row without its Id.
 /// </summary>
 public static partial class V1TreeComparer
 {
-    const string VectorPlaceholder = "[VEC]";
-
     /// <param name="expectedRoot">A stories root such as <c>after-rename-character/</c>.</param>
     /// <param name="actualRoot">The stories root V2 wrote.</param>
     /// <returns>One message per difference; empty when the trees match.</returns>
@@ -29,8 +27,18 @@ public static partial class V1TreeComparer
         foreach (var extra in actualFiles.Keys.Except(expectedFiles.Keys)) differences.Add($"unexpected: {extra}");
         foreach (var path in expectedFiles.Keys.Intersect(actualFiles.Keys))
         {
-            var expected = Normalize(File.ReadAllBytes(expectedFiles[path]), path, differences, "expected");
-            var actual = Normalize(File.ReadAllBytes(actualFiles[path]), path, differences, "actual");
+            var v1Vectors = new HashSet<string>(StringComparer.Ordinal);
+            var expected = VectorRegex().Replace(Text(File.ReadAllBytes(expectedFiles[path]), path, differences, "expected"), m =>
+            {
+                if (StoryFormat.ParseVector(m.Value) is null) differences.Add($"expected has an invalid vector in {path}");
+                v1Vectors.Add(m.Value);
+                return "";
+            });
+            var actual = VectorRegex().Replace(Text(File.ReadAllBytes(actualFiles[path]), path, differences, "actual"), m =>
+            {
+                if (!v1Vectors.Contains(m.Value)) differences.Add($"new vector in {path}");
+                return "";
+            });
             if (expected != actual) differences.Add($"differs: {path}{Environment.NewLine}{FirstDifference(expected, actual)}");
         }
 
@@ -49,16 +57,12 @@ public static partial class V1TreeComparer
                 .Where(f => !f.Relative.StartsWith("Graph/", StringComparison.Ordinal))
                 .ToDictionary(f => f.Relative, f => f.Full, StringComparer.Ordinal);
 
-    /// <summary>Replaces each valid vector with a placeholder; an invalid vector is reported.</summary>
-    static string Normalize(byte[] bytes, string path, List<string> differences, string side)
+    /// <summary>The file's text; a BOM is reported.</summary>
+    static string Text(byte[] bytes, string path, List<string> differences, string side)
     {
         var text = new UTF8Encoding(false, true).GetString(bytes);
         if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) differences.Add($"{side} has a BOM: {path}");
-        return VectorRegex().Replace(text, m =>
-        {
-            if (StoryFormat.ParseVector(m.Value) is null) differences.Add($"{side} has an invalid vector in {path}");
-            return VectorPlaceholder;
-        });
+        return text;
     }
 
     /// <summary>The fixture story's row without its Id field.</summary>
@@ -84,5 +88,5 @@ public static partial class V1TreeComparer
 
     // A bracketed list of numbers long enough to be an embedding (not a character list such as [Balt,Freya]).
     [GeneratedRegex(@"\[[-+0-9.,eE]{200,}\]")]
-    private static partial Regex VectorRegex();
+    internal static partial Regex VectorRegex();
 }

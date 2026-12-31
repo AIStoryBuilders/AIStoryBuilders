@@ -21,7 +21,6 @@ public class StoryEditTests : IDisposable
     string Path_(string relative) => Path.Combine(_f.StoryDir, relative.Replace('/', Path.DirectorySeparatorChar));
     string Read(string relative) => File.ReadAllText(Path_(relative));
     string Before(string relative) => FixtureFactory.BeforeFiles()[FixtureFactory.Title + "/" + relative];
-    static string V(string text) => FixtureVectors.Format(text);
 
     [Fact]
     public void Add_paragraph_writes_an_empty_record_and_shifts_the_rest()
@@ -59,7 +58,7 @@ public class StoryEditTests : IDisposable
             Characters = [new Character { CharacterName = "Freya" }, new Character { CharacterName = " " }],
         });
         const string content = "Line one.\nLine two  three.";
-        Assert.Equal($"Village|Present Day|[Freya]|Line one.\r\nLine two  three.|{V(content)}", Read("Chapters/Chapter2/Paragraph1.txt"));
+        Assert.Equal($"Village|Present Day|[Freya]|Line one.\r\nLine two  three.|", Read("Chapters/Chapter2/Paragraph1.txt"));
         Assert.Equal(content, _f.Service.GetParagraphs(_f.Chapter(2))[0].ParagraphContent);
     }
 
@@ -114,7 +113,7 @@ public class StoryEditTests : IDisposable
 
         var chapters = _f.Service.GetChapters(_f.Story);
         Assert.Equal(["New Chapter", "The battle at the ridge, and Father's disappearance.", "Balt and Freya set out to learn the truth."], chapters.Select(c => c.Synopsis));
-        Assert.Equal($"New Chapter|{V("New Chapter")}", Read("Chapters/Chapter1/Chapter1.txt"));
+        Assert.Equal($"New Chapter|", Read("Chapters/Chapter1/Chapter1.txt"));
         Assert.Equal(3, _f.Service.GetParagraphs(_f.Chapter(2)).Count);
     }
 
@@ -122,10 +121,10 @@ public class StoryEditTests : IDisposable
     public async Task Add_and_update_chapter_clean_the_synopsis()
     {
         await _f.Service.AddChapterAsync(new Chapter { Synopsis = null, Story = _f.Story }, "Chapter3");
-        Assert.Equal($" |{V(" ")}", Read("Chapters/Chapter3/Chapter3.txt"));
+        Assert.Equal($" |", Read("Chapters/Chapter3/Chapter3.txt"));
 
         await _f.Service.UpdateChapterAsync(new Chapter { ChapterName = "Chapter 3", Sequence = 3, Synopsis = "Two\r\nlines | here", Story = _f.Story });
-        Assert.Equal($"Two lines  here|{V("Two lines  here")}", Read("Chapters/Chapter3/Chapter3.txt"));
+        Assert.Equal($"Two lines  here|", Read("Chapters/Chapter3/Chapter3.txt"));
     }
 
     [Fact]
@@ -186,10 +185,10 @@ public class StoryEditTests : IDisposable
         await _f.Service.WriteNewStoryAsync(story, parsed, chapters);
 
         var dir = Path.Combine(_f.Dir.Path, "Saltwater Saints");
-        Assert.Equal($"History|Storm|Lost abrother|{V("Lost abrother")}" + CrLf + CrLf, File.ReadAllText(Path.Combine(dir, "Characters", "Ada.csv")));
-        Assert.Equal($"Light||{V("Light")}" + CrLf + CrLf, File.ReadAllText(Path.Combine(dir, "Locations", "Light.csv")));
+        Assert.Equal($"History|Storm|Lost abrother|" + CrLf + CrLf, File.ReadAllText(Path.Combine(dir, "Characters", "Ada.csv")));
+        Assert.Equal($"Light||" + CrLf + CrLf, File.ReadAllText(Path.Combine(dir, "Locations", "Light.csv")));
         Assert.Equal(2, _f.Service.GetTimelines(story).Count);
-        Assert.Equal($"Light|Storm|[]|Ada climbed.|{V("Ada climbed.")}", File.ReadAllText(Path.Combine(dir, "Chapters", "Chapter1", "Paragraph1.txt")));
+        Assert.Equal($"Light|Storm|[]|Ada climbed.|", File.ReadAllText(Path.Combine(dir, "Chapters", "Chapter1", "Paragraph1.txt")));
         // V2 always writes the chapter file, so V1 never sees a chapter folder without one.
         Assert.True(File.Exists(Path.Combine(dir, "Chapters", "Chapter2", "Chapter2.txt")));
         Assert.Contains(await _f.Service.GetStorysAsync(), s => s.Title == "Saltwater Saints");

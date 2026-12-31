@@ -3,12 +3,12 @@ using AIStoryBuildersV2.Shared.Graph;
 
 namespace AIStoryBuildersV2.Shared.Stories;
 
-// Re-embedding, Re-load Story (F7) and the story graph's entry points (T8). Unlike V1, multi-line paragraphs keep every
-// line when they are re-embedded, and character and location files keep their records (Docs/File-Formats.md, V1F §6, V1F §7.4).
+// Re-embedding, Re-load Story (F7) and the story graph's entry points (T8). Saving a file again empties its
+// vector fields (VR-D4). Unlike V1, multi-line paragraphs keep every line, and character and location files keep their records (Docs/File-Formats.md, V1F §6, V1F §7.4).
 public partial class AIStoryBuildersService
 {
     /// <summary>
-    /// V1's Re-load Story: saves the story row, re-embeds every paragraph, chapter, character and location, rebuilds and
+    /// V1's Re-load Story: saves the story row and every paragraph, chapter, character and location, rebuilds and
     /// persists the graph, and reloads the story's entities.
     /// </summary>
     public async Task ReloadStoryAsync(Story story, IProgress<string> progress = null)
@@ -20,7 +20,7 @@ public partial class AIStoryBuildersService
             StepText(progress, "Saving story metadata…", 2);
             await SaveStoryRowAsync(story);
 
-            await ReEmbedFilesAsync(story, progress);
+            await RewriteFilesAsync(story, progress);
 
             progress?.Report("Step 4/5: Rebuilding Knowledge Graph…");
             StepText(progress, "Rebuilding Knowledge Graph…", 3);
@@ -48,12 +48,12 @@ public partial class AIStoryBuildersService
         }
     }
 
-    /// <summary>V1's ReEmbedStory (used by the chat tool): regenerates every vector of the story.</summary>
+    /// <summary>V1's ReEmbedStory (used by the chat tool): saves every file again, which empties its vectors. VR-T5 removes it.</summary>
     public async Task ReEmbedStory(Story story)
     {
         try
         {
-            await ReEmbedFilesAsync(story, null);
+            await RewriteFilesAsync(story, null);
             RaiseText("Re-embedding complete.", 5);
         }
         finally
@@ -68,7 +68,7 @@ public partial class AIStoryBuildersService
         if (progress is null) RaiseText(text, displayLength);
     }
 
-    private async Task ReEmbedFilesAsync(Story story, IProgress<string> progress)
+    private async Task RewriteFilesAsync(Story story, IProgress<string> progress)
     {
         var meta = new Story { Title = story.Title };
 
@@ -80,28 +80,28 @@ public partial class AIStoryBuildersService
         {
             processed++;
             StepText(progress, $"Re-embedding paragraph {processed}/{paragraphFiles.Count}…", 1);
-            var record = StoryFormat.ParseParagraph(File.ReadAllText(file));
-            if (record is null || string.IsNullOrWhiteSpace(record.Content)) continue;
-            var content = record.Content.Replace("|", "");
-            var vector = await OrchestratorMethods.GetVectorEmbedding(content, false);
-            StoryFormat.WriteAllText(file, StoryFormat.FormatParagraph(record.Location, record.Timeline, record.Characters, content, vector));
+            // Lets the window repaint; nothing else here waits.
+            if (processed % 25 == 0) await Task.Yield();
+            if (StoryFormat.ParseParagraph(File.ReadAllText(file)) is not { } record) continue;
+            StoryFormat.WriteAllText(file, StoryFormat.FormatParagraph(record.Location, record.Timeline, record.Characters, record.Content, ""));
         }
 
         progress?.Report("Step 3/5: Re-embedding chapters, characters, locations…");
+        await Task.Yield();
         foreach (var chapter in chapters)
         {
             StepText(progress, "Re-embedding chapter…", 1);
-            await WriteChapterFileAsync(story.Title, ChapterFolderName(chapter), string.IsNullOrEmpty(chapter.Synopsis) ? " " : chapter.Synopsis);
+            WriteChapterFile(story.Title, ChapterFolderName(chapter), string.IsNullOrEmpty(chapter.Synopsis) ? " " : chapter.Synopsis);
         }
         foreach (var character in GetCharacters(meta))
         {
             StepText(progress, "Re-embedding character…", 1);
-            await WriteCharacterFileAsync(story.Title, character.CharacterName, character.CharacterBackground);
+            WriteCharacterFile(story.Title, character.CharacterName, character.CharacterBackground);
         }
         foreach (var location in GetLocations(meta))
         {
             StepText(progress, "Re-embedding location…", 1);
-            await WriteLocationFileAsync(story.Title, location.LocationName, location.LocationDescription);
+            WriteLocationFile(story.Title, location.LocationName, location.LocationDescription);
         }
     }
 

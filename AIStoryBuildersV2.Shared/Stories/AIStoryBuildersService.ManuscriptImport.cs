@@ -83,8 +83,7 @@ public partial class AIStoryBuildersService
                 var records = new List<string>();
                 foreach (var bg in character.CharacterBackground ?? new List<CharacterBackground>())
                 {
-                    var description = StoryFormat.CleanField(bg.Description);
-                    records.Add($"{StoryFormat.CleanField(bg.Type ?? "Facts")}|{StoryFormat.CleanField(bg.Timeline?.TimelineName)}|{await OrchestratorMethods.GetVectorEmbedding(description, true)}");
+                    records.Add($"{StoryFormat.CleanField(bg.Type ?? "Facts")}|{StoryFormat.CleanField(bg.Timeline?.TimelineName)}|{StoryFormat.CleanField(bg.Description)}|");
                 }
                 StoryFormat.WriteAllLines(Path.Combine(charactersPath, name + ".csv"), records);
             }
@@ -98,8 +97,7 @@ public partial class AIStoryBuildersService
                 var descriptions = (location.LocationDescription ?? []).Select(d => d.Description ?? name).DefaultIfEmpty(name);
                 foreach (var d in descriptions)
                 {
-                    var description = StoryFormat.CleanField(d);
-                    records.Add($"{description}||{await OrchestratorMethods.GetVectorEmbedding(description, false)}");
+                    records.Add($"{StoryFormat.CleanField(d)}||");
                 }
                 StoryFormat.WriteAllLines(Path.Combine(locationsPath, name + ".csv"), records);
             }
@@ -113,16 +111,14 @@ public partial class AIStoryBuildersService
                 RaiseText($"Writing Chapter {chapterNumber}…", 3);
 
                 var synopsis = StoryFormat.CleanField(string.IsNullOrWhiteSpace(chapter.Synopsis) ? " " : chapter.Synopsis);
-                StoryFormat.WriteAllText(Path.Combine(chapterPath, $"Chapter{chapterNumber}.txt"), await OrchestratorMethods.GetVectorEmbedding(synopsis, true));
+                StoryFormat.WriteAllText(Path.Combine(chapterPath, $"Chapter{chapterNumber}.txt"), synopsis + "|");
 
                 var paragraphNumber = 1;
                 foreach (var paragraph in chapter.Paragraph ?? new List<Paragraph>())
                 {
-                    var content = StoryFormat.NormalizeLineBreaks((paragraph.ParagraphContent ?? "").Replace("|", ""));
-                    var vector = await OrchestratorMethods.GetVectorEmbedding(content, false);
                     StoryFormat.WriteAllText(Path.Combine(chapterPath, $"Paragraph{paragraphNumber}.txt"),
                         StoryFormat.FormatParagraph(paragraph.Location?.LocationName ?? "Unknown", paragraph.Timeline?.TimelineName ?? "Unknown",
-                            paragraph.Characters?.Select(c => c.CharacterName), content, vector));
+                            paragraph.Characters?.Select(c => c.CharacterName), paragraph.ParagraphContent, ""));
                     paragraphNumber++;
                 }
                 chapterNumber++;

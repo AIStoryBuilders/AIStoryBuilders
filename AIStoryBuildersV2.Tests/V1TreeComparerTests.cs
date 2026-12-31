@@ -18,15 +18,22 @@ public class V1TreeComparerTests : IDisposable
     }
 
     [Fact]
-    public void Different_vectors_with_valid_format_match_but_text_changes_do_not()
+    public void Empty_and_untouched_vectors_match_but_new_vectors_and_text_changes_do_not()
     {
         FixtureFactory.WriteBefore(_a.Path);
         FixtureFactory.WriteBefore(_b.Path);
         var p = Path.Combine(_b.Path, FixtureFactory.Title, "Chapters", "Chapter1", "Paragraph1.txt");
-        File.WriteAllText(p, "Ridge|Years Before|[Balt,Father]|Balt and his father held the ridge until dusk.|" + FixtureVectors.Format("other"));
+        File.WriteAllText(p, "Ridge|Years Before|[Balt,Father]|Balt and his father held the ridge until dusk.|");
         Assert.Empty(V1TreeComparer.Compare(_a.Path, _b.Path));
 
-        File.WriteAllText(p, "Ridge|Years Before|[Balt,Father]|Changed.|" + FixtureVectors.Format("other"));
+        File.WriteAllText(p, "Ridge|Years Before|[Balt,Father]|Balt and his father held the ridge until dusk.|" + FixtureVectors.Format("other"));
+        Assert.Equal(["new vector in Chapters/Chapter1/Paragraph1.txt"], V1TreeComparer.Compare(_a.Path, _b.Path));
+
+        // "[]" is not an empty field (VR-D6).
+        File.WriteAllText(p, "Ridge|Years Before|[Balt,Father]|Balt and his father held the ridge until dusk.|[]");
+        Assert.Contains(V1TreeComparer.Compare(_a.Path, _b.Path), d => d.StartsWith("differs: Chapters/Chapter1/Paragraph1.txt"));
+
+        File.WriteAllText(p, "Ridge|Years Before|[Balt,Father]|Changed.|");
         Assert.Contains(V1TreeComparer.Compare(_a.Path, _b.Path), d => d.StartsWith("differs: Chapters/Chapter1/Paragraph1.txt"));
     }
 

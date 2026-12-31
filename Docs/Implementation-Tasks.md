@@ -87,7 +87,7 @@ Every *done when* below can be checked with what earlier tasks have built. UI ch
   - *Done when:* the fixture read tests, the store tests and the `StoryTitle` tests pass.
 - [ ] **T2b: Golden fixtures.** Make the V1 `after-<operation>/` fixtures ([V2 §10](Development-And-Testing.md#v2-10-test-plan-core-app)), add `FakeEmbeddingGenerator`, and add the vector-agnostic comparer.
   - *Done when:* the fixtures and their README are committed, and the comparer passes on `before/` against itself.
-- [ ] **T2c: Timeline, location and character mutations**, with `MarkDirty`, invariant vectors and V1-culture dates (D30).
+- [ ] **T2c: Timeline, location and character mutations**, with `MarkDirty` and V1-culture dates (D30).
   - *Done when:* the golden tests for the rename-timeline and rename-character operations pass, the culture test passes, and `MarkDirtyCoverageTests` passes for these methods.
 - [ ] **T2d: Story, chapter and paragraph mutations and restructure**: `AddStory` file writes, `UpdateStoryAsync`, `DeleteStoryAsync`, chapter and paragraph CRUD, `RestructureChapters` and `RestructureParagraphs`.
   - *Done when:* the add-paragraph and delete-chapter golden tests pass, and `MarkDirtyCoverageTests` passes for these methods.

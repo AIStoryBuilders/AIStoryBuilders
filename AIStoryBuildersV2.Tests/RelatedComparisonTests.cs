@@ -243,6 +243,17 @@ static class RelatedComparison
             .StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Gives every section its vector, as V2 did before VR-T4.</summary>
+    static async Task AddVectorsAsync(string storyDir, OrchestratorMethods orchestrator)
+    {
+        foreach (var file in Directory.GetFiles(Path.Combine(storyDir, "Chapters"), "Paragraph*.txt", SearchOption.AllDirectories))
+        {
+            if (StoryFormat.ParseParagraph(File.ReadAllText(file)) is not { } r || string.IsNullOrWhiteSpace(r.Content)) continue;
+            var content = r.Content.Replace("|", "");
+            StoryFormat.WriteAllText(file, StoryFormat.FormatParagraph(r.Location, r.Timeline, r.Characters, content, await orchestrator.GetVectorEmbedding(content, false)));
+        }
+    }
+
     public static async Task CompareAsync(string dir, IEmbeddingGenerator<string, Embedding<float>> generator)
     {
         var cases = ReadCases(dir);
@@ -273,7 +284,7 @@ static class RelatedComparison
         {
             var missing = service.GetChapters(story).Any(chapter =>
                 service.GetParagraphs(chapter).Count(p => !string.IsNullOrWhiteSpace(p.ParagraphContent)) > service.GetAllParagraphVectorsForChapter(chapter).Count(v => !string.IsNullOrWhiteSpace(v.Content)));
-            if (missing) await service.ReloadStoryAsync(story);
+            if (missing) await AddVectorsAsync(Path.Combine(dir, story.Title), orchestrator);
         }
 
         var results = new List<Result>();
