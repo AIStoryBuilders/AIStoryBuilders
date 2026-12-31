@@ -96,38 +96,6 @@ public partial class AIStoryBuildersService
         return paragraphs;
     }
 
-    public List<AIParagraph> GetParagraphVectors(Chapter chapter, string TimelineName) => GetParagraphVectorsInternal(chapter, TimelineName);
-
-    public List<AIParagraph> GetAllParagraphVectors(Chapter chapter) => GetParagraphVectorsInternal(chapter, null);
-
-    /// <summary>The paragraphs of a chapter that have a valid 384-number vector (multi-line paragraphs included, unlike V1).</summary>
-    public List<ParagraphVectorEntry> GetAllParagraphVectorsForChapter(Chapter chapter)
-    {
-        var entries = new List<ParagraphVectorEntry>();
-        foreach (var (number, record) in ReadParagraphRecords(chapter))
-        {
-            if (StoryFormat.ParseVector(record.Vector) is { } vector)
-            {
-                entries.Add(new ParagraphVectorEntry($"Ch{chapter.Sequence}_P{number}", record.Content, vector, record.Timeline));
-            }
-        }
-        return entries;
-    }
-
-    private List<AIParagraph> GetParagraphVectorsInternal(Chapter chapter, string TimelineName) =>
-        ReadParagraphRecords(chapter)
-            .Where(p => TimelineName == null || TimelineName == p.Record.Timeline)
-            .Select(p => new AIParagraph
-            {
-                sequence = p.Number,
-                location_name = p.Record.Location,
-                timeline_name = p.Record.Timeline,
-                character_names = [.. p.Record.Characters],
-                contents = p.Record.Content,
-                vectors = p.Record.Vector,
-            })
-            .ToList();
-
     /// <summary>Whether a paragraph file exists but can't be opened right now, for example while OneDrive holds it.</summary>
     public bool HasUnreadableParagraphs(Chapter chapter)
     {

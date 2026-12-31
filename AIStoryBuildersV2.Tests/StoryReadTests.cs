@@ -79,15 +79,6 @@ public class StoryReadTests : IDisposable
     }
 
     [Fact]
-    public void Paragraph_vectors_are_read_for_rag()
-    {
-        var entries = _f.Service.GetAllParagraphVectorsForChapter(_f.Chapter(2));
-        Assert.Equal(2, entries.Count);
-        Assert.All(entries, e => Assert.Equal(384, e.Vectors.Length));
-        Assert.Equal(FixtureVectors.Of("Freya handed Balt a raven feather."), entries[0].Vectors);
-    }
-
-    [Fact]
     public async Task LoadFullStory_loads_everything()
     {
         var story = await _f.Service.LoadFullStoryAsync(_f.Story);

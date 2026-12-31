@@ -17,7 +17,7 @@ public static class ServiceCollectionExtensions
     /// Registers the shared services used by both the MAUI (Windows) app and the Web (WASM) app (Docs/Architecture.md, V2 §5.3).
     /// The host registers its own services first: <see cref="IHostCapabilities"/>, <see cref="IFileExportService"/>,
     /// <see cref="IStoryPersistence"/>, <see cref="IStoryLibraryStore"/>, <see cref="IAppDataStore"/>,
-    /// the embedding generator and an <see cref="HttpClient"/>.
+    /// and an <see cref="HttpClient"/>.
     /// </summary>
     public static IServiceCollection AddAIStoryBuildersV2Shared(this IServiceCollection services)
     {
@@ -30,7 +30,6 @@ public static class ServiceCollectionExtensions
 
         // The .stybld and graph manifests carry V1's version as a fixed format version (D6).
         services.AddSingleton(new AppMetadata { Version = StoryStorageConstants.StybldFormatVersion });
-        services.TryAddSingleton<IEmbeddingGenerator<string, Embedding<float>>, UnavailableEmbeddingGenerator>();
         services.AddSingleton<LogService>();
         services.AddSingleton<OrchestratorMethods>();
         services.AddSingleton<StoryGraphCache>();

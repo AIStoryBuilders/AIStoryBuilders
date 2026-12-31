@@ -1,4 +1,3 @@
-using AIStoryBuildersV2.Embeddings.Onnx;
 using AIStoryBuildersV2.Services;
 using AIStoryBuildersV2.Shared.Hosting;
 using AIStoryBuildersV2.Shared.Knowledge;
@@ -46,7 +45,6 @@ public static class MauiProgram
         builder.Services.AddSingleton<IStoryPersistence, DiskStoryPersistence>();
         builder.Services.AddSingleton<IStoryLibraryStore>(new CsvStoryLibraryStore(root));
         builder.Services.AddSingleton<IAppDataStore>(new FileAppDataStore(root));
-        builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(new LocalEmbeddingGenerator());
         builder.Services.AddSingleton<ISettingsStore, MauiSettingsStore>();
         // Story media lives beside the stories root, never inside a story folder (SM2, SM3).
         var mediaRoot = Path.Combine(documents, MediaConstants.DesktopRootFolder);

@@ -38,7 +38,7 @@
         <ApplicationId>com.companyname.aistorybuildersv2</ApplicationId>
 
         <!-- Versions -->
-        <ApplicationDisplayVersion>5.2</ApplicationDisplayVersion>
+        <ApplicationDisplayVersion>5.2.1</ApplicationDisplayVersion>
         <ApplicationVersion>5</ApplicationVersion>
 
         <!-- Day-to-day builds are unpackaged. The Microsoft Store build passes -p:WindowsPackageType=MSIX
@@ -101,8 +101,7 @@
     </ItemGroup>
 
     <!-- Windows App SDK 2.x brings Microsoft.Windows.AI.MachineLearning, which ships its own onnxruntime.dll.
-         The embeddings use Microsoft.ML.OnnxRuntime's copy, so drop the other one. Otherwise the unpackaged
-         output gets whichever copy lands last, and the MSIX build fails with APPX1101 (two files, same path). -->
+         Nothing in the app uses Windows ML, so leave its 20 MB runtime out of the package (VR-D13). -->
     <Target Name="DropWindowsMLOnnxRuntime" AfterTargets="ResolvePackageAssets">
         <ItemGroup>
             <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(NativeCopyLocalItems.NuGetPackageId)' == 'Microsoft.Windows.AI.MachineLearning' And '%(Filename)%(Extension)' == 'onnxruntime.dll'" />
@@ -112,7 +111,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\AIStoryBuildersV2.Shared\AIStoryBuildersV2.Shared.csproj" />
-        <ProjectReference Include="..\AIStoryBuildersV2.Embeddings.Onnx\AIStoryBuildersV2.Embeddings.Onnx.csproj" />
     </ItemGroup>
 
 </Project>

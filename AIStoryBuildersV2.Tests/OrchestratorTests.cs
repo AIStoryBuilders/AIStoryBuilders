@@ -74,7 +74,7 @@ public class OrchestratorTests : IDisposable
     [Fact]
     public async Task Unverified_or_missing_client_reasons_surface()
     {
-        var orchestrator = new OrchestratorMethods(_f.Log, _f.Embeddings,
+        var orchestrator = new OrchestratorMethods(_f.Log,
             new FakeChatClientProvider(null, "Model 'x' has not passed the capability check. Verify it in Settings."), new StubSettings());
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => orchestrator.ParseNewStory("T", "S", "x"));
         Assert.Contains("capability check", ex.Message);
@@ -85,7 +85,7 @@ public class OrchestratorTests : IDisposable
     {
         _chat.EnqueueText("""{"characters":[],"locations":[],"timelines":[]}""").EnqueueText("""{"chapter":[{"chapter_synopsis":"Private chapter prose."}]}""");
         var provider = new FakeChatClientProvider(_chat);
-        var orchestrator = new OrchestratorMethods(_f.Log, _f.Embeddings, provider, new StubSettings());
+        var orchestrator = new OrchestratorMethods(_f.Log, provider, new StubSettings());
         var json = await orchestrator.ParseNewStory("Title", "Synopsis", "chosen-model");
         Assert.Contains("characters", json);
         var chapters = await orchestrator.CreateNewChapters(json, "2", "chosen-model");
@@ -99,7 +99,7 @@ public class OrchestratorTests : IDisposable
     public async Task CreateNewChapters_ends_its_progress_message_when_the_call_ends()
     {
         _chat.EnqueueText("""{"chapter":[]}""").EnqueueFailure(new InvalidOperationException("provider down"));
-        var orchestrator = new OrchestratorMethods(_f.Log, _f.Embeddings, new FakeChatClientProvider(_chat), new StubSettings());
+        var orchestrator = new OrchestratorMethods(_f.Log, new FakeChatClientProvider(_chat), new StubSettings());
         var shown = new List<OrchestratorMethods.ReadTextEventArgs>();
         var ended = new List<OrchestratorMethods.ReadTextEventArgs>();
         orchestrator.ReadTextEvent += (_, e) => shown.Add(e);
@@ -247,8 +247,7 @@ public class OrchestratorTests : IDisposable
         var paragraph = chapter2.Paragraph[1];
         var before = chapter2.Paragraph.Where(p => p.Sequence < paragraph.Sequence).ToList();
 
-        // The prompt text equals an earlier paragraph. No embedding model is needed (VR-T3).
-        _f.Embeddings.Fail = true;
+        // The prompt text equals an earlier paragraph.
         var master = await _f.Service.CreateMasterStory(chapter2, paragraph, _f.Service.GetCharacters(story), before,
             new AIPrompt { AIPromptText = "When the smoke cleared, Father was gone.", NumberOfWords = "100", ModelId = "test-model" });
 

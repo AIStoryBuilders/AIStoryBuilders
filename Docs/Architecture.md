@@ -31,7 +31,7 @@ The solution has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an AppHost, 
    - AI story generation and AI paragraph writing
    - manuscript import, `.stybld` import and export, and Word export
    - the story knowledge graph and Story Chat with tools
-   - local embeddings
+   - related passages for AI writing, picked without a model ([VR](Vector-Removal-Plan.md))
    - Logs
 3. **Implements the redesigned UI** from [Docs/Design/DESIGN.md](Design/DESIGN.md): the Library, a full-page Story Workspace, and the Manuscript Editor as the Chapters tab.
 4. **Adds a Knowledge Base per story.** It is KGB's Markdown wiki, with a page explorer, an editor, a links panel and a graph. It is **independent** of the story's characters, locations, timelines and chapters, and AI writing and chat can query it.
@@ -71,7 +71,7 @@ The solution has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an AppHost, 
 | A new story file format for text | The V1 format is kept for compatibility (D4). `.stybldmedia` wraps it (D35). |
 | Android, iOS or Mac Catalyst as supported targets | The TFMs stay in the project, as in KGB, but only Windows is accepted |
 | Accounts or authentication | Single user per device or browser |
-| Cloud embeddings | Embeddings stay local, as in V1 |
+| Embeddings, local or cloud | Not needed since 5.2 ([VR](Vector-Removal-Plan.md)) |
 
 ### V2 4. Current state
 #### V2 4.2 V1 feature inventory (what "all current functionality" means)
@@ -84,7 +84,7 @@ The solution has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an AppHost, 
 | F4 | Import manuscript (docx, pdf, txt, md) with progress | `Index.ImportManuscript` | `ManuscriptParsingService.ParseManuscriptAsync` → `PersistImportedStoryAsync` ([ManuscriptImport.cs:14](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.ManuscriptImport.cs)) |
 | F5 | Details: title, style, synopsis, System Message (`Story.Theme`), World Facts. Save and Delete. | [StoryEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Story/StoryEdit.razor) | `UpdateStory` ([Story.cs:249](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)), `DeleteStory` (`:282`) |
 | F6 | Save Word Doc and Export Project | `StoryEdit.razor` | `ExportWordDocument` ([ExportImport.cs:78](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.ExportImport.cs)), `ExportProject` (`:152`) |
-| F7 | Re-load Story: re-embed and rebuild the graph | `StoryEdit.razor` | `ReloadStoryAsync` ([ReEmbed.cs:7](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Reload.cs)) |
+| F7 | Re-load Story: save every story file again and rebuild the graph | `StoryEdit.razor` | `ReloadStoryAsync` ([ReEmbed.cs:7](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Reload.cs)) |
 | F8 | Timelines CRUD. A rename cascades into paragraphs. | [TimelinesEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Timelines/TimelinesEdit.razor) | `AddTimeline`, `UpdateTimelineAndTimelineNameAsync`, `DeleteTimelineAndTimelineNameAsync` ([Story.cs:414-657](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)) |
 | F9 | Locations CRUD with descriptions per timeline | [LocationEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Locations/LocationEdit.razor) | `AddLocationAsync`, `UpdateLocationDescriptions`, `UpdateLocationName`, `DeleteLocation` ([Story.cs:923-1102](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)) |
 | F10 | Characters CRUD with typed backgrounds per timeline. A rename rewrites prose. | [CharacterEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Characters/CharacterEdit.razor) | `AddUpdateCharacterAsync`, `DeleteCharacter`, `UpdateCharacterNameAsync` ([Story.cs:1287-1394](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)) |
@@ -92,10 +92,10 @@ The solution has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an AppHost, 
 | F12 | Paragraph editor: speech-to-text, AI write, the Characters/Location/Timeline selectors, single-level Undo, Delete, Add, Save ▾ Autodetect Attributes | [ParagraphEdit.razor:26-54](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Paragraphs/ParagraphEdit.razor), [ParagraphPrompt.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Paragraphs/ParagraphPrompt.razor), [CharacterAttributes.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Paragraphs/CharacterAttributes.razor) | `AddParagraph`, `UpdateParagraph`, `DeleteParagraph` ([Story.cs:1898-1957](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)), `CreateMasterStory` ([MasterStory.cs:22](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.MasterStory.cs)), `WriteParagraph(JSONMasterStory, AIPrompt, string)` ([WriteParagraph.cs:20](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/AI/OrchestratorMethods.WriteParagraph.cs)), `DetectCharacters`, `DetectCharacterAttributes` |
 | F13 | Story Chat with graph tools (43 `AIFunctionFactory.Create` calls: read tools, and mutation tools with a `confirmed` preview flag) | [ChatControl.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Chat/ChatControl.razor) | `IStoryChatService.SendMessageAsync(userInput, sessionId, ct)` returning `IAsyncEnumerable<string>`, plus `ClearSession` and `RefreshClient` ([StoryChatService.cs:14-21](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/StoryChatService.cs)) |
 | F14 | Story knowledge graph: deterministic build with no LLM. Nodes are Character, Location, Timeline, Chapter, Paragraph and Attribute. | — | `GraphBuilder.Build(Story)` ([GraphBuilder.cs:12](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/GraphBuilder.cs)), `GraphQueryService`, `GraphMutationService`, static `GraphState` ([GraphState.cs:5-15](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/GraphState.cs)) |
-| F15 | Paragraph RAG: cosine similarity over earlier paragraphs (same timeline weighted 1.0, others 0.7, top 10), plus a timeline summary | — | [MasterStory.cs](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.MasterStory.cs) |
+| F15 | Related passages. V1: cosine similarity over earlier paragraphs (same timeline weighted 1.0, others 0.7, top 10). V2 scores words, characters, location and nearness instead ([VR](Vector-Removal-Plan.md)). Plus a timeline summary | — | [MasterStory.cs](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.MasterStory.cs) |
 | F16 | Settings: provider, key, Azure endpoint and version, model list with refresh, test access | [Settings.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Settings.razor) | `SettingsService`, `AIModelService` ([AIModelService.cs](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/AI/AIModelService.cs)) |
 | F17 | Logs: view, export and clear (newest first; V1 keeps the 1000 newest old lines plus the new one) | [Logs.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Logs.razor) | `LogService` |
-| F19 | Local embeddings (all-MiniLM-L6-v2, 384 dimensions) | — | [LocalEmbeddingGenerator.cs:12-49](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/AI/LocalEmbeddingGenerator.cs) |
+| F19 | Local embeddings (all-MiniLM-L6-v2, 384 dimensions). **Not in V2 since 5.2.1** ([VR](Vector-Removal-Plan.md)) | — | [LocalEmbeddingGenerator.cs:12-49](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/AI/LocalEmbeddingGenerator.cs) |
 
 **V1 on-disk layout** (under `Documents\AIStoryBuilders`; `BasePath` is set in [AIStoryBuildersService.cs:23](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.cs)). V2 must keep it byte-compatible (D4).
 
@@ -172,16 +172,12 @@ graph TD
     Shared["AIStoryBuildersV2.Shared<br/>RCL: all UI and logic"]
     Tests["AIStoryBuildersV2.Tests<br/>xUnit"]
     SD["ServiceDefaults<br/>unused, kept"]
-    Onnx["Microsoft.ML.OnnxRuntime<br/>MAUI only"]
-    OrtWeb["onnxruntime-web + model<br/>vendored in Web wwwroot"]
 
     AppHost -- "AddMauiProject" --> Maui
     AppHost -- "AddProject dev server" --> Wasm
     Maui --> Shared
     Wasm --> Shared
     Tests --> Shared
-    Maui --> Onnx
-    Wasm --> OrtWeb
 ```
 
 #### V2 5.2 Shared layout
@@ -216,7 +212,7 @@ graph LR
 | Folder in Shared | Contents | Source |
 |---|---|---|
 | `Models/` | `Story`, `Chapter`, `Paragraph`, `Character`, `CharacterBackground`, `Location`, `Timeline`, `AIPrompt` (with a new `SearchKnowledgeBase` property), `GraphModels`, `ChatModels`, `JSON/*` (`JSONMasterStory` gets a new `KnowledgeBaseNotes` field) | V1 `Models/` |
-| `Stories/` | The `AIStoryBuildersService` partials (Story, Edit, ExportImport, ManuscriptImport, MasterStory, Parsers, ReEmbed), `ManuscriptParsingService`, `LogService` | V1 `Services/` |
+| `Stories/` | The `AIStoryBuildersService` partials (Story, Edit, ExportImport, ManuscriptImport, MasterStory, Parsers, Reload), `ManuscriptParsingService`, `LogService` | V1 `Services/` |
 | `AI/` | The `OrchestratorMethods` partials, `PromptTemplateService`, `LlmCallHelper`, `JsonRepairUtility`, `TokenEstimator`, `ChatOptionsFactory`, `TemperatureFallbackChatClient`, `GeminiToolSanitizer` (from Online). `MasterStoryBuilder` comes from V1 `Services/` and goes to `Stories/`. | V1 `AI/` |
 | `StoryGraph/` | `GraphBuilder`, `GraphQueryService`, `GraphMutationService`, `TimelineSummaryGenerator`, and `StoryGraphCache` (D17) | V1 |
 | `StoryChat/` | `StoryChatService` (its client comes from `IChatClientProvider`, D10) | V1 |
@@ -238,7 +234,6 @@ Implementations marked **(Shared)** live in Shared so tests can reach them (D27)
 | `IStoryLibraryStore` | `CsvStoryLibraryStore` (Shared) over `AIStoryBuildersStories.csv` (V1 format) | `LocalStorageStoryLibraryStore` (Shared): key `asb2:stories` |
 | `IAppDataStore` | `FileAppDataStore` (Shared): `AIStoryBuildersLog.csv`, shared with V1 | `LocalStorageAppDataStore` (Shared): key `asb2:log` |
 | `IFileExportService` | `MauiFileExportService` (CommunityToolkit.Maui `FileSaver`) | `BrowserFileExportService` (`asb.saveAsFile` and `DotNetStreamReference`) |
-| `IEmbeddingGenerator<string, Embedding<float>>` | `LocalEmbeddingGenerator` (V1, in `AIStoryBuildersV2.Embeddings.Onnx`, D28) | `BrowserEmbeddingGenerator` (Online, vendored onnxruntime-web) |
 | `ISettingsStore` | `MauiSettingsStore`: Preferences `asb.llm.*`, SecureStorage `asb.llm.apiKey` | `BrowserSettingsStore` (Shared, KGB): `asb2:settings` |
 | `IKeyValueStore` | not registered | `LocalStorageKeyValueStore` (Blazored, KGB) |
 | `ICurrentStoryKnowledgeBase` | `CurrentStoryKnowledgeBase` (Shared), **scoped** | same, scoped |
@@ -263,7 +258,7 @@ Every other service is a **singleton**. `BrowserInterop` and `ICurrentStoryKnowl
 | KB folder | V1 ignores `{Title}/KnowledgeBase/`. V1's `ExportProject` copies it and `ImportProject` restores it ([V2 §4.2](Architecture.md#v2-42-v1-feature-inventory-what-all-current-functionality-means)), so a round trip through V1 keeps it. V1's `DeleteStory` deletes it along with the story. |
 | Fingerprint file | V1 ignores `{Title}/LexicalFingerprint.json` the same way: its export copies every file and its import restores every file, so a V2 → V1 → V2 round trip keeps it. V1's delete removes it. A V1 user who edits or deletes it gets Invalid or None in V2, never an error (LF11). |
 | Concurrent edits | No locking. If V1 and V2 edit the same story at once, the last writer wins **(accepted, R3)**. The README says to run one app at a time. |
-| Embeddings | Same model file (`all-MiniLM-L6-v2.onnx`), so the vectors are identical |
+| Vectors | V2 writes empty vector fields. V1 opens the files and skips sections without a vector when it looks for related passages (VR-D4) |
 | Graph files | `Graph/*.json` keep V1's schema |
 
 #### V2 5.5 WASM persistence (`ZipStoryPersistence`)
@@ -331,7 +326,7 @@ graph TD
 | Screen | Rules |
 |---|---|
 | Library | Matches `Library.dc.html`. With no verified model, it shows a card that links to Settings, replacing V1's "only Settings until a key is set". New Story's AI Model dropdown lists **verified models only**. Manuscript import shows a progress bar. |
-| Settings | KGB `LlmSettingsForm`: provider (Blazor DataExchange (D34), OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama), API key (masked, with Clear key), an endpoint for Azure and Ollama, the gateway URL for DataExchange (read-only when configured), a DataExchange connect-code box and **Get a token** link, a model dropdown with refresh, and **Test connection**. A "Get an API key" link shows when no key is set, and a "?" beside each provider's key opens that provider's part of the user guide ([KH](Provider-Key-Help-Plan.md)). Plus the new **Verified models** panel: a list with a Remove button on each, and **Add model**, which runs the probe. The note "Embeddings run locally" is shown. WASM adds a storage usage meter and a key exposure notice. |
+| Settings | KGB `LlmSettingsForm`: provider (Blazor DataExchange (D34), OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama), API key (masked, with Clear key), an endpoint for Azure and Ollama, the gateway URL for DataExchange (read-only when configured), a DataExchange connect-code box and **Get a token** link, a model dropdown with refresh, and **Test connection**. A "Get an API key" link shows when no key is set, and a "?" beside each provider's key opens that provider's part of the user guide ([KH](Provider-Key-Help-Plan.md)). Plus the new **Verified models** panel: a list with a Remove button on each, and **Add model**, which runs the probe. WASM adds a storage usage meter and a key exposure notice. |
 | Workspace top bar | Story title, a save state (`Saved`, `Saving…`, `Unsaved`, or `Save failed` with Retry), and **Close workspace**, which flushes first. Default tab: **Chapters**. |
 | Details | Fields from DESIGN §2, limits from the `StoryWorkspace.dc.html` artboard: style, synopsis (≤1000), System Message (≤1000), World Facts (≤2000). Buttons: Save, Save Word Doc, Export Project, **Export with media** (only when the story has media, D35), Delete (confirm), and Re-load Story (warning, with a progress dialog). Below them, the **Writing voice** section uploads, replaces and removes the story's lexical fingerprint (D33, [LF §5.2](Architecture.md#lf-52-details-tab-the-writing-voice-section)). |
 | Entity tabs and dialogs | Artboard layout with V1 behavior. A rename cascades through V1 methods. **New** dialogs are titled "New …", not "Edit …". Background and description entries get the timeline picker and description field that V1 has, which the artboard leaves out. Every Delete asks for confirmation. |
@@ -560,7 +555,7 @@ graph TD
 ### V2 9. Security and privacy
 | Threat | Mitigation |
 |---|---|
-| API key in the browser | Plaintext in `localStorage` under `asb2:settings`, as in KGB and Online. Mitigations: **no third-party scripts** (onnxruntime-web is vendored and no external fonts load, D18, Q12); chat Markdown renders with no images and inert links (`SafeMarkdown.ForChat`); a **Clear key** button; the key never appears in exports, logs or error messages; the Settings page explains the exposure. |
+| API key in the browser | Plaintext in `localStorage` under `asb2:settings`, as in KGB and Online. Mitigations: **no third-party scripts** (every script is in the publish output and no external fonts load, Q12); chat Markdown renders with no images and inert links (`SafeMarkdown.ForChat`); a **Clear key** button; the key never appears in exports, logs or error messages; the Settings page explains the exposure. |
 | API key on MAUI | SecureStorage (DPAPI). V1's plaintext `AIStoryBuildersSettings.config` is not read or changed, and the README notes it may still hold a V1 key. |
 | Key sent to the wrong host | KGB's `HostFor` rules: the key goes only to the provider's fixed host, or to the user-entered endpoint for Azure and Ollama. Google AI sends it in a header, never in a URL (D8). DataExchange sends it only to the gateway URL saved with it, which comes from the redeem response or configuration (D34). |
 | DataExchange key in the URL or the log | The one-time connect code travels in the URL **fragment** (never sent to a server) and is removed from the address bar before the redeem call; the `dx_` key itself is never in a URL. Only the key prefix is logged or shown, result records omit the key from `ToString`, and `DescribeError` redacts `dx_…` (D34). |
@@ -588,7 +583,7 @@ The plan contains no real hosts, keys or personal data.
 | R9 | `RadzenSpeechToTextButton` (Web Speech API) does not work in WebView2 | Medium | Capability flag; hide the button on MAUI if the T12b check fails |
 | R10 | Culture differences: V1 on MAUI writes dates and vectors in the current culture, while WASM is invariant (Online sets `InvariantGlobalization=true`) | Medium | D30: vector fields are written empty; dates are written in the current culture as V1 does, and read current culture, then en-US, then invariant. Tested with `de-DE` ([V2 §10](Development-And-Testing.md#v2-10-test-plan-core-app) Culture). |
 | R11 | Trimming breaks DocX, PdfPig, Newtonsoft or MEAI in a Release WASM build | Medium | `TrimmerRootAssembly` and a published smoke test (T18) |
-| R12 | Vendored onnxruntime-web plus the model add about 35 MB to the WASM download | Medium | Lazy-load on first embed, rely on browser caching, and show progress on the first Re-load Story |
+| R12 | ~~Vendored onnxruntime-web plus the model add about 35 MB to the WASM download~~ | — | Gone since 5.2.1: both were removed (VR-T7) |
 | R13 | The probe costs tokens and latency on every Save | Low | Probe only unverified models, and cache the result per provider, host and model |
 | R14 | Library licensing changes. V1 uses DocX 3.0.1. V2 moves to DocX 5, as Online does, and its license terms differ. | Medium | Check the DocX 5 license before T9c. The README records the license. |
 | R17 | Gemini multi-turn tool calls may need "thought signatures", which Online's REST client does not send | Medium | Probe stage B exercises a multi-turn tool exchange. If Gemini fails it, the model is refused with a clear message, and the client fix is a follow-up. |
@@ -1368,7 +1363,7 @@ flowchart LR
 | | |
 |---|---|
 | Status | Built 2026-12-20; B4 (scripted browser run) and the MSIX check in M3 not yet done |
-| Product version | 5.2 ([AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs)) |
+| Product version | 5.2.1 ([AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs)) |
 | Tasks | B1–B5 (create all media), M1–M9 (MCP server) |
 | Builds on | [Architecture.md (SM)](Architecture.md#story-media-sm) (SM decisions, `.stybldmedia`), [Architecture.md (V2)](Architecture.md#core-app-v2) (D decisions), [SecurityReview.md](SecurityReview.md) (SEC-001) |
 

@@ -2,6 +2,5 @@
 AIStoryBuildersV2.Tests/Fixtures/** -text
 
 # Binary model and runtime files are stored as-is.
-*.onnx binary
 *.wasm binary
 *.xls binary

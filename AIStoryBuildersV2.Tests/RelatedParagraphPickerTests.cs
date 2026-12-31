@@ -237,9 +237,8 @@ public class RelatedParagraphPickerTests : IDisposable
     static AIPrompt Prompt(string text) => new() { AIPromptText = text, NumberOfWords = "100", ModelId = "test-model" };
 
     [Fact]
-    public async Task The_service_picks_from_earlier_chapters_with_real_labels_and_no_embedding_model()
+    public async Task The_service_picks_from_earlier_chapters_with_real_labels()
     {
-        _f.Embeddings.Fail = true;
         var chapter = _f.Chapter(2);
         var paragraph = _f.Service.GetParagraphs(chapter)[1];
 

@@ -71,8 +71,8 @@ dotnet publish AIStoryBuildersV2.Web -c Release
 Serve `AIStoryBuildersV2.Web/bin/Release/net11.0/publish/wwwroot` from any static server. The server must:
 
 - fall back to `index.html` for unknown paths
-- serve `.wasm` as `application/wasm`, and serve `.onnx` and `.dat` as `application/octet-stream`
-- keep the `<base href>` correct when the app runs under a sub-path. Test this once with a sub-path, because D18 depends on it.
+- serve `.wasm` as `application/wasm`, and serve `.dat` as `application/octet-stream`
+- keep the `<base href>` correct when the app runs under a sub-path. Test this once with a sub-path.
 
 Before serving, set `DataExchange:BaseUrl` (`https://<gateway-host>/v1/`) and `DataExchange:ExchangeUrl` (`https://<exchange-origin>/`) in `wwwroot/appsettings.json`, or leave them empty to turn off the one-click connect (D34). The WASM host loads `appsettings.json` and `appsettings.{Environment}.json` at startup; a published app's environment is `Production`. `web.config` serves `appsettings.json` with `Cache-Control: no-cache`.
 
@@ -124,7 +124,6 @@ Live tests are skipped unless these are set. Never commit values.
 | `ASB_LIVE_MODEL` | `<model-id>` (must be one that passes the probe) | same |
 | `ASB_LIVE_ENDPOINT` | `https://<resource>.openai.azure.com/`, `http://<ollama-host>:11434/` or `https://<gateway-host>/v1/` | Azure, Ollama and DataExchange only |
 | `ASB_FINGERPRINT_SAMPLE` | `C:\path\to\my-fingerprint.json` (a real file from the fingerprint tool; never commit it) | `RealFingerprintSampleTests` (T19): parses, saves and renders it, and prints the style card to the test output |
-| `ASB_COMPARE_DIR` | `C:\path\to\copy-of-stories` (a **copy** outside the repo, with a `cases.csv`; the run can write to it) | `RelatedComparisonTests` (VR-T2): compares the vector picks with the new ones ([format and steps](Vector-Removal-Plan.md#63-the-comparison-vr-t2)) |
 
 DEBUG builds of the Windows app also read `ASB_DOCUMENTS`. Set it to an empty folder to keep test stories and media away from your real `Documents` folder. **It does not separate settings:** the app still uses the AI keys you saved, so AI steps make real, paid calls. DEBUG builds also list a **Fake (testing)** media provider that makes test pictures and tones for free.
 
@@ -133,7 +132,7 @@ One more variable is not a live test. It rewrites committed test fixtures, so re
 | Variable | Value | Used by |
 |---|---|---|
 | `ASB_UPDATE_GOLDEN` | `1` | Rewrites `Fixtures/Fingerprint/valid-bare.card.txt` (`FingerprintPromptRendererTests`) after a deliberate change to the style card |
-| `ASB_REGENERATE_FIXTURES` | `1` | Rewrites `Fixtures/V1Story/before/` (`StoryReadTests`), `Fixtures/V1Story/graph` (`GraphTests`) and `Fixtures/embeddings.json` (`EmbeddingTests`). Those tests also write the graph and embeddings files when they are missing. |
+| `ASB_REGENERATE_FIXTURES` | `1` | Rewrites `Fixtures/V1Story/before/` (`StoryReadTests`) and `Fixtures/V1Story/graph` (`GraphTests`). `GraphTests` also writes the graph files when they are missing. |
 
 PowerShell, for the current session only:
 
@@ -258,7 +257,7 @@ There is no `Graph/` folder and no `KnowledgeBase/` folder in `before/`.
 4. L2-normalize `v`.
 5. Write each value with `float.ToString(CultureInfo.InvariantCulture)`: shortest round-trip form, exponent form allowed.
 
-Production code never uses this. Tests use it through `FakeEmbeddingGenerator`, an `IEmbeddingGenerator<string, Embedding<float>>` that returns `FixtureVector(text)`.
+Production code never uses this. The fixtures hold these vectors, because V2 must still read old files that have them.
 
 ### TD 3. Golden operations (T2b, one-time manual step)
 A person runs each operation **in V1** on a fresh copy of `before/` and commits the result. Do it on a machine where V1 runs with the **en-US** culture. **Back up `Documents\AIStoryBuilders` first** (see [DE §5](Development-And-Testing.md#de-5-steps-that-need-a-person)).
@@ -417,13 +416,7 @@ LLM output varies, so each check names words that must or must not appear, compa
 | T19 voice, result (2026-11-15) | As above, in the MAUI app, model `claude-opus-5-5` | Two Generates, Undo after each | **Pass.** Without the fingerprint: third person, past tense, adjectives throughout ("She knelt and lifted it free… The silver was dulled and tarnished… in the grey light"). With it: second person and present tense ("You watch Freya crouch in the heather. She lifts the necklace…", "Your hand finds the raven feather"), with past tense only for backstory ("You held this ridge with Father until dusk"), almost no adjectives, a work simile, a fragment ("Then the smoke.") and the fixture's flat close ("The feather stays in your hand."). The recipe leaves the third-person profile text unchanged, so the invariants and directive outweighed it. |
 
 ### TD 8. Embedding self-test sentences (T4)
-`Fixtures/embeddings.json` holds the vectors `LocalEmbeddingGenerator` produces for these five sentences. The WASM self-test must reach cosine ≥ 0.98 for each one.
-
-1. `Balt and his father held the ridge until dusk.`
-2. `The silver necklace was forged from a fallen star.`
-3. `Ravens carry messages for Odin.`
-4. `A cluster of turf houses by the water.`
-5. `` (the empty string)
+Removed with the embedding model (VR-T6).
 
 ### TD 9. Lexical fingerprint fixtures: `Fixtures/Fingerprint/` (T19)
 All content is invented. Real fingerprints quote the author's prose, so they are never committed; `RealFingerprintSampleTests` checks one when `ASB_FINGERPRINT_SAMPLE` names a file ([DE §6](Development-And-Testing.md#de-6-environment-variables-opt-in-live-tests)).
@@ -474,7 +467,7 @@ sounds and record every paid call. They run over the "Forgetting Baldur" fixture
 | `StoryKnowledgeBaseProvider` | Unit | Two stories have isolated roots. Close disposes. The folder is not created until the first write. |
 | KGB KB core | Unit (ported) | KGB's tests for path, store, graph, rewrite, workspace and SafeMarkdown, with the new `PageHref` |
 | `StoryGraphCache` | Unit | Two stories do not share graphs |
-| Embeddings | Unit plus manual | A unit test computes reference vectors for 5 fixture sentences with `LocalEmbeddingGenerator` and commits them as `Fixtures/embeddings.json`. A DEBUG-only **Embedding self-test** button in WASM Settings embeds the same sentences and reports cosine values. Each must be ≥ 0.98 (quantized vs full model). |
+| Related passages | Unit | `RelatedParagraphPickerTests` check the scores. `EmptyVectorTests` check that every writer leaves the vector field empty and keeps its `\|`. |
 | Apps | Manual (§13) | MAUI on Windows alongside V1. WASM in two tabs, then a published build from a plain static server. |
 
 ```bash

@@ -77,7 +77,7 @@ Developmental Edit Report** (plan Q24) then **AIStoryBuilders Worlds** (plan Q41
 - **Settings** — AI Provider (Blazor DataExchange, OpenAI, Azure OpenAI, Anthropic, Google AI, Ollama; the
   artboard shows fewer, UI-Behavior-Spec §6 has the full form), API Key, an endpoint for Azure OpenAI, Ollama or the
   DataExchange gateway (no Api Version, plan D8), Default AI Model (with a **refresh** button that lists models from
-  the provider), a note that *embeddings are handled locally*, and **Save**. Before a key is entered,
+  the provider), and **Save**. Before a key is entered,
   a "get an API key" secondary button links to the provider's console. A small "?" icon button beside each provider's
   key label (Ollama: its endpoint label) opens the steps for getting one (KH).
 - **Logs** — **Export Log** / **Clear Log** + a table of log entries (date + message).
@@ -91,8 +91,8 @@ A tabbed surface (opened for one story). Tabs, left→right:
 
 - **Details** — Story Title (read-only), **Style** dropdown, **Synopsis**, collapsible **System
   Message** and **World Facts** panels. Buttons: **Save** (`save`), **Save Word Doc** (`print`),
-  **Export Project** (`save_alt`), **Export with media** (`perm_media`, only when the story has media), **Delete** (danger), **Re-load Story** (warning, `sync` — rebuilds
-  embeddings + knowledge graph).
+  **Export Project** (`save_alt`), **Export with media** (`perm_media`, only when the story has media), **Delete** (danger), **Re-load Story** (warning, `sync` — saves
+  every story file again and rebuilds the knowledge graph).
   Below the buttons, a **Writing voice** section (new, not in the artboard; plan D33): an `h3.asb-ws-sec`
   heading, a muted `.asb-sub` explainer with a link to the fingerprint tool, an `.asb-subcard` with the
   `fingerprint` icon, name, two-line profile and upload date, then **Upload fingerprint** / **Replace**

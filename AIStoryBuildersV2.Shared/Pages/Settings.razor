@@ -17,18 +17,8 @@
     <AgentSettingsPanel />
 }
 <StorageUsagePanel />
-@if (IsDebug)
-{
-    <EmbeddingSelfTestPanel />
-}
 
 @code {
-#if DEBUG
-    const bool IsDebug = true;
-#else
-    const bool IsDebug = false;
-#endif
-
     /// <summary>Set when the Library sent a first-run user here (UI-Behavior-Spec §1).</summary>
     [SupplyParameterFromQuery(Name = "firstRun")] public bool FirstRun { get; set; }
 

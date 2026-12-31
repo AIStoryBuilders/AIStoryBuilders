@@ -36,11 +36,6 @@
     <PackageReference Include="DiffPlex" Version="1.9.0" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
-    <!-- Reference vectors for the DEBUG embedding self-test (plan §10); made by the Tests project. -->
-    <EmbeddedResource Include="..\AIStoryBuildersV2.Tests\Fixtures\embeddings.json" LogicalName="embeddings.json" Condition="Exists('..\AIStoryBuildersV2.Tests\Fixtures\embeddings.json')" />
-  </ItemGroup>
-
   <ItemGroup>
     <!-- The Help page shows the user guide itself. Its screenshots stay in Docs/ and are served from
          _content/AIStoryBuildersV2.Shared/images/user-guide/. ContentRoot lets the dev server find them there. -->

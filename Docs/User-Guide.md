@@ -441,7 +441,7 @@ All of these are on the **Details** tab.
 | **Save Word Doc** | Saves the whole story as a Word document (`.docx`). |
 | **Export Project** | Saves the whole story, with its knowledge base and writing voice, as a project file (`.stybld`). Use it as a backup, or to move a story to another computer or browser. |
 | **Export with media** | Saves the story with its pictures, recordings and reference sheets as a `.stybldmedia` file. It appears when the story has media. Only version 5.0 and later can open it. |
-| **Re-load Story** | Rebuilds the story's search data and story graph. Use it if chat answers or AI writing seem to miss recent changes. |
+| **Re-load Story** | Saves every story file again and rebuilds the story graph. It also makes stories from older versions smaller. Use it if chat answers or AI writing seem to miss recent changes. |
 | **Delete** | Deletes the story after you confirm. This can't be undone, so export it first. |
 
 **What you should see:**
@@ -800,11 +800,13 @@ Most problems show a message in the top-right corner, like this one:
 **Can I use AI StoryBuilders V1 and this version together?**
 Yes. The Windows version reads and writes the same story files as V1, in `Documents\AIStoryBuilders`. Run only one at a time. If both edit the same story at once, the last save wins.
 
+Don't use **Re-load Story** in V1. It cuts every section that has more than one line down to its first line. **Re-load Story** in this version is safe.
+
 **Where are my stories stored?**
 In the Windows version, in `Documents\AIStoryBuilders`, one folder per story, with media in `Documents\AIStoryBuildersMedia`. In the browser version, in that browser's storage on your computer. Use **Export Project** or **Export with media** to back up either one.
 
 **Is my story sent to the cloud?**
-Only the text the AI needs for a task is sent, and only to the provider you chose in **Settings**. Search data is made on your computer. With Ollama, nothing leaves the computer that runs it.
+Only the text the AI needs for a task is sent, and only to the provider you chose in **Settings**. The app picks the related scenes to send on your computer. With Ollama, nothing leaves the computer that runs it.
 
 **Can the chat change my story without asking?**
 No. The chat only proposes changes. Nothing changes until you click **Apply**.

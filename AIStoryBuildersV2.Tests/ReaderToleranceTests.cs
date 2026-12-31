@@ -23,7 +23,7 @@ public class ReaderToleranceTests : IDisposable
         File.WriteAllText(Ch1("Paragraph1.txt"), "Ridge|Present Day|[Freya]|Line one.\r\nLine two.|" + FixtureVectors.Format("x"));
         var p = _f.Service.GetParagraphs(_f.Chapter(1))[0];
         Assert.Equal("Line one.\nLine two.", p.ParagraphContent);
-        Assert.Single(_f.Service.GetAllParagraphVectorsForChapter(_f.Chapter(1)), e => e.Id == "Ch1_P1");
+        Assert.Equal(FixtureVectors.Of("x"), StoryFormat.ParseVector(StoryFormat.ParseParagraph(File.ReadAllText(Ch1("Paragraph1.txt"))).Vector));
     }
 
     [Fact]
@@ -123,7 +123,6 @@ public class ReaderToleranceTests : IDisposable
         var deVector = "[" + string.Join(",", FixtureVectors.Of("x").Select(v => v.ToString(System.Globalization.CultureInfo.GetCultureInfo("de-DE")))) + "]";
         Assert.Null(StoryFormat.ParseVector(deVector));
         File.WriteAllText(Ch1("Paragraph1.txt"), "Ridge|Years Before|[Balt]|Text.|" + deVector);
-        Assert.DoesNotContain(_f.Service.GetAllParagraphVectorsForChapter(_f.Chapter(1)), e => e.Id == "Ch1_P1");
         Assert.Equal("Text.", _f.Service.GetParagraphs(_f.Chapter(1))[0].ParagraphContent);
     }
 

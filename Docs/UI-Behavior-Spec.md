@@ -266,7 +266,6 @@ The MAUI app has no deep link to this page; its users paste a token or a connect
 | Meter | `RadzenProgressBar Value=EstimatedBytes Max=AssumedQuotaBytes`. Label "Browser storage: {used} of about 5 MB ({pct}%) · {n} stories" **(new)** |
 | Warning at 80% or more | Warning callout: "Browser storage is almost full. Export the stories you want to keep, and delete the ones you don't need." **(new)** |
 | Hidden | When `Persist.GetUsageAsync()` returns null (MAUI) |
-| Embedding self-test (DEBUG only) | Light · `science`, text "Embedding self-test" **(plan, §10)**. Embeds the 5 fixture sentences and lists the cosine against `Fixtures/embeddings.json`. A pass is ≥ 0.98. |
 
 Keyboard (Settings page): Enter in a text field does not submit **(new)**.
 

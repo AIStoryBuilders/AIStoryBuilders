@@ -189,8 +189,7 @@ public class StybldTests : IDisposable
         var library = new LocalStorageStoryLibraryStore(kv, new TestStoryIndexLock());
         var persistence = new ZipStoryPersistence(kv, new TestHost(memfs.Path), library);
         var log = new LogService(new MemoryAppDataStore());
-        var embeddings = new FakeEmbeddingGenerator();
-        var service = new AIStoryBuildersService(new TestHost(memfs.Path), library, persistence, log, embeddings, _target.Orchestrator,
+        var service = new AIStoryBuildersService(new TestHost(memfs.Path), library, persistence, log, _target.Orchestrator,
             new Shared.Graph.StoryGraphCache(), new Shared.Graph.GraphBuilder(), new Shared.Models.AppMetadata { Version = "03.62.00" });
 
         var bytes = _source.Service.ExportProject(await SourceStoryAsync());

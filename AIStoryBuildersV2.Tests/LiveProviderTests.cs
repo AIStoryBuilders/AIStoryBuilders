@@ -36,7 +36,7 @@ public class LiveProviderTests
         Skip.If(options is null, "Set ASB_LIVE_PROVIDER, ASB_LIVE_KEY and ASB_LIVE_MODEL to run live tests.");
         var client = new TemperatureFallbackChatClient(ChatClientFactory.Create(options!, new HttpClient(), isBrowser: false));
         using var f = new ServiceFixture(chat: client);
-        var orchestrator = new OrchestratorMethods(f.Log, f.Embeddings, new FakeChatClientProvider(client),
+        var orchestrator = new OrchestratorMethods(f.Log, new FakeChatClientProvider(client),
             new StubSettings(options!.Provider, options.Model));
 
         var master = new JSONMasterStory

@@ -4,12 +4,10 @@ using System.Text.RegularExpressions;
 namespace AIStoryBuildersV2.Shared.Stories;
 /// <summary>
 /// Cleans text by stripping invisible Unicode characters, normalising whitespace,
-/// and removing control characters before embedding or AI processing.
+/// and removing control characters before AI processing.
 /// </summary>
 public static class TextSanitiser
 {
-    public const int MaxEmbeddingChars = 1500;
-
     private static readonly char[] InvisibleChars =
     {
         '\u200B', // zero-width space

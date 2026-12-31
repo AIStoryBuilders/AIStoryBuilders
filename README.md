@@ -216,10 +216,10 @@ Serve `publish/wwwroot` from any static file server. The server must:
 - for a sub-path, set `<base href="/your-path/">` in `index.html`.
 
 On IIS or Windows Azure App Service, deploy the `web.config` and `wwwroot` from the publish folder together. The
-`web.config` does all of the above, and has the MIME types IIS lacks for `.onnx` and `.mjs`. It also sends the security headers, whose
+`web.config` does all of the above, and it sends the security headers, whose
 Content-Security-Policy matches only the `index.html` from the same publish.
 
-No file is loaded from a CDN: the ONNX runtime, the model and the fonts are in the publish output.
+No file is loaded from a CDN: the scripts and the fonts are in the publish output.
 
 ## License
 
@@ -240,7 +240,7 @@ unmodified in `AIStoryBuildersV2.Shared/wwwroot/media/vendor`, with its license.
 Copyright © Xceed Software Inc. (DocX). Commercial use of AI StoryBuilders V2 needs a commercial license for
 DocX. Others: Radzen.Blazor, Markdig, YamlDotNet, Newtonsoft.Json,
 Blazored.LocalStorage, OllamaSharp, Microsoft.Extensions.AI, OpenAI and Azure.AI.OpenAI (MIT); DiffPlex
-(Apache-2.0); PdfPig and onnxruntime-web (Apache-2.0 / MIT); Microsoft.ML.OnnxRuntime (MIT).
+(Apache-2.0); PdfPig (Apache-2.0).
 
 ## The UI is specified in `Docs/Design`
 

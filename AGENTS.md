@@ -51,6 +51,7 @@ dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Tests.csproj
 | **Never write media inside a story folder.** Images, sound and video go through `IMediaStore`, outside the stories root, and travel only in `.stybldmedia`. Never raise `StybldFormatVersion`; the product version is `AppRelease.Version`. | D35 |
 | Never retry a paid media call, except after HTTP 429. Never replace or delete a made file because a new attempt failed. | SM6, SM15 |
 | Leave vector fields empty and keep their `\|`. Never write `[]`. Write timeline dates in V1's current-culture short form | D30, [VR-D4, VR-D6](Docs/Vector-Removal-Plan.md#3-decisions) |
+| Keep the vector parser in `AIStoryBuildersV2.StoryFiles`. Worlds uses it, and old story files still hold vectors. | [VR-D10](Docs/Vector-Removal-Plan.md#3-decisions) |
 | Before writing story files, delete `\|` from free text and remove line breaks from every field except paragraph content. Readers skip a bad record; they never drop the whole list. | D32 |
 | Never check whether a story exists with `Directory.Exists`. Ask `IStoryLibraryStore`, because in WASM, MEMFS holds only the open story. | D5, D25 |
 | Every method in [V2 §6.2](Docs/Contracts.md#v2-62-stories-sharedstories) MarkDirty list calls `IStoryPersistence.MarkDirty(title)` after its last write. Add any new writing method to that list and to its test. | §6.2 |

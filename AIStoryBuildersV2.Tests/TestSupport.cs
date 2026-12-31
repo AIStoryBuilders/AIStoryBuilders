@@ -82,27 +82,6 @@ public static class FixtureVectors
     public static string Format(string text) => StoryFormat.FormatVector(Of(text));
 }
 
-/// <summary>An embedding generator that returns <see cref="FixtureVectors.Of"/> (Docs/Development-And-Testing.md, TD §2).</summary>
-public sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embedding<float>>
-{
-    public List<string> Inputs { get; } = [];
-
-    /// <summary>When set, every call fails, like a model file that didn't load.</summary>
-    public bool Fail { get; set; }
-
-    public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
-    {
-        if (Fail) throw new HttpRequestException("The model didn't load.");
-        var list = values.ToList();
-        Inputs.AddRange(list);
-        return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(list.Select(v => new Embedding<float>(FixtureVectors.Of(v)))));
-    }
-
-    public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-    public void Dispose() { }
-}
-
 /// <summary>An <see cref="IStoryPersistence"/> that records MarkDirty calls (Docs/Development-And-Testing.md, V2 §10, MarkDirtyCoverageTests).</summary>
 public sealed class RecordingPersistence : IStoryPersistence
 {
@@ -135,8 +114,8 @@ public sealed class ServiceFixture : IDisposable
         Log = new LogService(AppData) { SaveDelay = TimeSpan.FromMinutes(10) };
         Library = new CsvStoryLibraryStore(Dir.Path);
         Chat = chat ?? new ScriptedChatClient();
-        Orchestrator = new OrchestratorMethods(Log, Embeddings, new FakeChatClientProvider(Chat), new StubSettings());
-        Service = new AIStoryBuildersService(new TestHost(Dir.Path), Library, Persistence, Log, Embeddings, Orchestrator,
+        Orchestrator = new OrchestratorMethods(Log, new FakeChatClientProvider(Chat), new StubSettings());
+        Service = new AIStoryBuildersService(new TestHost(Dir.Path), Library, Persistence, Log, Orchestrator,
             GraphCache, new GraphBuilder(), new AppMetadata { Version = StoryStorageConstants.StybldFormatVersion });
     }
 
@@ -149,7 +128,6 @@ public sealed class ServiceFixture : IDisposable
     public LogService Log { get; }
     public CsvStoryLibraryStore Library { get; }
     public RecordingPersistence Persistence { get; } = new();
-    public FakeEmbeddingGenerator Embeddings { get; } = new();
     public AIStoryBuildersService Service { get; }
 
     public string StoryDir => Dir.Combine(FixtureFactory.Title);

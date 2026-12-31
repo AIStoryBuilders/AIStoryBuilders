@@ -7,16 +7,14 @@ using Character = AIStoryBuildersV2.Shared.Models.Character;
 namespace AIStoryBuildersV2.Tests;
 
 /// <summary>
-/// Docs/Vector-Removal-Plan.md §6.4 and §10 (VR-T4): every writer leaves the vector field empty and keeps its "|", without
-/// an embedding model. Old vectors stay until V2 writes their file.
+/// Docs/Vector-Removal-Plan.md §6.4 and §10 (VR-T4): every writer leaves the vector field empty and keeps its "|".
+/// Old vectors stay until V2 writes their file.
 /// </summary>
 public class EmptyVectorTests : IDisposable
 {
     const string Ch1P1 = "Chapters/Chapter1/Paragraph1.txt";
     readonly CultureScope _culture = new("en-US");
     readonly ServiceFixture _f = new();
-
-    public EmptyVectorTests() => _f.Embeddings.Fail = true;
 
     public void Dispose()
     {
@@ -79,8 +77,6 @@ public class EmptyVectorTests : IDisposable
         var written = Tree(_f.StoryDir).Where(f => HasVectorField(f.Key) && !before.ContainsValue(f.Value)).ToList();
         Assert.NotEmpty(written);
         Assert.All(written, f => AssertEmptyVector(f.Key, f.Value));
-        Assert.Empty(_f.Embeddings.Inputs);
-        Assert.DoesNotContain(_f.Log.Lines, l => l.Contains("The model didn't load"));
     }
 
     [Fact]

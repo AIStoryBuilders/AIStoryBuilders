@@ -1549,6 +1549,8 @@ For deletes off the UI thread, use `UIOption.AllDialogs` only on the UI thread, 
 | Location | `S/AIStoryBuildersV2.Shared.csproj` (DocX 5.0.0, PdfPig 0.1.14, Markdig 1.5.1); `AIStoryBuildersV2.Web/wwwroot/js/ort/` (onnxruntime-web 1.21.0); `S/wwwroot/media/vendor/mediabunny.min.js` (1.66.8); `AIStoryBuildersV2.Web.csproj` (Blazored.LocalStorage 4.5.0, no longer on the feed) |
 | Status | Open |
 
+**Update, 5.2.1:** onnxruntime-web, Microsoft.ML.OnnxRuntime and the embedding model were removed. The rest of this finding is still open.
+
 **Description.** DocX (latest 6.1.0), PdfPig (0.1.16) and Markdig (1.8.0) parse or render imported content. DocX also pulls SkiaSharp 2.88.8 and System.IO.Packaging 4.5.0. onnxruntime-web is ten minor versions behind (1.31.1). No `Directory.Packages.props` or NuGet audit settings exist, and there is no third-party inventory. `xunit` 2.9.3 is deprecated (test-only).
 
 **Vulnerable code.**
@@ -1760,7 +1762,7 @@ Collected on 2026-12-22 with `dotnet list <project> package --vulnerable --inclu
 | OpenAI | Shared | 2.14.0 | 2.15.0 | AI client |
 | OllamaSharp | Shared | 5.5.0 | 5.5.7 | AI client |
 | Blazored.LocalStorage | Web | 4.5.0 | not found on the feed | Holds the keys (SEC-003); replace with own interop |
-| Microsoft.ML.OnnxRuntime (+ .Managed) | MAUI, Embeddings.Onnx | 1.24.3 | 1.32.0 | Native runtime loading the bundled model |
+| Microsoft.ML.OnnxRuntime (+ .Managed) | MAUI, Embeddings.Onnx | 1.24.3 | 1.32.0 | **Removed in 5.2.1.** Native runtime loading the bundled model |
 | Microsoft.Maui.Controls (+ Core) | MAUI | 11.0.0 | 11.0.20 | Host framework |
 | CommunityToolkit.Maui | MAUI | 15.0.1 | 18.0.0 | Host framework |
 | Microsoft.WindowsAppSDK | MAUI | 2.5.1 | 2.7.2 | Host framework |
@@ -1775,9 +1777,9 @@ Collected on 2026-12-22 with `dotnet list <project> package --vulnerable --inclu
 
 | Library | Version | Location | Loaded from | Latest | SRI needed? |
 |---|---|---|---|---|---|
-| onnxruntime-web | 1.21.0 | `AIStoryBuildersV2.Web/wwwroot/js/ort/` | Same origin | 1.31.1 (npm) | No |
+| onnxruntime-web (**removed in 5.2.1**) | 1.21.0 | `AIStoryBuildersV2.Web/wwwroot/js/ort/` | Same origin | 1.31.1 (npm) | No |
 | mediabunny | 1.66.8 (MPL-2.0) | `S/wwwroot/media/vendor/mediabunny.min.js` | Same origin | 1.66.8 | No |
-| all-MiniLM-L6-v2 model and vocabulary | n/a | `wwwroot/models/`, `Embeddings.Onnx/Model/` | Same origin or local file | n/a | No |
+| all-MiniLM-L6-v2 model and vocabulary (**removed in 5.2.1**) | n/a | `wwwroot/models/`, `Embeddings.Onnx/Model/` | Same origin or local file | n/a | No |
 | Radzen.Blazor.js | 12.1.9 | `_content/Radzen.Blazor/` | Same origin | 13.8.1 | No |
 
 No CDN, third-party script or external font is referenced by either `index.html`, `app.css` or `kgb.css`, so Subresource Integrity does not apply. The service worker only removes V1's old caches and unregisters itself.

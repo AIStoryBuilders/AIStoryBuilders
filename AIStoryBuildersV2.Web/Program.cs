@@ -35,7 +35,6 @@ builder.Services.AddSingleton<StorageEventBridge>();
 builder.Services.AddSingleton<IStoryIndexLock, BrowserStoryIndexLock>();
 builder.Services.AddSingleton<IStoryLibraryStore, LocalStorageStoryLibraryStore>();
 builder.Services.AddSingleton<IAppDataStore, LocalStorageAppDataStore>();
-builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>, BrowserEmbeddingGenerator>();
 builder.Services.AddSingleton<ISettingsStore, BrowserSettingsStore>();
 builder.Services.AddSingleton<IMediaSettingsStore, BrowserMediaSettingsStore>();
 builder.Services.AddScoped<IMediaStore, OpfsMediaStore>();

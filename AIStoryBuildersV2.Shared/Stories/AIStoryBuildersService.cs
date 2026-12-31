@@ -30,7 +30,6 @@ public partial class AIStoryBuildersService
     private readonly IHostCapabilities _host;
     private readonly IStoryLibraryStore _library;
     private readonly IStoryPersistence _persistence;
-    private readonly IEmbeddingGenerator<string, Embedding<float>> _embeddingGenerator;
     private readonly StoryGraphCache _graphCache;
     private readonly IGraphBuilder _graphBuilder;
     private LogService LogService { get; }
@@ -41,7 +40,6 @@ public partial class AIStoryBuildersService
         IStoryLibraryStore library,
         IStoryPersistence persistence,
         LogService logService,
-        IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
         OrchestratorMethods orchestratorMethods,
         StoryGraphCache graphCache,
         IGraphBuilder graphBuilder,
@@ -51,7 +49,6 @@ public partial class AIStoryBuildersService
         _library = library;
         _persistence = persistence;
         LogService = logService;
-        _embeddingGenerator = embeddingGenerator;
         OrchestratorMethods = orchestratorMethods;
         _graphCache = graphCache;
         _graphBuilder = graphBuilder;

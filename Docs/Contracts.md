@@ -103,7 +103,7 @@ public static class StoryStorageConstants
 
 `AIStoryBuildersService` keeps V1's public method names and signatures ([V2 §4.2](Architecture.md#v2-42-v1-feature-inventory-what-all-current-functionality-means)), except as listed here.
 
-- **Constructor:** `(IHostCapabilities, IStoryLibraryStore, IStoryPersistence, LogService, IEmbeddingGenerator<string, Embedding<float>>, OrchestratorMethods, StoryGraphCache, IGraphBuilder, AppMetadata)`. `BasePath` becomes `host.RootPath`.
+- **Constructor:** `(IHostCapabilities, IStoryLibraryStore, IStoryPersistence, LogService, OrchestratorMethods, StoryGraphCache, IGraphBuilder, AppMetadata)`. `BasePath` becomes `host.RootPath`.
 - **Async changes (D25):**
 
   | V1 | V2 |
@@ -347,15 +347,14 @@ builder.AddProject<Projects.AIStoryBuildersV2_Web>("web");
 
 | Project | TFM after T0 | Package changes |
 |---|---|---|
-| MAUI | `net11.0-windows10.0.19041.0` always. `net11.0-android;net11.0-ios;net11.0-maccatalyst` only when `-p:IncludeMobileTargets=true` (default `false`), so restore does not need the mobile workloads. | `$(MauiVersion)` = 11.0.0 via the workload (11.0.0-rc.2.26505.5 at T0). Add CommunityToolkit.Maui (a version that supports MAUI 11 **(assumed)**). Logging.Debug at 11.0.0. References `AIStoryBuildersV2.Embeddings.Onnx`. |
-| `AIStoryBuildersV2.Embeddings.Onnx` (new, D28) | `net11.0` | Microsoft.ML.OnnxRuntime 1.24.3 and Microsoft.Extensions.AI.Abstractions 10.11.0. The model and vocab come from V1 `Resources/Raw/` and are copied to the output. |
+| MAUI | `net11.0-windows10.0.19041.0` always. `net11.0-android;net11.0-ios;net11.0-maccatalyst` only when `-p:IncludeMobileTargets=true` (default `false`), so restore does not need the mobile workloads. | `$(MauiVersion)` = 11.0.0 via the workload (11.0.0-rc.2.26505.5 at T0). Add CommunityToolkit.Maui (a version that supports MAUI 11 **(assumed)**). Logging.Debug at 11.0.0. |
 | Web | `net11.0` | Components.WebAssembly and DevServer 11.0.0. Keep Blazored.LocalStorage 4.5.0. Add `TrimmerRootAssembly` for DocX (the `Xceed.*` assemblies), PdfPig, Newtonsoft.Json, Microsoft.Extensions.AI (and its Abstractions), OpenAI and YamlDotNet. Add `InvariantGlobalization=true` (D30). |
 | Shared | `net11.0` | Components.Web 11.0.0. Add DocX 5.0.0, PdfPig 0.1.14, Newtonsoft.Json 13.0.4, OllamaSharp 5.5.0, DiffPlex 1.9.0 (KB conflict diff). Keep Radzen `[12.1.9]` and the others at their current versions. |
-| AppHost, ServiceDefaults, Tests | `net11.0` | AppHost falls back to `net10.0` if the Aspire SDK refuses net11 (R2). Tests reference Shared and `Embeddings.Onnx`. |
+| AppHost, ServiceDefaults, Tests | `net11.0` | AppHost falls back to `net10.0` if the Aspire SDK refuses net11 (R2). Tests reference Shared. |
 
 **Workloads.** Workloads belong to an SDK band. SDK `11.0.100` uses the CLI-managed `maui-windows` workload `11.0.0/11.0.100`, which matches `$(MauiVersion)` above. A new band needs it installed again ([DE §2](Development-And-Testing.md#de-2-workloads-t0)).
 
-**Publishing WASM:** `dotnet publish AIStoryBuildersV2.Web -c Release` writes static files to `bin/Release/net11.0/publish/wwwroot`. The host must fall back to `index.html` and serve `.onnx` and `.wasm` with the right MIME types.
+**Publishing WASM:** `dotnet publish AIStoryBuildersV2.Web -c Release` writes static files to `bin/Release/net11.0/publish/wwwroot`. The host must fall back to `index.html` and serve `.wasm` with the right MIME type.
 
 ---
 
