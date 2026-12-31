@@ -661,7 +661,7 @@ Each task is one PR that builds and passes its tests. Every task except VR-T4 al
   *Done when:* `RelatedParagraphPickerTests` pass; `Combine(0.60f, 0.50f, 1f, 0.50f, true)` is 0.645 and `Combine(0.20f, 1f, 0f, 1f, false)` is 0.308 (± 0.001); a candidate with only a word score of 0.05 isn't kept; and the app behaves as before.
 - [x] **VR-T2: The comparison.** Add `RelatedComparisonTests`. A person prepares the copy and `cases.csv`, and judges the report without looking at `key.csv`.
   *Done when:* `Answers_meet_the_bar` passes and the counts are in the PR. **This is a gate: don't start VR-T3 without it.** Needs a person. Passed on 2026-12-31 with AI judging; the counts are in [§6.3](#result-2026-12-31).
-- [ ] **VR-T3: Use the picker.** Switch `CreateMasterStory`, add `chapter` to related passages, and update the service test.
+- [x] **VR-T3: Use the picker.** Switch `CreateMasterStory`, add `chapter` to related passages, and update the service test.
   *Done when:* Generate works with `Embeddings.Fail = true` in a test, and a passage from another timeline carries that timeline's name in the prompt.
 - [ ] **VR-T4: Write empty vectors.** All writers in §4.1, `WriteParagraphRecord` and `RewriteFilesAsync`, with the format tests, the comparer and the import-failure test (§10). In the same PR, so that no rule contradicts the code: the vector parts of [File-Formats.md](File-Formats.md#v1f-5-vector-serialization), D30, and the vector rule in [AGENTS.md](../AGENTS.md), which becomes "Leave vector fields empty and keep their `|`. Never write `[]`."
   *Done when:* no production code calls `GetVectorEmbedding`; the format tests in §10 pass; opening and exporting an old story changes no byte.

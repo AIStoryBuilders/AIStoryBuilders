@@ -45,11 +45,12 @@ public partial class AIStoryBuildersService
             return json;
         }).ToList();
 
-        // RelatedParagraphs with similarity scores (§4.3.5)
-        var relatedWithScores = await GetRelatedParagraphs(objChapter, objParagraph, AIPromptResult);
-        objMasterStory.RelatedParagraphs = relatedWithScores.Select(r =>
+        // RelatedParagraphs with their real labels, so the model can tell another timeline apart (VR-D1, VR-D9)
+        var related = await PickRelatedParagraphsAsync(objChapter, objParagraph, AIPromptResult);
+        objMasterStory.RelatedParagraphs = related.Select(r =>
         {
             var json = ConvertToJSONParagraph(r.Paragraph);
+            json.chapter = r.ChapterSequence;
             json.relevance_score = r.Score;
             return json;
         }).ToList();
@@ -99,8 +100,8 @@ public partial class AIStoryBuildersService
 
     #region public async Task<IReadOnlyList<RelatedPick>> PickRelatedParagraphsAsync(...)
     /// <summary>
-    /// Up to 10 sections from earlier chapters that fit the section being written (VR-D1). Not used by the app yet: it
-    /// replaces <see cref="GetRelatedParagraphs"/> once the comparison in Docs/Vector-Removal-Plan.md §6.3 has passed.
+    /// Up to 10 sections from earlier chapters that fit the section being written (VR-D1). A failure is logged and
+    /// gives no passages, so Generate goes on.
     /// </summary>
     public async Task<IReadOnlyList<RelatedPick>> PickRelatedParagraphsAsync(Chapter chapter, Paragraph paragraph, AIPrompt prompt)
     {
@@ -142,6 +143,7 @@ public partial class AIStoryBuildersService
     #endregion
 
     #region public async Task<List<(Paragraph Paragraph, float Score)>> GetRelatedParagraphs(...)
+    /// <summary>The old picks, by vector. Only the comparison test uses them; VR-T6 deletes this.</summary>
     public async Task<List<(Paragraph Paragraph, float Score)>> GetRelatedParagraphs(Chapter objChapter, Paragraph objParagraph, AIPrompt AIPromptResult)
     {
         // O1 — Build texts to embed with cache-aware logic

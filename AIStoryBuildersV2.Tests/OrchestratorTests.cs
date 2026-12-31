@@ -247,7 +247,8 @@ public class OrchestratorTests : IDisposable
         var paragraph = chapter2.Paragraph[1];
         var before = chapter2.Paragraph.Where(p => p.Sequence < paragraph.Sequence).ToList();
 
-        // The prompt text equals an earlier paragraph, so its vector matches exactly.
+        // The prompt text equals an earlier paragraph. No embedding model is needed (VR-T3).
+        _f.Embeddings.Fail = true;
         var master = await _f.Service.CreateMasterStory(chapter2, paragraph, _f.Service.GetCharacters(story), before,
             new AIPrompt { AIPromptText = "When the smoke cleared, Father was gone.", NumberOfWords = "100", ModelId = "test-model" });
 
@@ -257,6 +258,41 @@ public class OrchestratorTests : IDisposable
         Assert.Equal("When the smoke cleared, Father was gone.", master.RelatedParagraphs[0].contents);
         Assert.InRange(master.RelatedParagraphs.Count, 1, 10);
         Assert.False(string.IsNullOrEmpty(master.TimelineSummary));
+
+        // The section is in "Present Day"; the passage keeps its own labels.
+        var first = master.RelatedParagraphs[0];
+        Assert.Equal((1, 2, "Ridge", "Years Before"), (first.chapter, first.sequence, first.location_name, first.timeline_name));
+        Assert.Equal(["Balt"], first.character_names);
+
+        _chat.EnqueueText("""{"paragraph_content":"a"}""");
+        Assert.Equal("a", await _f.Orchestrator.WriteParagraph(master, Go(), "test-model"));
+        var prompt = _chat.Requests[^1].Last().Text;
+        var passages = prompt[prompt.IndexOf("<related_paragraphs>")..prompt.IndexOf("</related_paragraphs>")];
+        Assert.Contains("""{"chapter":1,"sequence":2,"contents":"When the smoke cleared, Father was gone.","location_name":"Ridge","timeline_name":"Years Before","character_names":["Balt"]}""", passages);
+        // The previous paragraphs keep their shape.
+        Assert.DoesNotContain("\"chapter\":", prompt.Replace(passages, ""));
+    }
+
+    [Fact]
+    public async Task CreateMasterStory_goes_on_without_passages_when_the_earlier_sections_cannot_be_read()
+    {
+        var story = (await _f.Service.GetStorysAsync()).Single();
+        var chapter2 = new Chapter { ChapterName = "Chapter 2", Sequence = 2, Synopsis = "x", Story = story };
+        var paragraph = _f.Service.GetParagraphs(chapter2)[1];
+        // Held open by another program, as OneDrive does.
+        var held = Directory.GetFiles(Path.Combine(_f.StoryDir, "Chapters", "Chapter1"), "Paragraph*.txt")
+            .Select(f => new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.None)).ToList();
+        try
+        {
+            var master = await _f.Service.CreateMasterStory(chapter2, paragraph, _f.Service.GetCharacters(story), [], Go());
+            Assert.Empty(master.RelatedParagraphs);
+            Assert.Equal("Forgetting Baldur", master.StoryTitle);
+            Assert.Contains(_f.Log.Lines, l => l.Contains("GetParagraphs: "));
+        }
+        finally
+        {
+            held.ForEach(h => h.Dispose());
+        }
     }
 
     [Fact]

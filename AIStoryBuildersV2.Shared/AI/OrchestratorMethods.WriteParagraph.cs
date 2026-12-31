@@ -64,7 +64,7 @@ public partial class OrchestratorMethods
                 ["CurrentLocation"] = System.Text.Json.JsonSerializer.Serialize(objJSONMasterStory.CurrentLocation),
                 ["CharacterList"] = System.Text.Json.JsonSerializer.Serialize(objJSONMasterStory.CharacterList),
                 ["RelatedParagraphs"] = System.Text.Json.JsonSerializer.Serialize(
-                    objJSONMasterStory.RelatedParagraphs?.Select(p => new { p.sequence, p.contents, p.location_name, p.timeline_name, p.character_names }) ?? Enumerable.Empty<object>()),
+                    objJSONMasterStory.RelatedParagraphs?.Select(p => new { p.chapter, p.sequence, p.contents, p.location_name, p.timeline_name, p.character_names }) ?? Enumerable.Empty<object>()),
                 ["CurrentParagraph"] = objJSONMasterStory.CurrentParagraph?.contents ?? "",
                 ["Instructions"] = instructions,
                 ["NumberOfWords"] = paramAIPrompt.NumberOfWords.ToString()

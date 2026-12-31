@@ -14,6 +14,8 @@ public class JSONChapter
 
 public class JSONParagraphs
 {
+    /// <summary>The chapter's number. Set only on related passages, which come from other chapters.</summary>
+    public int chapter { get; set; }
     public int sequence { get; set; }
     public string contents { get; set; }
     public string location_name { get; set; }
