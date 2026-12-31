@@ -110,6 +110,12 @@ h3.asb-sec { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; margin:
 .asb-app .rz-button.rz-variant-filled.asb-dark { background: var(--asb-dark); color: #fff; border-color: var(--asb-dark); }
 .asb-icon-btn.rz-button { width: 34px; height: 34px; min-width: 34px; padding: 0; border-radius: 8px;
   border: 1px solid var(--asb-line); background: #fff; color: var(--asb-ink); box-shadow: none; }
+/* The "?" beside a provider key, and its dialog (KH). */
+.asb-app .asb-icon-btn.asb-key-help-btn.rz-button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+  min-width: 26px; min-height: 26px; padding: 0; border: none; background: transparent; color: var(--asb-accent); }
+.asb-app .asb-icon-btn.asb-key-help-btn.rz-button:hover { background: var(--asb-accent-soft); }
+.asb-mk-n .asb-key-help-btn.rz-button { margin-left: 4px; vertical-align: middle; }
+.asb-help-doc.asb-key-help { border: none; box-shadow: none; padding: 0; background: none; border-radius: 0; max-width: none; outline: none; }
 
 /* ---------- workspace top bar ---------- */
 .asb-ws-title { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
@@ -139,7 +145,8 @@ h3.asb-sec { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; margin:
 
 /* ---------- forms ---------- */
 .asb-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
-.asb-field > label { font-size: 12.5px; font-weight: 600; color: var(--asb-ink); }
+.asb-field-head { display: flex; align-items: center; gap: 6px; }
+.asb-field > label, .asb-field-head > label { font-size: 12.5px; font-weight: 600; color: var(--asb-ink); }
 .asb-panel-h { font-size: 15px; font-weight: 700; margin: 0 0 4px; color: var(--asb-ink); }
 .asb-vm-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--asb-line); }
 .asb-vm-row:last-of-type { border-bottom: none; }

@@ -10,6 +10,7 @@ Question numbers restart in some parts, so cite a question with its part: **V2 Q
 | [Story media](#story-media-sm) | SM |
 | [Create all media and the MCP server](#create-all-media-and-the-mcp-server-mc) | MC |
 | [WebMCP in the browser app](#webmcp-in-the-browser-app-wm) | WM |
+| [Provider key help](#provider-key-help-kh) | KH |
 
 ---
 
@@ -115,7 +116,7 @@ IDs are `LF1`–`LF16`. LF1 is also recorded in the parent plan as **D33** (task
 | LF11 | **Missing file → `None`, silently. Unreadable file → `Invalid` with a reason.** Only the Details tab load logs it (`logInvalid: true`), once per mount, without file content. AI calls skip it silently, and the paragraph dialog and the Chat header show that it isn't used. Nothing throws to the caller. | Throw; delete the bad file; log on every AI call | Feature request 4. It matches the reader tolerance in D32. Logging on every Generate and chat turn would flood the shared 1,000-line log. |
 | LF12 | **Upload limit: 1,000,000 bytes**, which is the tool's own importer limit. It is checked before reading, as Library import does ([Library.razor:244-259](../AIStoryBuildersV2.Shared/Pages/Library.razor)), and read with `OpenReadStream(LexicalFingerprintDefaults.MaxFileBytes)`. The default `OpenReadStream` limit is 512,000 bytes, so it would throw for larger files. | 50 MB like `.stybld`; or 64 KB | A real fingerprint is a few KB to a few tens of KB **(assumed; the tool's sample is short text)**, and 1 MB matches what the tool accepts. **Worst case in WASM:** a 1 MB file that doesn't compress becomes about 1.33 MB of base64, and `GetUsageAsync` counts characters × 2, so about 2.7 MB of the assumed 5 MB quota ([StoryContracts.cs:54](../AIStoryBuildersV2.Shared/Stories/StoryContracts.cs)). Real JSON compresses several times over. A quota failure is caught by the flush in [LF §7.1](Architecture.md#lf-71-upload-or-replace). |
 | LF13 | **Writes go through new `AIStoryBuildersService` methods** that end with `_persistence.MarkDirty(title)`, **not** `Touched(title)` ([AIStoryBuildersService.cs:73-77](../AIStoryBuildersV2.Shared/Stories/AIStoryBuildersService.cs)). `SaveLexicalFingerprintAsync` and `RemoveLexicalFingerprintAsync` join the parent [LF §6.2](File-Formats.md#lf-62-stored-file-titlelexicalfingerprintjson) MarkDirty list (whose wording is exactly "end with `_persistence.MarkDirty(title)`") and `MarkDirtyCoverageTests`. | `Touched`, which also marks the story graph stale; a separate service | The fingerprint isn't part of the story graph. `Touched` would make the next AI call rebuild the graph and rewrite `Graph/*.json` for nothing. |
-| LF15 | **One public URL constant in code.** `ToolUrl` holds the real URL. T19b amends the AGENTS.md "no real hostnames" row to allow public, user-clicked links and public AI-provider endpoints in code, never in docs, which is what the code already does. | Load the URL from settings | A user-facing link must work with no setup. The exception already exists in practice and only needs writing down. |
+| LF15 | **One public URL constant in code.** `ToolUrl` holds the real URL. T19b amends the AGENTS.md "no real hostnames" row to allow public, user-clicked links and public AI-provider endpoints in code, never in docs, which is what the code already does. | Load the URL from settings | A user-facing link must work with no setup. The exception already exists in practice and only needs writing down. KH-D1 later allowed links to providers' public pages in docs. |
 | LF16 | **D32 does not apply to the JSON contents.** D32's `\|` and line-break rules exist for V1's pipe-delimited records. This file is JSON, which V1 never reads, and `System.Text.Json` escapes its strings. Only `title` is cleaned (control characters and line breaks removed), because it is shown in the UI. | Apply D32 to every string | Removing characters from directives and quotes would change the fingerprint's meaning |
 | LF14 | **The link is a plain anchor** `<a href="@LexicalFingerprintDefaults.ToolUrl" target="_blank" rel="noopener noreferrer">`, as in [MainLayout.razor:16](../AIStoryBuildersV2.Shared/Layout/MainLayout.razor) | `BrowserInterop.OpenUrlAsync` ([BrowserInterop.cs:67-68](../AIStoryBuildersV2.Shared/Services/BrowserInterop.cs)) | It is the same pattern as the existing footer and Pro links. On MAUI, BlazorWebView opens off-origin links in the system browser **(verified by the owner on 2026-11-15)**. |
 
@@ -268,3 +269,29 @@ Plan: [Agent-Spend-Without-Asking-Plan.md](Agent-Spend-Without-Asking-Plan.md).
 | AS Q1 | Should the toast stay until closed for media and video calls? | No: 8 s for all. |
 | AS Q2 | Should the switch also cover `chat_apply`? | No change: applying a proposal doesn't spend. |
 | AS Q3 | Should the switch be hidden when no group with paid tools is ticked? | No: always shown. |
+
+## Provider key help (KH)
+
+Plan: [Provider-Key-Help-Plan.md](Provider-Key-Help-Plan.md).
+
+| ID | Decision | Rejected alternative | Why |
+|---|---|---|---|
+| KH-D1 | Amend the hard rule: any doc may link to a provider's **public** sign-up, key, billing, download or help page. Private hosts, resource names, keys and personal data stay banned. | User-facing docs only; User Guide only | Feature 1 can't be done under the present rule ([AGENTS.md](../AGENTS.md), LF15), which says "never docs". Owner's choice. |
+| KH-D2 | The text lives in `Docs/User-Guide.md`, and the popup renders the provider's part of it | Text in C# and again in the guide; or a popup that only links to Help | One text can't drift (G3). The guide is already embedded ([csproj](../AIStoryBuildersV2.Shared/AIStoryBuildersV2.Shared.csproj#L47)). Owner's choice. |
+| KH-D3 | Keep the dark "Click here to get one" button and add the "?" | Replace the button; or make it open the popup | New users keep the one-click route and V1's wording (V2 Q9). The "?" is always there, including during **Replace**. Owner's choice. |
+| KH-D4 | Cover seven topics: OpenAI, Azure OpenAI, Anthropic, Google AI, ElevenLabs, Blazor DataExchange, Ollama | Leave out Ollama and DataExchange | Every provider in the list gets an answer. Ollama explains the download and address. Owner's choice. |
+| KH-D5 | Provider URLs used by code live in one class, `ProviderKeyHelp`. A test checks that the guide's part contains the same URL. | Read the URL out of the guide's first link | The dark button needs a URL without parsing Markdown, and a reordered link must not change it silently |
+| KH-D6 | One `KeyHelpTopic` enum, mapped from both `LlmProvider` and `MediaProvider` | A parameter for each enum | Google AI and OpenAI are in both enums and need the same help |
+| KH-D7 | Use a Radzen dialog | Tooltip or `RadzenPopup` | The app uses dialogs everywhere and has no tooltip or popup today. A dialog holds steps and links, works by keyboard and touch, and closes with Escape. |
+| KH-D8 | Links open in a new tab (Windows: the system browser). The guide's provider parts contain no in-page links. | Allow "see also" links to other guide sections | An in-page link becomes `help#…` ([HelpMarkdown.cs](../AIStoryBuildersV2.Shared/Markdown/HelpMarkdown.cs#L90)). In the popup it would leave Settings and lose an unsaved key (G4). |
+| KH-D9 | The DataExchange link comes from `DataExchangeOptions.TokensUrl` and is added below the guide text. No link when it is null. | A fixed URL | The address differs per installation (D34), and it isn't a public key page under KH-D1 |
+| KH-D10 | The "?" is a sibling of the `<label>`, not inside it | Put it in the label | A button inside a label muddles clicks and what screen readers announce |
+| KH-D11 | Update the outdated Anthropic and Google addresses | Leave them, since they still redirect | Anthropic's old address redirects twice today; redirects can end. See §6.1. |
+| KH-D12 | Testable logic goes in plain C# classes, not in `.razor` files | Add bUnit | The test project never renders components. Adding a framework for one button isn't worth it. |
+
+| # | Question | Default if unanswered |
+|---|---|---|
+| KH Q1 | Which ElevenLabs permission does lip sync need? Its public docs weren't conclusive. | Leave it out of the steps. If M9 finds the name, add it as "for lip sync in the Windows app". |
+| KH Q2 | Should SEC-022 be fixed in the same release? The fix is one line, but the Windows app must be checked again. | No: keep it separate |
+| KH Q3 | Radzen should return focus to the "?" when the dialog closes. If M6 shows it doesn't, should the button do it? | Yes: focus the button after the dialog closes, in KH-T4. Add no code for it otherwise. |
+| KH Q4 | Should the Quick Start video be recorded again to show the "?"? | No |

@@ -96,21 +96,22 @@ An agent can't complete these on its own. Leave them unchecked and report them (
 |---|---|---|
 | T0 | Workload update | [DE §2](Development-And-Testing.md#de-2-workloads-t0) |
 | T2b | Golden fixtures | Copy `AIStoryBuildersV2.Tests/Fixtures/V1Story/before/` into `Documents\AIStoryBuilders\` on a machine with V1 installed. Do each operation in [TD §3](Development-And-Testing.md#td-3-golden-operations-t2b-one-time-manual-step) in the V1 UI. Copy each result back to `after-<operation>/` and commit it. **Back up your own V1 stories first**, and remove the fixture story afterwards. |
-| T5, T6, T7b, T16 | Live provider checks | Set the [DE §6](Development-And-Testing.md#de-6-environment-variables-opt-in-live-tests) variables, or enter a key in Settings |
+| T5, T6, T7b, T16 | Live provider checks | Set the [DE §6](Development-And-Testing.md#de-6-environment-variables-opt-in-live-tests) variables, or enter a key in Settings. [Get an API key](User-Guide.md#get-an-api-key) shows where to get one. |
 | T6 | A model that fails the probe | Run Ollama locally with a model that has no tool support, set `OLLAMA_ORIGINS` ([DE §7](Development-And-Testing.md#de-7-provider-notes-for-the-browser-wasm)), and try to verify it |
 | T9a, T10a, T18 | V1 coexistence | Open a V2-edited story in V1 and the reverse, and import V2's `.stybld` into V1 |
 | T11, T15 | Visual match | Compare with the artboards at 1440 px |
 | T12b | Speech-to-text in WebView2 | Try the microphone button in the MAUI app |
 | M3 | MSIX listens on loopback | Build the MSIX ([DE §4a](Development-And-Testing.md#de-4a-building-the-microsoft-store-package)), turn on the MCP server, run the guard checks ([MC §10](Development-And-Testing.md#mc-10-test-plan-create-all-media-and-the-mcp-server)) |
-| B4 | Browser run of Create all media | Scripted Create all media in Edge and Chrome with real keys |
+| B4 | Browser run of Create all media | Scripted Create all media in Edge and Chrome with real keys ([Get an API key](User-Guide.md#get-an-api-key)) |
 | T20 | Blazor DataExchange end to end | With the exchange running locally ([DE §3](Development-And-Testing.md#de-3-running-the-apps)): in the WASM app, click **Use in AIStoryBuilders** on the exchange and check that `/connect/dataexchange` drops the code from the address bar, connects, and opens the Library; then generate a paragraph and use Story Chat with a Gemini, a Claude and a GPT model. In the MAUI app (DEBUG), pick **Blazor DataExchange**, paste a `dx_` token, load the model list, Save (probe), and check **Get a token** opens the system browser; then try **Have a connect code?** with a code copied from the exchange. |
 | T19e | Writing voice link | **Done (2026-11-15).** The owner clicked **Get your lexical fingerprint** in the MAUI app and it opened in the system browser. The rest of the MAUI pass was done the same day: upload, refusal of a bad file, replace with confirm, remove with confirm, the Invalid card and chip, the paragraph dialog note, Delete removing the file, and the `11-writing-voice.png` screenshot. |
 | T19e | V1 round trip | **Done (2026-11-15)** with V1 03.62.00 built unpackaged from commit `4fd86d8` (the last V1 commit in this repo): V2 exported a story with a fingerprint, V1 imported it, opened it and exported it again, and V2 imported V1's export and showed the fingerprint on **Writing voice**. `LexicalFingerprint.json` had the same SHA-256 at every step, and V1's Delete removed it with the story. To repeat: `git archive 4fd86d8` into an empty folder, then `dotnet build AIStoryBuilders.csproj -f net10.0-windows10.0.22621.0 -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true` and run `AIStoryBuilders.exe` from `bin`. |
 | T19f | Live style check | **Done (2026-11-15), pass.** See [TD §7](Development-And-Testing.md#td-7-expected-ai-outcomes-live-tests-and-manual-checks), rows "T19 voice". |
-| T21h | OpenAI images | In Settings, add a working OpenAI key and choose OpenAI for images. Make one image with reference sheets. Google and ElevenLabs were checked live on 2026-12-19. These calls cost money. |
-| T21v | Real keys in a browser | Use the browser app with a Google AI key and make one image, one recording and one motion clip |
+| T21h | OpenAI images | In Settings, add a working OpenAI key ([Get an API key](User-Guide.md#get-an-api-key)) and choose OpenAI for images. Make one image with reference sheets. Google and ElevenLabs were checked live on 2026-12-19. These calls cost money. |
+| T21v | Real keys in a browser | Use the browser app with a Google AI key ([Get an API key](User-Guide.md#get-an-api-key)) and make one image, one recording and one motion clip |
 | T21w | Safari | Repeat the browser checks in current Safari |
 | T21x | Screenshots | Add screenshots of real images to the user guide's chapter 13 |
+| KH-T5 | Provider key help | What is left of [KH §10](Development-And-Testing.md#kh-10-test-plan): M3 with a real key in the browser app, and M8 in a Windows Release build. Signed in to each provider, follow the steps in the "?" popup and correct any button name that differs (M9). |
 | Q25 | Store submission | Try the packaged app ([DE §4a](Development-And-Testing.md#de-4a-building-the-microsoft-store-package)), then upload the `.msix` in Partner Center, update the listing's description and screenshots, and submit |
 
 ### DE 6. Environment variables (opt-in live tests)
@@ -119,7 +120,7 @@ Live tests are skipped unless these are set. Never commit values.
 | Variable | Example value | Used by |
 |---|---|---|
 | `ASB_LIVE_PROVIDER` | `Anthropic`, `OpenAI`, `AzureOpenAI`, `GoogleAI`, `Ollama` or `DataExchange` | T7b, T16 integration tests |
-| `ASB_LIVE_KEY` | `<api-key>` | same |
+| `ASB_LIVE_KEY` | `<api-key>` ([Get an API key](User-Guide.md#get-an-api-key)) | same |
 | `ASB_LIVE_MODEL` | `<model-id>` (must be one that passes the probe) | same |
 | `ASB_LIVE_ENDPOINT` | `https://<resource>.openai.azure.com/`, `http://<ollama-host>:11434/` or `https://<gateway-host>/v1/` | Azure, Ollama and DataExchange only |
 | `ASB_FINGERPRINT_SAMPLE` | `C:\path\to\my-fingerprint.json` (a real file from the fingerprint tool; never commit it) | `RealFingerprintSampleTests` (T19): parses, saves and renders it, and prints the style card to the test output |
@@ -554,7 +555,7 @@ Run all of them with `dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Test
 | | → `AIStoryBuildersService.IsSupportedVersion("05.00.00")` | `false` |
 | | → give the package bytes to `ImportProjectAsync` | `ImportMessages.Incompatible`, nothing written |
 | | → unsafe path, wrong file type, too large, newer format | Refused or dropped as in §7.4 |
-| Live (opt-in) | `LiveMediaTests` with `ASB_LIVE_MEDIA_GOOGLE_KEY`, `_OPENAI_KEY`, `_ELEVENLABS_KEY` | One image, one sentence, one 3 s clip |
+| Live (opt-in) | `LiveMediaTests` with `ASB_LIVE_MEDIA_GOOGLE_KEY`, `_OPENAI_KEY`, `_ELEVENLABS_KEY` ([Get an API key](User-Guide.md#get-an-api-key)) | One image, one sentence, one 3 s clip |
 | Manual | V1 and V2 4.0 with a real package, under both extensions | Refused with a message |
 | Manual | Desktop: a 10-chapter story, all three outputs; play in Windows Media Player | Plays, in sync |
 | Manual | Media tab and editor at 1440, 900 and 400 px | Usable |
@@ -617,3 +618,53 @@ Run all of them with `dotnet test AIStoryBuildersV2.Tests/AIStoryBuildersV2.Test
 | A real AI agent in a browser | Not done; needs a person with a WebMCP agent |
 | AS M1–M5 on 24 December 2026, Debug build, scripted with Playwright and Chrome 159: switch warning (**Keep asking** / **Turn on**); with asking on, the dialog shows and **Don't allow** declines; with the switch on, the estimate carries `confirmWithUser`, no dialog, one toast per call (three identical calls, three toasts); a second tab follows; clicking a toast shows "Asking again", turns the switch off in both tabs, and the next paid call shows the dialog. The paid call was `settings_test_connection` with no key saved, so nothing was charged. | Pass |
 | AS M1–M5 in the Windows app, and from a real agent | Not done; needs a person |
+
+## Provider key help (KH)
+
+### KH 10. Test plan
+
+`ProviderKeyHelpTests.cs`:
+
+| Test | Asserts |
+|---|---|
+| `Every_provider_has_a_topic_except_Fake` | Over all values of both enums: `Fake` gives null, every other value gives a topic |
+| `Shared_providers_share_a_topic` | Google AI and OpenAI give the same topic from both enums |
+| `Every_topic_has_a_guide_section` | `LoadSection(HeadingId)` isn't null or blank for all seven topics |
+| `The_guide_links_to_the_same_page_as_the_app` | Each section contains `href="{PageUrl}"` when `PageUrl` isn't null |
+| `Sections_never_leave_the_page` | No section contains `href="help` or `<img` |
+| `Section_links_go_to_known_hosts` | Every `href` is `https` and its host is in the test's list: the hosts of `PageUrl`, plus `help.openai.com` and `learn.microsoft.com` |
+| `Docs_have_no_outdated_key_pages` | The four files in §6.5 don't contain the two addresses the app used before KH. Find the repository root as `LoadGuide_EveryScreenshotIsShipped` does. |
+| `Docs_link_to_the_key_pages` | README.md links to the Google AI, OpenAI and ElevenLabs pages; the video README links to ElevenLabs; Development-And-Testing.md links to `User-Guide.md#get-an-api-key` |
+
+`HelpMarkdownTests.cs`:
+
+| Test | Asserts |
+|---|---|
+| `RenderSection_ReturnsOnlyThatSection` | The §6.2 sample; no heading, nothing from the next section |
+| `RenderSection_StopsAtAHigherHeading` | Stops at a level-2 heading; keeps level-4 content |
+| `RenderSection_UnknownOrWrongLevel_ReturnsNull` | Null for a missing id and for a level-2 id |
+| `Render_ExternalLinksOpenOutsideTheApp` | `target="_blank" rel="noopener noreferrer"` |
+
+Manual checks, in the browser app and the Windows app. The Windows checks need a person ([DE §5](Development-And-Testing.md#de-5-steps-that-need-a-person)).
+
+| # | Step | Expected |
+|---|---|---|
+| M1 | Pick each provider in turn and click its "?" | The right title and steps. Fake (DEBUG) has no "?". |
+| M2 | Type part of a key, open and close the popup | The typed text is still there |
+| M3 | With a chat key saved, then after **Replace**. Saving a chat key needs a real one, because the model is tested first. | The "?" is there both times |
+| M4 | Click a link in the popup, and the same link on the Help page | New tab in the browser app, system browser in the Windows app. The app stays where it was. |
+| M5 | Click each media row's "?" while the row shows No key, the key box, and Configured (any text can be saved as a media key) | Same steps as the chat provider for Google AI and OpenAI |
+| M6 | Keyboard only: Tab to "?", Enter, Enter again, Tab to a link, Escape | The second Enter does nothing. Focus is visible, and returns to the "?" on closing (KH Q3). |
+| M7 | 375 px wide window | The dialog fits, and the rows wrap without overlap |
+| M8 | DataExchange with and without `ExchangeUrl` set. Browser: `wwwroot/appsettings.Development.json` sets it and `appsettings.json` leaves it empty. Windows: DEBUG builds set it and Release builds don't. | **Get a token** is shown only when it is set |
+| M9 | Signed in to each provider, follow the steps | Button names and order match the provider's site |
+
+Results:
+
+| Where and when | Result |
+|---|---|
+| Browser app, Debug, 31 December 2026, scripted in the Claude app's browser and in Edge | M1, M2 and M4 to M8 pass. M3 passes with a made-up saved key, not a real one. The dark button opens the right page for OpenAI, Azure OpenAI, Anthropic and Google AI. |
+| Windows app, Debug, 31 December 2026, scripted through its WebView | M1, M2, M3 (a real saved key) and M7 pass. M4 passes for a popup link (Ollama, opened in Edge). M5 passes in each row's current state only. M6 passes from the "?" on. M8 passes with the address set. |
+| M8 in a Windows Release build | Not done |
+| M9 | Not done; needs a person signed in to each provider |
+| An AI agent's question opening over the popup | Not checked |

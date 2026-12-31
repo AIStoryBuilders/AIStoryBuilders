@@ -20,7 +20,8 @@ npm install
 ```
 
 Narration (only when `scenes.json` text changes). `ELEVENLABS_SETTINGS` points to an `appsettings.json` with an
-`ElevenLabs` section (`BaseUrl`, `ApiKey`, `MichaelVoiceId` or `VoiceId`, `TtsModelId`, voice settings). The key is
+`ElevenLabs` section (`BaseUrl`, `ApiKey`, `MichaelVoiceId` or `VoiceId`, `TtsModelId`, voice settings). Get the
+key from the [ElevenLabs API keys page](https://elevenlabs.io/app/developers/api-keys). It is
 read from that file and never printed.
 
 ```bash

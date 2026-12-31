@@ -31,25 +31,40 @@ public static partial class HelpMarkdown
 
     public static HelpDocument LoadGuide(string pagePath = "help")
     {
+        return Render(ReadGuide(), pagePath);
+    }
+
+    /// <summary>The HTML under one level-3 heading of the guide, without the heading, or null when there is no such heading (KH-D2).</summary>
+    public static string? LoadSection(string headingId) => RenderSection(ReadGuide(), headingId);
+
+    /// <summary>As <see cref="LoadSection"/>, for any Markdown. The section ends at the next heading of level 1 to 3.</summary>
+    public static string? RenderSection(string markdown, string headingId, string pagePath = "help")
+    {
+        // The whole document is parsed, so heading ids and link references are the same as on the Help page.
+        var doc = Markdig.Markdown.Parse(markdown ?? "", Pipeline);
+        var start = doc.ToList().FindIndex(b => b is HeadingBlock { Level: 3 } h && h.GetAttributes().Id == headingId);
+        if (start < 0) return null;
+
+        using var writer = new StringWriter();
+        var renderer = CreateRenderer(writer, pagePath);
+        foreach (var block in doc.Skip(start + 1).TakeWhile(b => b is not HeadingBlock { Level: <= 3 })) renderer.Render(block);
+        writer.Flush();
+        return writer.ToString();
+    }
+
+    static string ReadGuide()
+    {
         using var stream = typeof(HelpMarkdown).Assembly.GetManifestResourceStream(GuideResource)
             ?? throw new InvalidOperationException($"Embedded resource '{GuideResource}' is missing.");
         using var reader = new StreamReader(stream);
-        return Render(reader.ReadToEnd(), pagePath);
+        return reader.ReadToEnd();
     }
 
     public static HelpDocument Render(string markdown, string pagePath = "help")
     {
         var doc = Markdig.Markdown.Parse(markdown ?? "", Pipeline);
         using var writer = new StringWriter();
-        var renderer = new HtmlRenderer(writer);
-        Pipeline.Setup(renderer);
-
-        var fallback = renderer.ObjectRenderers.FindExact<CodeBlockRenderer>() ?? new CodeBlockRenderer();
-        renderer.ObjectRenderers.RemoveAll(r => r is Markdig.Renderers.Html.Inlines.LinkInlineRenderer or Markdig.Renderers.Html.Inlines.AutolinkInlineRenderer);
-        renderer.ObjectRenderers.Insert(0, new LinkRenderer(pagePath));
-        renderer.ObjectRenderers.Insert(0, new FlowchartRenderer(fallback));
-
-        renderer.Render(doc);
+        CreateRenderer(writer, pagePath).Render(doc);
         writer.Flush();
 
         var sections = doc.Descendants<HeadingBlock>()
@@ -57,6 +72,18 @@ public static partial class HelpMarkdown
             .Select(h => new HelpSection(h.GetAttributes().Id!, PlainText(h.Inline)))
             .ToList();
         return new HelpDocument(writer.ToString(), sections);
+    }
+
+    static HtmlRenderer CreateRenderer(TextWriter writer, string pagePath)
+    {
+        var renderer = new HtmlRenderer(writer);
+        Pipeline.Setup(renderer);
+
+        var fallback = renderer.ObjectRenderers.FindExact<CodeBlockRenderer>() ?? new CodeBlockRenderer();
+        renderer.ObjectRenderers.RemoveAll(r => r is Markdig.Renderers.Html.Inlines.LinkInlineRenderer or Markdig.Renderers.Html.Inlines.AutolinkInlineRenderer);
+        renderer.ObjectRenderers.Insert(0, new LinkRenderer(pagePath));
+        renderer.ObjectRenderers.Insert(0, new FlowchartRenderer(fallback));
+        return renderer;
     }
 
     static string E(string s) => WebUtility.HtmlEncode(s);

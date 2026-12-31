@@ -41,6 +41,38 @@ public class HelpMarkdownTests
     }
 
     [Fact]
+    public void RenderSection_ReturnsOnlyThatSection()
+    {
+        var html = HelpMarkdown.RenderSection("### A key\n\n1. Open the [key page](https://example.com/k).\n\n### B key\n\nText", "a-key");
+
+        Assert.NotNull(html);
+        Assert.Contains("<li>Open the <a href=\"https://example.com/k\" target=\"_blank\" rel=\"noopener noreferrer\">key page</a>.</li>", html);
+        Assert.DoesNotContain("A key", html);
+        Assert.DoesNotContain("Text", html);
+    }
+
+    [Fact]
+    public void RenderSection_StopsAtAHigherHeading()
+    {
+        var html = HelpMarkdown.RenderSection("### A key\n\nOne\n\n#### More\n\nTwo\n\n## Next\n\nThree", "a-key");
+
+        Assert.NotNull(html);
+        Assert.Contains("One", html);
+        Assert.Contains("Two", html);
+        Assert.DoesNotContain("Three", html);
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("top")]
+    public void RenderSection_UnknownOrWrongLevel_ReturnsNull(string id) =>
+        Assert.Null(HelpMarkdown.RenderSection("## Top\n\n### A key\n\nOne", id));
+
+    [Fact]
+    public void Render_ExternalLinksOpenOutsideTheApp() =>
+        Assert.Contains("<a href=\"https://example.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Site</a>", HelpMarkdown.Render("[Site](https://example.com/)").Html);
+
+    [Fact]
     public void Render_PointsAnchorsAtTheHelpPage()
     {
         var html = HelpMarkdown.Render("See [Settings](#1-connect-an-ai-provider).").Html;

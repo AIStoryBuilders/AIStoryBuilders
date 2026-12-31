@@ -9,6 +9,7 @@ The task lists (§12), acceptance criteria (§13) and file-by-file change lists 
 | [Story media](#story-media-sm) | SM |
 | [Create all media and the MCP server](#create-all-media-and-the-mcp-server-mc) | MC |
 | [WebMCP in the browser app](#webmcp-in-the-browser-app-wm) | WM |
+| [Provider key help](#provider-key-help-kh) | KH |
 
 ---
 
@@ -562,3 +563,57 @@ Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before 
 | AS6 | Delete confirmations are unchanged. |
 | AS7 | No log line, toast or result contains an API key or tool arguments beyond the schema facts the dialog already shows. |
 | AS8 | Docs and screenshots 65 and 66 match the new switch. |
+
+## Provider key help (KH)
+
+Plan: [Provider-Key-Help-Plan.md](Provider-Key-Help-Plan.md). Decisions: [KH](Decisions.md#provider-key-help-kh). A § with no part code is a section of the plan.
+
+### KH 8. File-by-file changes
+`S/` = `AIStoryBuildersV2.Shared/`.
+
+| File | New/Modified | Change |
+|---|---|---|
+| `S/Settings/ProviderKeyHelp.cs` | New | §6.1 |
+| [`S/Markdown/HelpMarkdown.cs`](../AIStoryBuildersV2.Shared/Markdown/HelpMarkdown.cs) | Modified | `LoadSection`, `RenderSection`, shared renderer setup (§6.2) |
+| `S/Components/Settings/KeyHelpButton.razor` | New | §6.3 |
+| `S/Components/Settings/KeyHelpDialog.razor` | New | §6.3 |
+| [`S/Components/Common/DialogExtensions.cs`](../AIStoryBuildersV2.Shared/Components/Common/DialogExtensions.cs) | Modified | `ShowKeyHelpAsync` |
+| [`S/Components/Settings/LlmSettingsForm.razor`](../AIStoryBuildersV2.Shared/Components/Settings/LlmSettingsForm.razor) | Modified | Label rows with the "?"; `ConsoleUrl` returns `DataExchange.TokensUrl` for DataExchange and otherwise the `PageUrl` from `ProviderKeyHelp` |
+| [`S/Components/Settings/MediaSettingsPanel.razor`](../AIStoryBuildersV2.Shared/Components/Settings/MediaSettingsPanel.razor) | Modified | A "?" after each provider's name |
+| [`S/wwwroot/app.css`](../AIStoryBuildersV2.Shared/wwwroot/app.css) | Modified | §6.4 |
+| `AIStoryBuildersV2.Tests/ProviderKeyHelpTests.cs` | New | §10 |
+| [`AIStoryBuildersV2.Tests/HelpMarkdownTests.cs`](../AIStoryBuildersV2.Tests/HelpMarkdownTests.cs) | Modified | `RenderSection` tests, external link test |
+| [User-Guide.md](User-Guide.md), [README.md](../README.md), [Development-And-Testing.md](Development-And-Testing.md), [tools/QuickStartVideo/README.md](../tools/QuickStartVideo/README.md) | Modified | §6.5, §6.6. Development-And-Testing also gets the §10 tests and a DE §5 row for the Windows check. |
+| [AGENTS.md](../AGENTS.md), [Architecture.md](Architecture.md) | Modified | §6.7. Architecture V2 §5.6 Settings row also mentions the "?". |
+| [Decisions.md](Decisions.md) | Modified | LF15 note; new "Provider key help (KH)" part with KH-D1 to KH-D12 and KH Q1 to KH Q4 |
+| [Implementation-Tasks.md](Implementation-Tasks.md) | Modified | New "KH" part: §8, §12, §13 |
+| [Docs/README.md](README.md) | Modified | **KH** row in the parts table; the infographic in the list |
+| [UI-Behavior-Spec.md](UI-Behavior-Spec.md) | Modified | §6.1 and §6.2: the "?" and its dialog. §6.6: the "?", and correct the drift: the buttons are **Check**, **Replace** and **Clear**, not "Change key" and "Clear key". |
+| [Contracts.md](Contracts.md) | Modified | §6.1 to §6.3 of this plan |
+| [Design/DESIGN.md](Design/DESIGN.md) | Modified | Settings: the "?" beside key labels |
+| `Docs/images/user-guide/01-settings-first-run.png`, `03-settings-media-keys.png`, `04-settings-saved.png` | Modified | Retaken; the "?" is visible |
+| `Docs/images/user-guide/64-help.png` | Modified | Retaken; it shows the Help contents list and "Before you start", and both change |
+| [Provider-Key-Help-Plan-Infographic.html](Provider-Key-Help-Plan-Infographic.html) | Ships with this plan | No task creates it; KH-T1 lists it in Docs/README.md |
+
+No change is needed in the MAUI or Web projects.
+
+### KH 12. Implementation tasks
+Each task is one PR. Run the three commands in [AGENTS.md](../AGENTS.md) before ticking.
+
+- [x] **KH-T1 Rule and records.** The §6.7 edits; the KH parts in Decisions.md and Implementation-Tasks.md; the KH row and infographic in Docs/README.md. *Done when:* no doc still says provider links are never allowed in docs, and every KH ID can be found from Docs/README.md.
+- [x] **KH-T2 Guide and doc links.** The new guide section (§6.6) and every row of §6.5, leaving out only the mentions of the "?", which KH-T4 adds. *Done when:* existing Help tests pass, and the Help page lists **Get an API key** and its links open.
+- [x] **KH-T3 Shared logic.** `ProviderKeyHelp`, `LoadSection`, `RenderSection`, the switch of `ConsoleUrl` to `ProviderKeyHelp`, every unit test in §10, the §6.1 and §6.2 contracts in Contracts.md, and the §10 test plan in Development-And-Testing.md. *Done when:* all tests pass, and the dark button opens the §6.1 address for all four providers.
+- [x] **KH-T4 The "?" and its popup.** Both components, `ShowKeyHelpAsync`, the styles, the two settings panels, the guide's mentions of the "?", the UI-Behavior-Spec, Contracts (§6.3), DESIGN and Architecture V2 §5.6 edits, and a DE §5 row for KH-T5. *Done when:* M1, M2 and M5 to M8 pass in the browser app.
+- [ ] **KH-T5 Checks by a person, and screenshots.** M1 to M8 in the Windows app, M3 and M4 also in the browser app, M9 for each provider; correct any step that differs; retake the four screenshots with no key or account name visible. *Done when:* the results are recorded in Development-And-Testing.md, screenshots 01, 03 and 04 show the "?", and 64 lists **Get an API key**. Leave it unticked, with the reason, for any provider nobody could sign in to. **Still open (31 December 2026):** M3 with a real key in the browser app, M8 in a Windows Release build, and M9, which needs someone signed in to each provider. The rest is done; results are in [KH §10](Development-And-Testing.md#kh-10-test-plan).
+
+### KH 13. Acceptance criteria
+| # | Criterion |
+|---|---|
+| KH1 | Every place in §6.5 has a working link |
+| KH2 | Every provider except Fake has a "?" beside its key field (Ollama: its endpoint field) in every key state, in both apps |
+| KH3 | The popup's steps are the User Guide's text for that provider, with no second copy in code |
+| KH4 | Opening, using and closing the popup never changes or clears anything typed in Settings |
+| KH5 | The dark button still works as before, with the current addresses |
+| KH6 | Links open outside the app, and the app makes no new network requests |
+| KH7 | The "?" and the popup work with the keyboard alone, and the "?" has a spoken name that includes the provider |
+| KH8 | No doc holds a private host, key, resource name or personal data |

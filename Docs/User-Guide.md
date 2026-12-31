@@ -15,11 +15,11 @@ You need:
 
 | What | Details |
 |---|---|
-| An AI provider | An account and API key with **Blazor DataExchange** (prepaid credits for OpenAI, Anthropic and Google models through one key), **OpenAI**, **Azure OpenAI**, **Anthropic** or **Google AI**. Or a computer that runs **Ollama**, which needs no key. |
+| An AI provider | An account and API key with [Blazor DataExchange](#blazor-dataexchange-token) (prepaid credits for OpenAI, Anthropic and Google models through one key), [OpenAI](https://platform.openai.com/api-keys), [Azure OpenAI](#azure-openai-key), [Anthropic](https://platform.claude.com/keys/api-keys) or [Google AI](https://aistudio.google.com/apikey). Or a computer that runs [Ollama](https://ollama.com/download), which needs no key. [Get an API key](#get-an-api-key) has the steps for each. |
 | A capable model | The app tests each model before you can use it. The model must be able to call tools and return structured answers. Small or older models may fail the test. |
-| For Azure OpenAI | Your endpoint URL (`https://<resource>.openai.azure.com/`) and your model deployment name. |
-| For Ollama | The endpoint URL of the computer that runs Ollama (`http://<ollama-host>:11434/`). |
-| Optional: pictures, voices and video | An API key from **Google AI** (images, voices and motion clips), **OpenAI** (images) or **ElevenLabs** (voices). Each company charges you directly. |
+| For Azure OpenAI | Your endpoint URL (`https://<resource>.openai.azure.com/`) and your model deployment name. [Where to find them](#azure-openai-key). |
+| For Ollama | The endpoint URL of the computer that runs Ollama (`http://<ollama-host>:11434/`). [How to set it up](#ollama-setup). |
+| Optional: pictures, voices and video | An API key from [Google AI](https://aistudio.google.com/apikey) (images, voices and motion clips), [OpenAI](https://platform.openai.com/api-keys) (images) or [ElevenLabs](https://elevenlabs.io/app/developers/api-keys) (voices). Each company charges you directly. |
 | Browser version | A current desktop browser. Stories are kept in that browser's storage, which holds about 5 MB. Pictures and sound are kept separately in the browser. |
 | Windows version | Windows 10 (version 2004) or later. |
 | Optional | A manuscript you already have (`.docx`, `.pdf`, `.txt` or `.md`), or a project exported from AI StoryBuilders (`.stybld` or `.stybldmedia`). |
@@ -48,6 +48,73 @@ flowchart LR
     D --> X[Export a Word document or project]
 ```
 
+## Get an API key
+
+An API key lets the app use an AI company's service on your account, and that company charges you directly.
+A key works like a password: don't share it, and set a spending limit if the company offers one.
+In the app, click **?** beside a key to see the same steps.
+
+### OpenAI key
+
+1. Open the [OpenAI API keys page](https://platform.openai.com/api-keys) and sign in, or create an account.
+2. Click **Create new secret key** and leave the permissions on **All**.
+3. Copy the key now. It starts with `sk-` and is shown only once.
+4. Add credit under **Billing**. A ChatGPT subscription doesn't pay for API use.
+
+For pictures, OpenAI may first ask you to [verify your organization](https://help.openai.com/en/articles/10910291-api-organization-verification).
+
+### Azure OpenAI key
+
+You need an Azure subscription, and three things from it: a key, an endpoint and a deployment name.
+
+1. Open the [Azure portal](https://portal.azure.com/) and create an **Azure OpenAI** resource.
+   Microsoft's [step-by-step guide](https://learn.microsoft.com/azure/foundry-classic/openai/how-to/create-resource) shows how.
+2. Deploy a model and note its **deployment name**. The app asks for that name, not the model's.
+3. In the resource, open **Resource Management**, then **Keys and Endpoint**.
+4. Copy **KEY 1** or **KEY 2**, and the **Endpoint**, which looks like `https://<resource>.openai.azure.com/`.
+
+### Anthropic key
+
+1. Open the [Anthropic API keys page](https://platform.claude.com/keys/api-keys) and sign in, or create an account.
+2. Click **Create key** and give it a name.
+3. For its scope, choose one workspace, not the whole organization.
+4. Copy the key now. It is shown only once.
+5. Buy credits on the [billing page](https://platform.claude.com/spending/billing). The key doesn't work without them.
+
+### Google AI key
+
+1. Open the [Google AI Studio API keys page](https://aistudio.google.com/apikey), sign in with a Google account and accept the terms.
+2. Copy the key that is already there, or click **Create API key**.
+3. For pictures and motion clips, [set up billing](https://aistudio.google.com/docs/billing). The free tier doesn't include them.
+
+A new key can take a minute to start working. If an older key is refused, create a new one.
+
+### ElevenLabs key
+
+1. Open the [ElevenLabs API keys page](https://elevenlabs.io/app/developers/api-keys) and sign in, or create an account.
+2. Create a key. New keys are restricted, so allow **Text to Speech** and read access to **Voices**.
+3. Copy the key now. It is shown only once.
+
+### Blazor DataExchange token
+
+One token works with OpenAI, Anthropic and Google models, paid from prepaid credits.
+
+1. Sign in to Blazor DataExchange and buy credits.
+2. In the browser version, click **Use in AIStoryBuilders** there. It sets up everything for you.
+3. Otherwise, open the exchange's token list, create a token and copy it. It starts with `dx_`.
+
+If the app doesn't show **Get a token**, ask whoever runs your exchange for its address.
+
+### Ollama setup
+
+Ollama runs AI models on your own computer. It needs no key and costs nothing to use.
+
+1. [Download Ollama](https://ollama.com/download), install it and start it.
+2. Download a model that can call tools.
+3. In the app, enter Ollama's address. On the same computer it is `http://localhost:11434/`.
+
+For the browser version, also set `OLLAMA_ORIGINS` to the app's address on the computer that runs Ollama.
+
 ## 1. Connect an AI provider
 
 Do this first. Until a model is verified, you can't create or write stories. The first time you open the app, it takes you straight to **Settings**.
@@ -59,7 +126,7 @@ Do this first. Until a model is verified, you can't create or write stories. The
 
    ![The AI Provider list](images/user-guide/02-settings-providers.png)
 
-3. Paste your key in **API Key:**. If you don't have one, click the dark button under the field, for example **An Anthropic API Key is required (Click here to get one)**. It opens the provider's website.
+3. Paste your key in **API Key:**. If you don't have one, click **?** beside **API Key:** for the steps, which are also in [Get an API key](#get-an-api-key). The dark button under the field, for example **An Anthropic API Key is required (Click here to get one)**, goes straight to the provider's website.
 4. For **Azure OpenAI**, **Ollama** or **Blazor DataExchange**, enter the endpoint URL.
 5. Pick a model from the model list. If the list doesn't load, click **Type a name instead** and type the model or deployment name. The refresh button beside the list reloads it.
 6. Optional: click **Test connection** to check the key and model.
@@ -81,7 +148,7 @@ Only models under **Verified models** appear in the app's model lists.
 
 ### Connect with Blazor DataExchange
 
-Blazor DataExchange sells prepaid credits that work with OpenAI, Anthropic and Google models through one key.
+Blazor DataExchange sells prepaid credits that work with OpenAI, Anthropic and Google models through one key. See [how to get a token](#blazor-dataexchange-token).
 
 - **One click (browser version):** sign in to Blazor DataExchange and click **Use in AIStoryBuilders**. AI StoryBuilders opens its **Connect Blazor DataExchange** page, gets a key, tests the recommended model and saves both. You see **Connected.** and your credit balance, then the library.
 - **By hand:** in **Settings**, pick **Blazor DataExchange**. Paste an API token (tokens start with `dx_`; **Get a token** opens the exchange's token list), or click **Have a connect code?**, paste a connect code and click **Connect**. A code works once, for about a minute.
@@ -406,7 +473,7 @@ You can give each section a picture, give each character a voice, and turn any p
 ### Turn it on
 
 1. Click **Settings** and find **Images, voices and video**.
-2. Click **Add key** beside a provider, paste the key and save it. **Use my AI Settings key** reuses your chat key when it's from the same company.
+2. Click **Add key** beside a provider, paste the key and save it. You get a key from [Google AI](https://aistudio.google.com/apikey), [OpenAI](https://platform.openai.com/api-keys) or [ElevenLabs](https://elevenlabs.io/app/developers/api-keys); click **?** beside the name for the steps. **Use my AI Settings key** reuses your chat key when it's from the same company.
 3. Choose a provider for **Images**, **Voices** and **Motion clips**. In the Windows app you can also choose one for **Lip sync**; it stays off until you do. Each shows the model it uses.
 
 | Provider | Images | Voices | Motion clips | Lip sync (Windows app) |
@@ -673,19 +740,19 @@ Most problems show a message in the top-right corner, like this one:
 |---|---|---|
 | The app opens on **Settings**, or the library says "Connect an AI provider and verify a model before you create or write stories." | No provider is set up, or no model is verified. | Follow [1. Connect an AI provider](#1-connect-an-ai-provider). |
 | A model list says "No verified models. Verify a model in Settings." | There's no verified model. | Save a model in **Settings** so it's verified. |
-| "Invalid API Key - must start with: sk-" | The OpenAI key is incomplete or isn't an OpenAI key. | Copy the full key again. |
+| "Invalid API Key - must start with: sk-" | The OpenAI key is incomplete or isn't an OpenAI key. | Copy the full key again, or [get a new one](#openai-key). |
 | "Enter the API key for this provider and endpoint. A saved key is only sent where it was saved for." | You changed the provider or the endpoint address. | Paste the key for the new address and click **Save**. |
 | "Enter an API key.", "Enter the endpoint URL." or "Pick or type a model name." | A required field is empty. | Fill in the field and click **Save**. |
 | "Enter a full URL that starts with https:// or http://." | The endpoint isn't a full web address. | Enter it like `https://<resource>.openai.azure.com/`. |
 | "`<model>` did not pass the `<stage>` check: `<message>` Nothing was saved." | The model couldn't connect, call a tool, or read a small story graph correctly. | Check the key and endpoint. If the stage is the tool call or knowledge graph check, pick a larger, newer model. |
-| "The provider rejected the API key (`<code>`). Check the key in Settings." | The key is wrong, expired or out of credit. | Click **Replace** and paste a valid key. |
+| "The provider rejected the API key (`<code>`). Check the key in Settings." | The key is wrong, expired or out of credit. | Click **Replace** and paste a valid key. [Get an API key](#get-an-api-key) shows where to find one and which companies need credit first. |
 | "The browser blocked the request to `<host>`, or it couldn't be reached." | Browser version only. The provider doesn't accept requests from this page, or it's down. | For Ollama, set `OLLAMA_ORIGINS` to the app's address. For Azure OpenAI, allow the app's address in the resource's CORS settings. |
 | "This connect link has expired or was already used. …" | A Blazor DataExchange connect code works once, for about a minute. | Click **Use in AIStoryBuilders** on the exchange again, or copy a new code. |
 | "Your Blazor DataExchange account has too many API tokens. …" | The exchange limits tokens per account. | Revoke a token you don't use, then connect again. |
 | "The browser couldn't reach Blazor DataExchange at `<host>`. …" | The exchange is down, or doesn't accept requests from this page. | Try again later. |
 | "Model '`<model>`' has not passed the capability check. Verify it in Settings." | The model was removed from **Verified models**, or you changed provider. | Add the model again, or pick another one. |
-| "Add an API key in Settings" | The key was cleared. | Enter a key in **Settings** and click **Save**. |
-| "AI provider authentication failed: `<message>`" | The provider refused the key during an AI task. | Check or replace the key in **Settings**. |
+| "Add an API key in Settings" | The key was cleared. | Enter a key in **Settings** and click **Save**. See [Get an API key](#get-an-api-key). |
+| "AI provider authentication failed: `<message>`" | The provider refused the key during an AI task. | Check or replace the key in **Settings**. See [Get an API key](#get-an-api-key). |
 | "Story Title is required" | The title is empty. | Type a title. |
 | "Story Title cannot contain / \ : * ? " < > \| or #", "Story Title cannot contain '..'." or "Story Title cannot start or end with a space or a dot." | The title has characters that can't be used in a file name. | Remove them. |
 | "'`<title>`' is a reserved name. Choose another title." | Windows reserves that name, for example `CON` or `NUL`. | Pick another title. |

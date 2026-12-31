@@ -78,7 +78,8 @@ Developmental Edit Report** (plan Q24) then **AIStoryBuilders Worlds** (plan Q41
   artboard shows fewer, UI-Behavior-Spec §6 has the full form), API Key, an endpoint for Azure OpenAI, Ollama or the
   DataExchange gateway (no Api Version, plan D8), Default AI Model (with a **refresh** button that lists models from
   the provider), a note that *embeddings are handled locally*, and **Save**. Before a key is entered,
-  a "get an API key" secondary button links to the provider's console.
+  a "get an API key" secondary button links to the provider's console. A small "?" icon button beside each provider's
+  key label (Ollama: its endpoint label) opens the steps for getting one (KH).
 - **Logs** — **Export Log** / **Clear Log** + a table of log entries (date + message).
 
 ## 2. Story Workspace  (`StoryWorkspace.dc.html`)

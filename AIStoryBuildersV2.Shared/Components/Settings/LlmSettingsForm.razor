@@ -26,7 +26,10 @@
         @if (LlmDefaults.RequiresKey(provider))
         {
             <div class="asb-field">
-                <label for="asb-key">API Key:</label>
+                <div class="asb-field-head">
+                    <label for="asb-key">API Key:</label>
+                    <KeyHelpButton Topic="@ProviderKeyHelp.TopicFor(provider)" />
+                </div>
                 @if (prefilledKey is { } received && newKey == received.ApiKey)
                 {
                     <div class="row">
@@ -74,7 +77,14 @@
         @if (LlmDefaults.RequiresEndpoint(provider))
         {
             <div class="asb-field">
-                <label for="asb-endpoint">@EndpointLabel</label>
+                <div class="asb-field-head">
+                    <label for="asb-endpoint">@EndpointLabel</label>
+                    @* The other providers with an endpoint have the "?" beside their key. *@
+                    @if (provider == LlmProvider.Ollama)
+                    {
+                        <KeyHelpButton Topic="KeyHelpTopic.Ollama" />
+                    }
+                </div>
                 @if (EndpointFromConfiguration)
                 {
                     @* D34: this site's configuration names the gateway, so the URL is shown, not typed. *@
@@ -277,14 +287,10 @@
     };
 
     /// <summary>Where to get a key; null hides the button. DataExchange's comes from the host's configuration (D34).</summary>
-    string? ConsoleUrl(LlmProvider p) => p switch
-    {
-        LlmProvider.DataExchange => DataExchange.TokensUrl,
-        LlmProvider.OpenAI => "https://platform.openai.com/api-keys",
-        LlmProvider.AzureOpenAI => "https://portal.azure.com/",
-        LlmProvider.Anthropic => "https://console.anthropic.com/settings/keys",
-        _ => "https://aistudio.google.com/app/apikey",
-    };
+    string? ConsoleUrl(LlmProvider p) =>
+        p == LlmProvider.DataExchange ? DataExchange.TokensUrl
+        : ProviderKeyHelp.TopicFor(p) is { } topic ? ProviderKeyHelp.Get(topic).PageUrl
+        : null;
 
     string? KeyError
     {

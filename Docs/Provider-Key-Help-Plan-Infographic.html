@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show people where to get a provider key: infographic</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#edebf2,#15141c);--panel:light-dark(#fffdf9,#1f1d29);--ink:light-dark(#1c1a27,#f0eef6);
+  --muted:light-dark(#5d5868,#aca6ba);--line:light-dark(#d9d5e4,#373346);--accent:light-dark(#5B4FD6,#a79ff5);
+  --soft:light-dark(#e4dffa,#2d2850);--ok:light-dark(#1F7A46,#6fd09a);--bad:light-dark(#BE123C,#ff8fa6);--warm:light-dark(#B45309,#f2b063)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:0;max-width:68ch}.m{color:var(--muted)}small{font-size:14px;color:var(--muted)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.in{max-width:1180px;margin:auto;padding:0 max(4vw,18px)}
+header{padding:56px 0 40px}header p{font-size:19px;margin-top:14px}
+section{padding:38px 0;border-top:1px solid var(--line)}section>.in{display:grid;gap:22px}
+.head{display:grid;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:18px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.c.hl{border-top:4px solid var(--accent)}.c.w{border-top:4px solid var(--warm)}.c.ok{border-top:4px solid var(--ok)}
+.c b.id{color:var(--accent);font-family:ui-monospace,Consolas,monospace}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:640px}th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--muted)}.y{color:var(--ok);font-weight:650}.x{color:var(--bad);font-weight:650}
+.pill{display:inline-block;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:650}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;counter-reset:s}
+ol.flow li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:14px;font-size:15px}
+ol.flow li::before{content:counter(s);font:700 22px Georgia,serif;color:var(--accent);display:block}
+ol.flow li.out{border-top-color:var(--warm)}ol.flow b{display:block}
+.fan{display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(0,1.3fr);align-items:center}
+.fan .arr{text-align:center;font-size:30px;color:var(--accent)}
+.fan .to{display:grid;gap:12px}
+@media (max-width:640px){.fan{grid-template-columns:minmax(0,1fr);gap:8px}.fan .arr{transform:rotate(90deg)}}
+.mock{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:14px;align-content:start}
+.lbl{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
+.q{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--accent);color:var(--accent);font-weight:700;font-size:14px;flex:none}
+.box{border:1px solid var(--line);border-radius:8px;padding:9px 12px;color:var(--muted);font-size:15px}
+.dark{background:var(--ink);color:var(--panel);border-radius:6px;padding:8px 12px;font-size:14.5px;justify-self:start}
+.mk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid var(--line);padding-top:12px;font-size:15px}
+.mk>span:first-child{flex:1 1 150px}.mk .lbl{font-size:15px}
+.btn{border:1px solid var(--line);border-radius:6px;padding:5px 12px;font-size:14px}
+.dlg{box-shadow:0 10px 30px rgb(0 0 0/.16)}
+.dlg ol{margin:0;padding-left:20px;font-size:15px;display:grid;gap:5px}.dlg .ft{justify-self:end}
+.dlg .ti{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px}
+footer{padding:26px 0 50px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header><div class="in">
+  <span class="pill">Plan · KH · Docs/Provider-Key-Help-Plan.md</span>
+  <h1 style="margin-top:14px">Show people where to get a provider key</h1>
+  <p>AI StoryBuilders needs a key from an outside company, but no document links to the page where you get one, and the media key rows give no help at all. This plan adds the <b>links to the docs</b> and a <b>"?" beside every key</b> that opens the same steps in the app.</p>
+</div></header>
+
+<section><div class="in">
+  <div class="head"><h2>Before and after</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>Where</th><th>Today</th><th>After</th></tr></thead>
+    <tbody>
+      <tr><td>User Guide, README, developer docs</td><td class="x">Name the companies, no key links</td><td class="y">Link to the key page or to its steps</td></tr>
+      <tr><td>Settings, chat key</td><td>A dark button, gone once a key is typed or saved</td><td class="y">Same button, plus a "?" that is always there</td></tr>
+      <tr><td>Settings, media keys</td><td class="x">No help</td><td class="y">A "?" on every provider row</td></tr>
+      <tr><td>Ollama</td><td>Only a short hint in the browser app</td><td class="y">A "?" with download and address steps</td></tr>
+      <tr><td>Anthropic and Google links in the app</td><td>Old addresses that still redirect or work</td><td class="y">Current addresses, guarded by tests</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>One text, used twice</h2><p class="m">The User Guide is already built into the app for the Help page. The popup shows one part of it, so the two can't say different things.</p></div>
+  <div class="fan">
+    <div class="c hl"><h3>User-Guide.md</h3><p>New section <b>Get an API key</b>, with one part for each of seven providers</p><small>Edit here, and everything changes</small></div>
+    <div class="arr" aria-hidden="true">→</div>
+    <div class="to">
+      <div class="c ok"><h3>The "?" popup</h3><p><code>HelpMarkdown.LoadSection("anthropic-key")</code></p></div>
+      <div class="c ok"><h3>The Help page</h3><p>The whole guide, as today</p></div>
+      <div class="c ok"><h3>README and developer docs</h3><p>Link to the section instead of repeating it</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>What you'll see</h2><p class="m">Sketches, not screenshots.</p></div>
+  <div class="g3">
+    <div class="mock">
+      <h3>Chat key</h3>
+      <div class="lbl">API Key: <span class="q" aria-hidden="true">?</span></div>
+      <div class="box">Paste the key</div>
+      <div class="dark">An Anthropic API Key is required (Click here to get one)</div>
+      <small>The dark button stays. The "?" is there in every state, including Replace.</small>
+    </div>
+    <div class="mock">
+      <h3>Media keys</h3>
+      <div class="mk"><span><span class="lbl">Google AI <span class="q" aria-hidden="true">?</span></span><small>Images, voices, motion clips</small></span><span class="btn">Add key</span></div>
+      <div class="mk"><span><span class="lbl">OpenAI <span class="q" aria-hidden="true">?</span></span><small>Images</small></span><span class="btn">Add key</span></div>
+      <div class="mk"><span><span class="lbl">ElevenLabs <span class="q" aria-hidden="true">?</span></span><small>Voices, lip sync</small></span><span class="btn">Add key</span></div>
+    </div>
+    <div class="mock dlg">
+      <div class="ti"><h3>Get an Anthropic API key</h3><span aria-hidden="true">✕</span></div>
+      <ol>
+        <li>Open the <u>Anthropic API keys page</u> and sign in.</li>
+        <li>Click <b>Create key</b> and name it.</li>
+        <li>Choose one workspace as its scope.</li>
+        <li>Copy the key now. It is shown only once.</li>
+        <li>Buy credits on the <u>billing page</u>.</li>
+      </ol>
+      <span class="btn ft">Close</span>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>The seven topics</h2><p class="m">Addresses checked 31 December 2026 without signing in. The Azure portal refused the automated check, so a person must confirm it.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>Provider</th><th>Page</th><th>What trips people up</th></tr></thead>
+    <tbody>
+      <tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com/api-keys</a></td><td>A ChatGPT subscription doesn't pay for API use. Pictures may need a verified organization.</td></tr>
+      <tr><td>Azure OpenAI</td><td><a href="https://portal.azure.com/">portal.azure.com</a></td><td>Needs three things: key, endpoint and deployment name</td></tr>
+      <tr><td>Anthropic</td><td><a href="https://platform.claude.com/keys/api-keys">platform.claude.com/keys/api-keys</a></td><td>Choose one workspace, not the whole organization. Credits are needed first.</td></tr>
+      <tr><td>Google AI</td><td><a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a></td><td>Pictures and motion clips need billing set up</td></tr>
+      <tr><td>ElevenLabs</td><td><a href="https://elevenlabs.io/app/developers/api-keys">elevenlabs.io/app/developers/api-keys</a></td><td>New keys are restricted: allow Text to Speech and read access to Voices</td></tr>
+      <tr><td>Blazor DataExchange</td><td>Set per installation</td><td>The link is shown only when an address is configured</td></tr>
+      <tr><td>Ollama</td><td><a href="https://ollama.com/download">ollama.com/download</a></td><td>No key. The browser app also needs <code>OLLAMA_ORIGINS</code>.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>From "?" to a working key</h2><p class="m"><span style="color:var(--accent)">■</span> in the app &nbsp; <span style="color:var(--warm)">■</span> on the provider's site</p></div>
+  <ol class="flow">
+    <li><b>Click "?"</b>beside the key</li>
+    <li><b>Read the steps</b>anything typed in Settings stays</li>
+    <li><b>Click the link</b>new tab, or the system browser on Windows</li>
+    <li class="out"><b>Create the key</b>sign in, create, copy</li>
+    <li><b>Paste and save</b>the app tests the model, as today</li>
+  </ol>
+  <div class="g3">
+    <div class="c w"><h3>Steps can't be loaded</h3><p>The popup says so and offers the provider's page.</p></div>
+    <div class="c w"><h3>Link is blocked or moved</h3><p>The error is in the other tab. The app and the popup stay as they were.</p></div>
+    <div class="c w"><h3>A provider moves its page</h3><p>Change one address, and the tests fail until the User Guide matches.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Key decisions</h2></div>
+  <div class="g3">
+    <div class="c ok"><b class="id">KH-D1</b><h3>Docs may link to public provider pages</h3><p>Private hosts, resource names and keys stay banned. <span class="m">Changes a hard rule in AGENTS.md. Owner's choice.</span></p></div>
+    <div class="c ok"><b class="id">KH-D2</b><h3>The User Guide is the only text</h3><p><span class="m">Rejected: a second copy in C#, or a popup that only links to Help. Owner's choice.</span></p></div>
+    <div class="c ok"><b class="id">KH-D3</b><h3>Keep the dark button</h3><p>New users keep the one-click route. <span class="m">Owner's choice.</span></p></div>
+    <div class="c ok"><b class="id">KH-D4</b><h3>Cover every provider</h3><p>Including Ollama and Blazor DataExchange. <span class="m">Owner's choice.</span></p></div>
+    <div class="c ok"><b class="id">KH-D7</b><h3>A dialog, not a tooltip</h3><p>It holds steps and links, and works with keyboard and touch.</p></div>
+    <div class="c ok"><b class="id">KH-D8</b><h3>Links never leave Settings</h3><p>No in-page links in the popup, so an unsaved key is never lost.</p></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Tasks: one PR each</h2></div>
+  <div class="g3">
+    <div class="c hl"><b class="id">KH-T1</b><h3>Rule and records</h3><p>Amend the "never docs" rule and register the plan.</p><small>Done when: no doc still bans these links.</small></div>
+    <div class="c hl"><b class="id">KH-T2</b><h3>Guide and doc links</h3><p>The new section, and links in four documents.</p><small>Done when: Help lists the section and its links open.</small></div>
+    <div class="c hl"><b class="id">KH-T3</b><h3>Shared logic</h3><p><code>ProviderKeyHelp</code>, <code>LoadSection</code> and all unit tests.</p><small>Done when: tests pass and the dark button uses the new addresses.</small></div>
+    <div class="c hl"><b class="id">KH-T4</b><h3>The "?" and its popup</h3><p>Two components, styles and both settings panels.</p><small>Done when: M1, M2 and M5 to M8 pass in the browser app.</small></div>
+    <div class="c hl"><b class="id">KH-T5</b><h3>Checks by a person</h3><p>The Windows app, each provider's signed-in steps, and four screenshots.</p><small>Done when: results are recorded and the screenshots are current.</small></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Tests that guard it</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>Test</th><th>Catches</th></tr></thead>
+    <tbody>
+      <tr><td><code>Every_topic_has_a_guide_section</code></td><td>A renamed or deleted guide heading</td></tr>
+      <tr><td><code>The_guide_links_to_the_same_page_as_the_app</code></td><td>An address changed in only one place</td></tr>
+      <tr><td><code>Section_links_go_to_known_hosts</code></td><td>A mistyped or unexpected link</td></tr>
+      <tr><td><code>Sections_never_leave_the_page</code></td><td>A link that would lose an unsaved key</td></tr>
+      <tr><td><code>Docs_have_no_outdated_key_pages</code></td><td>Old addresses left in a doc</td></tr>
+      <tr><td><code>Every_provider_has_a_topic_except_Fake</code></td><td>A new provider added without help</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Open questions</h2></div>
+  <div class="g2">
+    <div class="c w"><h3>KH Q1</h3><p>Which ElevenLabs permission does lip sync need?</p><small>Default: leave it out until a signed-in check finds it.</small></div>
+    <div class="c w"><h3>KH Q2</h3><p>Fix SEC-022 (<code>noopener</code> on the dark button) in the same release?</p><small>Default: no, keep it separate.</small></div>
+    <div class="c w"><h3>KH Q3</h3><p>If focus doesn't return to the "?" on closing, add code for it?</p><small>Default: yes, but Radzen should already do it.</small></div>
+    <div class="c w"><h3>KH Q4</h3><p>Record the Quick Start video again?</p><small>Default: no.</small></div>
+  </div>
+</div></section>
+
+<footer><div class="in"><small>Source: <a href="Provider-Key-Help-Plan.md">Provider-Key-Help-Plan.md</a>. Holds public provider pages only (KH-D1). No keys, private hosts or personal data.</small></div></footer>
+</body>
+</html>

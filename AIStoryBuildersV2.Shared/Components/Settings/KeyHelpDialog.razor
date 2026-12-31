@@ -1,0 +1,37 @@
+@* How to get one provider's key. The steps are the user guide's own text (KH-D2). *@
+@inject DialogService Dialogs
+
+<div class="asb-help-doc asb-key-help" tabindex="-1" @ref="body">
+    @if (Html is null)
+    {
+        <p>This help couldn't be loaded. You can also find it under Help, in Get an API key.</p>
+    }
+    else
+    {
+        @((MarkupString)Html)
+    }
+    @if (LinkUrl is not null)
+    {
+        <RadzenLink Path="@LinkUrl" Target="_blank" rel="noopener noreferrer" Icon="open_in_new" Text="@LinkText" />
+    }
+</div>
+<div class="asb-dialog-actions">
+    <RadzenButton Text="Close" ButtonStyle="ButtonStyle.Light" Click="@(() => Dialogs.Close())" />
+</div>
+
+@code {
+    ElementReference body;
+
+    /// <summary>From <see cref="Markdown.HelpMarkdown"/> only; null shows the fallback text.</summary>
+    [Parameter] public string? Html { get; set; }
+    [Parameter] public string? LinkUrl { get; set; }
+    [Parameter] public string LinkText { get; set; } = "";
+
+    /// <summary>Starts at the text, so a second Enter doesn't open the provider's site.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await body.FocusAsync(preventScroll: true); }
+        catch (Exception ex) when (ex is JSException or InvalidOperationException) { }
+    }
+}

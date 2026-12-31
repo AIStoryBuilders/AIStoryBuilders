@@ -9,6 +9,7 @@ Types, interfaces, settings, prompts, UI strings and provider requests that code
 | [Story media](#story-media-sm) | SM |
 | [Create all media and the MCP server](#create-all-media-and-the-mcp-server-mc) | MC |
 | [WebMCP in the browser app](#webmcp-in-the-browser-app-wm) | WM |
+| [Provider key help](#provider-key-help-kh) | KH |
 
 ---
 
@@ -1200,3 +1201,90 @@ Task<bool> OpenForAgentAsync(string title);   // browser: unpacks a story beside
 | `check(expected)` | Lists the tools and runs `app_info` as an agent would; returns what is wrong or null |
 
 In the browser app, export tools download the file and return `"{name} (in the browser's downloads)"`. Import tools take no `path`: the user chooses the file.
+
+## Provider key help (KH)
+
+### KH 6.1 `ProviderKeyHelp` (`Shared/Settings/ProviderKeyHelp.cs`)
+```csharp
+namespace AIStoryBuildersV2.Shared.Settings;
+
+public enum KeyHelpTopic { OpenAI, AzureOpenAI, Anthropic, GoogleAI, ElevenLabs, DataExchange, Ollama }
+
+/// <param name="Title">The dialog's title.</param>
+/// <param name="HeadingId">The id of the level-3 heading in Docs/User-Guide.md.</param>
+/// <param name="PageUrl">The provider's public page; null for DataExchange (D34).</param>
+public sealed record KeyHelpEntry(KeyHelpTopic Topic, string Title, string HeadingId, string? PageUrl);
+
+public static class ProviderKeyHelp
+{
+    public static KeyHelpTopic? TopicFor(LlmProvider provider);     // null for Fake
+    public static KeyHelpTopic? TopicFor(MediaProvider provider);   // null for Fake
+    public static KeyHelpEntry Get(KeyHelpTopic topic);
+}
+```
+
+| Topic | Title | HeadingId | PageUrl |
+|---|---|---|---|
+| `OpenAI` | Get an OpenAI API key | `openai-key` | `https://platform.openai.com/api-keys` |
+| `AzureOpenAI` | Get an Azure OpenAI key and endpoint | `azure-openai-key` | `https://portal.azure.com/` |
+| `Anthropic` | Get an Anthropic API key | `anthropic-key` | `https://platform.claude.com/keys/api-keys` |
+| `GoogleAI` | Get a Google AI API key | `google-ai-key` | `https://aistudio.google.com/apikey` |
+| `ElevenLabs` | Get an ElevenLabs API key | `elevenlabs-key` | `https://elevenlabs.io/app/developers/api-keys` |
+| `DataExchange` | Get a Blazor DataExchange token | `blazor-dataexchange-token` | null |
+| `Ollama` | Set up Ollama | `ollama-setup` | `https://ollama.com/download` |
+
+### KH 6.2 `HelpMarkdown` sections
+```csharp
+/// <summary>The HTML under one level-3 heading of the guide, without the heading, or null when there is no such heading.</summary>
+public static string? LoadSection(string headingId);
+
+/// <summary>As LoadSection, for any Markdown. Used by tests.</summary>
+public static string? RenderSection(string markdown, string headingId, string pagePath = "help");
+```
+
+| Rule | Detail |
+|---|---|
+| Start | The level-3 heading whose generated id equals `headingId` (ordinal) |
+| Finish | The next heading of level 3 or higher rank (levels 1 to 3), or the end of the document |
+| Parsing | Parse the **whole** document, then render only the section's blocks, so ids and link references match the Help page |
+| Rendering | Use the same pipeline and renderers as `Render`. Move the renderer setup into one private helper that both use. |
+| Not found, or wrong level | `null`, no exception |
+| Guide missing from the build | `LoadSection` throws, as [`LoadGuide`](../AIStoryBuildersV2.Shared/Markdown/HelpMarkdown.cs#L32) does. `KeyHelpButton` catches any exception, writes one line to `LogService`, and passes `Html = null`. |
+
+Sample:
+
+```csharp
+HelpMarkdown.RenderSection("### A key\n\n1. Open the [key page](https://example.com/k).\n\n### B key\n\nText", "a-key")
+// <ol>
+// <li>Open the <a href="https://example.com/k" target="_blank" rel="noopener noreferrer">key page</a>.</li>
+// </ol>
+```
+
+### KH 6.3 Components (`Shared/Components/Settings/`)
+```csharp
+// KeyHelpButton.razor
+[Parameter, EditorRequired] public KeyHelpTopic? Topic { get; set; }   // null: renders nothing
+
+// KeyHelpDialog.razor
+[Parameter] public string? Html { get; set; }        // null: shows the fallback text
+[Parameter] public string? LinkUrl { get; set; }     // null: no extra link
+[Parameter] public string LinkText { get; set; } = "";
+```
+
+```csharp
+// DialogExtensions.cs
+public static Task ShowKeyHelpAsync(this DialogService dialogs, string title, string? html, string? linkUrl, string linkText);
+```
+
+| Item | Value |
+|---|---|
+| Button | `RadzenButton`, `Icon="help_outline"`, `ButtonStyle.Light`, `class="asb-icon-btn asb-key-help-btn"` |
+| Button `aria-label` and `title` | "Help: {Title}", for example "Help: Get an Anthropic API key" |
+| Dialog title | `KeyHelpEntry.Title` |
+| Dialog options | The existing `Options("min(560px, 94vw)")`, then set `AutoFocusFirstElement = false` on the result. Otherwise Radzen focuses the first link, so a second Enter would open the provider's site. |
+| First focus | The dialog body `<div>` has `tabindex="-1"`, and `KeyHelpDialog` calls `FocusAsync()` on it after its first render, so a screen reader starts with the text |
+| Body | `(MarkupString)Html` in `<div class="asb-help-doc asb-key-help">` |
+| Extra link, DataExchange | When `DataExchangeOptions.TokensUrl` isn't null: `RadzenLink`, "Get a token", `target="_blank" rel="noopener noreferrer"`, icon `open_in_new` |
+| Extra link, others | Only when `Html` is null and `PageUrl` isn't: "Open the provider's page" |
+| Fallback text | "This help couldn't be loaded. You can also find it under Help, in Get an API key." |
+| Footer | **Close** (`ButtonStyle.Light`), in `.asb-dialog-actions` |

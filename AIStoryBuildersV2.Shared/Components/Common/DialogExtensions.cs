@@ -1,3 +1,4 @@
+using AIStoryBuildersV2.Shared.Components.Settings;
 using AIStoryBuildersV2.Shared.Knowledge;
 using Radzen;
 using static AIStoryBuildersV2.Shared.Components.Common.ChoiceDialog;
@@ -93,6 +94,20 @@ public static class DialogExtensions
             recoverable ? "delete" : "delete_forever", recoverable ? "wa" : "da",
             confirmText: !recoverable && node.IsFolder ? node.Name : null);
         return r == "delete";
+    }
+
+    /// <summary>How to get a provider's key (KH). <paramref name="html"/> null shows the fallback text.</summary>
+    public static Task ShowKeyHelpAsync(this DialogService dialogs, string title, string? html, string? linkUrl, string linkText)
+    {
+        var options = Options("min(560px, 94vw)");
+        // The dialog focuses its own text. Radzen would focus the first link, which opens the provider's site.
+        options.AutoFocusFirstElement = false;
+        return dialogs.OpenAsync<KeyHelpDialog>(title, new Dictionary<string, object?>
+        {
+            [nameof(KeyHelpDialog.Html)] = html,
+            [nameof(KeyHelpDialog.LinkUrl)] = linkUrl,
+            [nameof(KeyHelpDialog.LinkText)] = linkText,
+        }, options);
     }
 
     static string Count(int n, string noun) => $"{n} {noun}{(n == 1 ? "" : "s")}";

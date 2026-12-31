@@ -199,6 +199,7 @@ Removed: V1's Azure **Api Version** (Plan D8) and Organization (D31).
 | Control | Style/icon | Enabled when | Action | Confirm | Success | Failure |
 |---|---|---|---|---|---|---|
 | Get an API key | Secondary · — . Text per provider, from V1: "An OpenAI API Key is required (Click here to get one)", "An Azure OpenAI API Key is required (Click here to get one)", "An Anthropic API Key is required (Click here to get one)", "A Google AI API Key is required (Click here to get one)" | shown when the provider needs a key and none is saved or typed ([V2 §5.6](Architecture.md#v2-56-ui-composition), Q9); not for DataExchange | `JSRuntime.InvokeVoidAsync("open", "<provider console URL>")` (a constant per provider; MAUI opens the system browser) | — | — | — |
+| "?" **(new, KH)** | `KeyHelpButton`: Light icon button · `help_outline`, `aria-label` and title "Help: {title}" | beside "API Key:" in every key state; for Ollama, beside "Endpoint"; never for Fake | Opens the §6.7 dialog. Nothing typed in the form changes. | — | — | §6.7 fallback text |
 | Get a token **(new, Plan D34)** | `RadzenLink` · `open_in_new`, `target="_blank"` | Blazor DataExchange, and the host's `DataExchangeOptions.ExchangeUrl` is set (hidden otherwise) | Opens `{ExchangeUrl}#tokens`: a new tab in the browser, the system browser on MAUI (like the §10.3 fingerprint tool link) | — | — | — |
 | Connect (connect code) **(new, Plan D34)** | see §6.1 | a code is typed, not busy | `DataExchangeConnectService.ConnectAsync(code, endpoint)`: the §6.5 redeem and save, at the gateway URL shown in the form | — | Saved: `Success · "Connected" / "Connected to Blazor DataExchange with {model}." · 4 s`, the form reloads and `Saved` is raised. Model failed or none recommended: the key stays in the form unsaved (badge above), the model box is filled with the recommended model, and a danger callout says "{§6.5 message} The key isn't saved until you click Save." | The §6.5 message under the box |
 | Refresh models | Light (KGB: Text/Base) · `refresh`, title "Refresh models from API" (V1), `IsBusy` while loading | not loading | `Settings.ListModelsAsync(provider, endpoint, newKey, refresh: true)`. Typing the key or endpoint reloads it after 750 ms (KGB). | — | `Success · "Models Refreshed" / "Found {n} available models." · 3 s` (V1) | No key typed or saved: `Warning · "API Key Required" / "Enter an API key first to fetch available models." · 3 s` (V1). Error: `Error · "Refresh Failed" / "Could not fetch models: {message}" · 4 s` (V1), and the list empties so the text box shows. |
@@ -274,7 +275,19 @@ Keyboard (Settings page): Enter in a text field does not submit **(new)**.
 
 ### 6.6 Images, voices and video panel (`MediaSettingsPanel`, new in 5.0, D35)
 
-Shown when `Host.SupportsMedia`. Header "Images, voices and video" with an "Optional" chip, then the cost and privacy note from [SM §6.9](Contracts.md#sm-69-ui-strings). One row per provider: **Google AI** (Images, voices, motion clips), **OpenAI** (Images) and **ElevenLabs** (Voices), each with a key chip ("No key" or "Configured"), **Add key** (or **Change key** / **Clear key**), and, for Google AI and OpenAI, **Use my AI Settings key** when the chat provider matches. Below: **Images**, **Voices** and **Motion clips** dropdowns (Off or a provider that can make it), and the note "Motion clips need images. They take longer and cost much more than still images, and you choose them for each video." Keys are stored per provider ([SM §6.2](Contracts.md#sm-62-settings)) and never shown again after saving.
+Shown when `Host.SupportsMedia`. Header "Images, voices and video" with an "Optional" chip, then the cost and privacy note from [SM §6.9](Contracts.md#sm-69-ui-strings). One row per provider: **Google AI** (Images, voices, motion clips), **OpenAI** (Images) and **ElevenLabs** (Voices), each with a "?" beside its name (§6.7), a key chip ("No key" or "Configured"), **Add key** (or **Check** / **Replace** / **Clear** when configured), and, for Google AI and OpenAI, **Use my AI Settings key** when the chat provider matches. Below: **Images**, **Voices** and **Motion clips** dropdowns (Off or a provider that can make it), and the note "Motion clips need images. They take longer and cost much more than still images, and you choose them for each video." Keys are stored per provider ([SM §6.2](Contracts.md#sm-62-settings)) and never shown again after saving.
+
+### 6.7 Provider key help dialog (`KeyHelpDialog`, new, [KH](Contracts.md#provider-key-help-kh))
+
+| Item | Spec |
+|---|---|
+| Title | From `ProviderKeyHelp`, for example "Get an Anthropic API key" |
+| Body | That provider's part of [Get an API key](User-Guide.md#get-an-api-key), rendered by `HelpMarkdown.LoadSection`. The text exists only in the guide. |
+| Links | Open a new tab in the browser app and the system browser in the Windows app |
+| Blazor DataExchange | Adds **Get a token** when `DataExchangeOptions.TokensUrl` is set |
+| Steps can't be loaded | "This help couldn't be loaded. You can also find it under Help, in Get an API key." with **Open the provider's page**, and one log line |
+| Focus | Starts on the text, not on a link, and returns to the "?" on closing |
+| Close | **Close**, the title bar's X, or Escape |
 
 ## 7. Logs (`/logs`)
 

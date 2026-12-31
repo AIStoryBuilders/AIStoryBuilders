@@ -1,4 +1,5 @@
 @* Keys and choices for images, voices and video (Docs/Architecture.md, SM §5.4). *@
+@using AIStoryBuildersV2.Shared.Settings
 @implements IDisposable
 @inject IMediaSettingsService Settings
 @inject IHostCapabilities Host
@@ -13,7 +14,7 @@
         {
             var has = view.ConfiguredKeys.Contains(p);
             <div class="asb-mk" @key="p">
-                <span class="asb-mk-n"><b>@MediaCatalog.DisplayName(p)</b><small>@MediaCatalog.Makes(p)</small></span>
+                <span class="asb-mk-n"><b>@MediaCatalog.DisplayName(p)</b><KeyHelpButton Topic="@ProviderKeyHelp.TopicFor(p)" /><small>@MediaCatalog.Makes(p)</small></span>
                 @if (p == MediaProvider.Fake)
                 {
                     <span class="bdg b-ne">No key needed</span>

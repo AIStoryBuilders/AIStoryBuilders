@@ -1,0 +1,31 @@
+@* The "?" beside a provider's key: opens that provider's part of the user guide (Docs/UI-Behavior-Spec.md §6.7, KH). *@
+@using AIStoryBuildersV2.Shared.Llm
+@using AIStoryBuildersV2.Shared.Markdown
+@using AIStoryBuildersV2.Shared.Settings
+@inject DialogService Dialogs
+@inject DataExchangeOptions DataExchange
+@inject LogService Log
+
+@if (Topic is { } topic)
+{
+    var label = "Help: " + ProviderKeyHelp.Get(topic).Title;
+    <RadzenButton Icon="help_outline" ButtonStyle="ButtonStyle.Light" class="asb-icon-btn asb-key-help-btn" title="@label" aria-label="@label" Click="@(() => OpenAsync(topic))" />
+}
+
+@code {
+    /// <summary>Null renders nothing.</summary>
+    [Parameter, EditorRequired] public KeyHelpTopic? Topic { get; set; }
+
+    Task OpenAsync(KeyHelpTopic topic)
+    {
+        var help = ProviderKeyHelp.Get(topic);
+        string? html = null;
+        try { html = HelpMarkdown.LoadSection(help.HeadingId); }
+        catch (Exception ex) { Log.WriteToLog($"Key help for {topic} couldn't be loaded: {ex.Message}"); }
+
+        // The exchange's address is configuration, so the guide can't hold it (KH-D9).
+        return topic == KeyHelpTopic.DataExchange
+            ? Dialogs.ShowKeyHelpAsync(help.Title, html, DataExchange.TokensUrl, "Get a token")
+            : Dialogs.ShowKeyHelpAsync(help.Title, html, html is null ? help.PageUrl : null, "Open the provider's page");
+    }
+}

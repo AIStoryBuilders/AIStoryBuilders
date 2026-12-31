@@ -45,8 +45,9 @@ Watch on YouTube:
 - **Videos** of selected sections, a chapter or the whole story, from narrated stills or AI motion clips
 - **`.stybldmedia` files** that carry a story with its media. Earlier versions can't open them; `.stybld` files haven't changed.
 
-All of it is optional and uses your own key. Google AI makes pictures, voices and motion clips, OpenAI makes pictures, and
-ElevenLabs makes voices. Without a key, none of it appears.
+All of it is optional and uses your own key. [Google AI](https://aistudio.google.com/apikey) makes pictures, voices and motion clips,
+[OpenAI](https://platform.openai.com/api-keys) makes pictures, and
+[ElevenLabs](https://elevenlabs.io/app/developers/api-keys) makes voices. Without a key, none of it appears.
 See [Add images, audio and video](Docs/User-Guide.md#13-add-images-audio-and-video) in the user guide.
 
 ## About V2
@@ -192,7 +193,8 @@ In the browser, each provider must allow cross-origin requests:
 
 Blazor DataExchange is an OpenAI-compatible gateway that sells prepaid credits for OpenAI, Anthropic and Google
 models. Its **Use in AIStoryBuilders** button sends the browser to `<aistorybuilders-origin>/connect/dataexchange#code=…`,
-which redeems the one-time code for a `dx_` key and saves the settings. The gateway's address differs per environment,
+which redeems the one-time code for a `dx_` key and saves the settings
+([how to get a token](Docs/User-Guide.md#blazor-dataexchange-token)). The gateway's address differs per environment,
 so it is configuration, not code:
 
 | Host | Where it is set |
