@@ -124,6 +124,7 @@ Live tests are skipped unless these are set. Never commit values.
 | `ASB_LIVE_MODEL` | `<model-id>` (must be one that passes the probe) | same |
 | `ASB_LIVE_ENDPOINT` | `https://<resource>.openai.azure.com/`, `http://<ollama-host>:11434/` or `https://<gateway-host>/v1/` | Azure, Ollama and DataExchange only |
 | `ASB_FINGERPRINT_SAMPLE` | `C:\path\to\my-fingerprint.json` (a real file from the fingerprint tool; never commit it) | `RealFingerprintSampleTests` (T19): parses, saves and renders it, and prints the style card to the test output |
+| `ASB_COMPARE_DIR` | `C:\path\to\copy-of-stories` (a **copy** outside the repo, with a `cases.csv`; the run can write to it) | `RelatedComparisonTests` (VR-T2): compares the vector picks with the new ones ([format and steps](Vector-Removal-Plan.md#63-the-comparison-vr-t2)) |
 
 DEBUG builds of the Windows app also read `ASB_DOCUMENTS`. Set it to an empty folder to keep test stories and media away from your real `Documents` folder. **It does not separate settings:** the app still uses the AI keys you saved, so AI steps make real, paid calls. DEBUG builds also list a **Fake (testing)** media provider that makes test pictures and tones for free.
 

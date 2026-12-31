@@ -304,7 +304,7 @@ An opt-in test class, `AIStoryBuildersV2.Tests/RelatedComparisonTests.cs`, in th
 
 | Variable | Type | Default | Meaning |
 |---|---|---|---|
-| `ASB_COMPARE_DIR` | Folder path | Not set: skip | A **copy** of a stories folder (with `AIStoryBuildersStories.csv`), plus `cases.csv`. Must be outside the repo; the test fails if it is inside. |
+| `ASB_COMPARE_DIR` | Folder path | Not set: skip | A **copy** of a stories folder (with `AIStoryBuildersStories.csv`), plus `cases.csv`. Must be outside the repo; the test fails if it is inside, or if it is the real `Documents\AIStoryBuilders` folder. |
 
 `cases.csv`, written by a person, UTF-8, one case per line, from at least 3 stories, one of them an imported manuscript:
 
@@ -332,9 +332,9 @@ Wiring: `ServiceFixture` always uses its own temporary folder and a fake generat
 
 | File | Content |
 |---|---|
-| `report.md` | Per case: the prompt, the section's tags, and lists A and B with **passage text only**. No labels, scores or section numbers: old picks have blank labels, which would give them away. |
-| `key.csv` | `Id\|A\|B` with `old` or `new`. A is `new` when the first byte of SHA-256(`Id`) is even, so a second run gives the same order. |
-| `answers.csv` | `Id\|Better` with `A`, `B` or `same`. Existing answers are **never overwritten**; new cases are added as blank lines. |
+| `report.md` | Per case: the prompt, the section's tags, its current text when `Start` is `stored`, and lists A and B with **passage text only**. No labels, scores or section numbers: old picks have blank labels, which would give them away. |
+| `key.csv` | `Id\|A\|B\|Lists\|OldScores\|NewScores`. `A` and `B` are `old` or `new`; `Lists` is a hash of both lists. A is `new` when the first byte of SHA-256(`Id`) is even, so a second run gives the same order. |
+| `answers.csv` | `Id\|Better` with `A`, `B` or `same`. Existing answers are **never overwritten**; new cases are added as blank lines. If the lists of an answered case have changed, the run stops and writes nothing. |
 | `result.md` | Counts per group, and the median and range of both methods' scores (R2) |
 
 If the weights change, delete `answers.csv` by hand and judge again. The judge reads each case and picks the list that would help more to write that section.
