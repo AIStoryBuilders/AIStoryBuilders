@@ -93,7 +93,6 @@ public sealed partial class McpToolCatalog
         _ when destructive => AgentToolGroups.Delete,
         "export_project" or "export_word" or "import_project" or "import_manuscript" or "media_export_package" or "media_import_package" => AgentToolGroups.Files,
         "app_log" or "media_settings" or "media_settings_set" => AgentToolGroups.Settings,
-        "reload_story" => AgentToolGroups.AiWriting,
         _ when name.StartsWith("settings_", StringComparison.Ordinal) => AgentToolGroups.Settings,
         _ when name.StartsWith("media_", StringComparison.Ordinal) => AgentToolGroups.Media,
         _ when name.StartsWith("kb_", StringComparison.Ordinal) => AgentToolGroups.Knowledge,

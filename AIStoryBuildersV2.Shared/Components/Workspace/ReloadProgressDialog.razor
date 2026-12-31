@@ -3,7 +3,6 @@
 @inject DialogService Dialogs
 @inject NotificationService Notify
 @inject LogService Log
-@inject IHostCapabilities Host
 
 @if (running)
 {
@@ -31,16 +30,10 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        if (Host.IsBrowser)
-        {
-            // The first embed in the browser loads the model (R12).
-            message = "Loading the embedding model…";
-            StateHasChanged();
-        }
         try
         {
             await Svc.ReloadStoryAsync(Story, new Progress<string>(m => { message = m; InvokeAsync(StateHasChanged); }));
-            Notify.Notify(NotificationSeverity.Success, "Complete", "All embeddings regenerated and Knowledge Graph rebuilt.", 4000);
+            Notify.Notify(NotificationSeverity.Success, "Complete", "Story files saved and Knowledge Graph rebuilt.", 4000);
         }
         catch (Exception ex)
         {

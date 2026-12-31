@@ -84,7 +84,7 @@ The solution has KGB's shape: a MAUI app, a WASM app, a Shared RCL, an AppHost, 
 | F4 | Import manuscript (docx, pdf, txt, md) with progress | `Index.ImportManuscript` | `ManuscriptParsingService.ParseManuscriptAsync` → `PersistImportedStoryAsync` ([ManuscriptImport.cs:14](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.ManuscriptImport.cs)) |
 | F5 | Details: title, style, synopsis, System Message (`Story.Theme`), World Facts. Save and Delete. | [StoryEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Story/StoryEdit.razor) | `UpdateStory` ([Story.cs:249](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)), `DeleteStory` (`:282`) |
 | F6 | Save Word Doc and Export Project | `StoryEdit.razor` | `ExportWordDocument` ([ExportImport.cs:78](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.ExportImport.cs)), `ExportProject` (`:152`) |
-| F7 | Re-load Story: re-embed and rebuild the graph | `StoryEdit.razor` | `ReloadStoryAsync` ([ReEmbed.cs:7](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.ReEmbed.cs)) |
+| F7 | Re-load Story: re-embed and rebuild the graph | `StoryEdit.razor` | `ReloadStoryAsync` ([ReEmbed.cs:7](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Reload.cs)) |
 | F8 | Timelines CRUD. A rename cascades into paragraphs. | [TimelinesEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Timelines/TimelinesEdit.razor) | `AddTimeline`, `UpdateTimelineAndTimelineNameAsync`, `DeleteTimelineAndTimelineNameAsync` ([Story.cs:414-657](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)) |
 | F9 | Locations CRUD with descriptions per timeline | [LocationEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Locations/LocationEdit.razor) | `AddLocationAsync`, `UpdateLocationDescriptions`, `UpdateLocationName`, `DeleteLocation` ([Story.cs:923-1102](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)) |
 | F10 | Characters CRUD with typed backgrounds per timeline. A rename rewrites prose. | [CharacterEdit.razor](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Components/Pages/Controls/Characters/CharacterEdit.razor) | `AddUpdateCharacterAsync`, `DeleteCharacter`, `UpdateCharacterNameAsync` ([Story.cs:1287-1394](https://github.com/AIStoryBuilders/AIStoryBuilders/blob/v1-final/Services/AIStoryBuildersService.Story.cs)) |
@@ -1368,7 +1368,7 @@ flowchart LR
 | | |
 |---|---|
 | Status | Built 2026-12-20; B4 (scripted browser run) and the MSIX check in M3 not yet done |
-| Product version | 5.1 ([AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs)) |
+| Product version | 5.2 ([AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs)) |
 | Tasks | B1–B5 (create all media), M1–M9 (MCP server) |
 | Builds on | [Architecture.md (SM)](Architecture.md#story-media-sm) (SM decisions, `.stybldmedia`), [Architecture.md (V2)](Architecture.md#core-app-v2) (D decisions), [SecurityReview.md](SecurityReview.md) (SEC-001) |
 
@@ -1421,7 +1421,7 @@ Two features in one plan:
 
 | Area | Where |
 |---|---|
-| Stories, chapters, sections, entities, export/import | `AIStoryBuildersService` partials in [S/Stories/](../AIStoryBuildersV2.Shared/Stories/) (`.Story.cs`, `.Edit.cs`, `.Entities.cs`, `.ExportImport.cs`, `.ManuscriptImport.cs`, `.Fingerprint.cs`, `.ReEmbed.cs`) |
+| Stories, chapters, sections, entities, export/import | `AIStoryBuildersService` partials in [S/Stories/](../AIStoryBuildersV2.Shared/Stories/) (`.Story.cs`, `.Edit.cs`, `.Entities.cs`, `.ExportImport.cs`, `.ManuscriptImport.cs`, `.Fingerprint.cs`, `.Reload.cs`) |
 | Graph reads and previewable edits (`confirmed` flag; need `StoryGraphContext.Use(title)`) | [GraphQueryService.cs](../AIStoryBuildersV2.Shared/StoryGraph/GraphQueryService.cs), [GraphMutationService.cs](../AIStoryBuildersV2.Shared/StoryGraph/GraphMutationService.cs), [StoryGraphCache.cs:41-58](../AIStoryBuildersV2.Shared/StoryGraph/StoryGraphCache.cs#L41) |
 | Story chat; edits only proposed, applied by the UI's Apply | [StoryChatService.cs](../AIStoryBuildersV2.Shared/StoryChat/StoryChatService.cs) (`ProposeAsync` :484, `BuildTools` :510) |
 | Knowledge base tools (`AIFunctionFactory.Create`) | [KnowledgeBaseTools.cs](../AIStoryBuildersV2.Shared/KnowledgeAssist/KnowledgeBaseTools.cs) |

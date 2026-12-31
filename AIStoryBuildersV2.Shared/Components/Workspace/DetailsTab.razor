@@ -284,7 +284,7 @@
 
     async Task ReloadAsync()
     {
-        if (await Dialogs.Confirm("This will regenerate all vector embeddings and rebuild the Knowledge Graph. Continue?", "Re-load Story",
+        if (await Dialogs.Confirm("This will save every story file again and rebuild the Knowledge Graph. Continue?", "Re-load Story",
                 new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" }) != true) return;
         busy = true;
         try

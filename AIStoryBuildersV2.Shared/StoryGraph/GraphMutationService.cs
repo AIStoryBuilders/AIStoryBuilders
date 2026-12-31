@@ -29,7 +29,6 @@ public interface IGraphMutationService
     Task<MutationResult> DeleteParagraphAsync(int chapterNumber, int paragraphNumber, bool confirmed);
 
     Task<MutationResult> UpdateStoryDetailsAsync(string style, string theme, string synopsis, bool confirmed);
-    Task<MutationResult> ReEmbedStoryAsync(bool confirmed);
 }
 
 public class GraphMutationService : IGraphMutationService
@@ -82,7 +81,6 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add($"Characters/{name}.csv");
         return result;
@@ -120,7 +118,6 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add($"Characters/{name}.csv");
         return result;
@@ -146,11 +143,9 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add($"Characters/{newName}.csv (renamed from {currentName}.csv)");
         result.AffectedFiles.Add("All paragraph character lists and prose content updated");
-        result.AffectedFiles.Add("Embeddings regenerated for paragraphs with prose changes");
         return result;
     }
 
@@ -213,7 +208,6 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add($"Locations/{name}.csv");
         return result;
@@ -250,7 +244,6 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add($"Locations/{name}.csv");
         return result;
@@ -393,11 +386,10 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add("Timelines.csv");
-        result.AffectedFiles.Add("All character files (re-embedded)");
-        result.AffectedFiles.Add("All location files (re-embedded)");
+        result.AffectedFiles.Add("All character files");
+        result.AffectedFiles.Add("All location files");
         result.AffectedFiles.Add("All paragraph files with timeline references updated");
         return result;
     }
@@ -422,11 +414,10 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add("Timelines.csv");
-        result.AffectedFiles.Add("All character files (re-embedded)");
-        result.AffectedFiles.Add("All location files (re-embedded)");
+        result.AffectedFiles.Add("All character files");
+        result.AffectedFiles.Add("All location files");
         result.AffectedFiles.Add("All paragraph files with timeline references cleared");
         return result;
     }
@@ -470,7 +461,6 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add($"Chapters/Chapter{position}/Chapter{position}.txt");
         return result;
@@ -498,7 +488,6 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add($"Chapters/Chapter{chapterNumber}/Chapter{chapterNumber}.txt");
         return result;
@@ -606,7 +595,6 @@ public class GraphMutationService : IGraphMutationService
         await RefreshGraph();
 
         result.Success = true;
-        result.EmbeddingsUpdated = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add($"Chapters/Chapter{chapterNumber}/Paragraph{paragraphNumber}.txt");
         return result;
@@ -667,29 +655,6 @@ public class GraphMutationService : IGraphMutationService
         result.Success = true;
         result.GraphRefreshed = true;
         result.AffectedFiles.Add("../AIStoryBuildersStories.csv");
-        return result;
-    }
-
-    // ── Re-Embed ───────────────────────────────────────────────
-
-    public async Task<MutationResult> ReEmbedStoryAsync(bool confirmed)
-    {
-        var result = new MutationResult
-        {
-            Operation = "ReEmbedStory",
-            Entity = State.CurrentStory?.Title ?? "",
-            Summary = "Regenerate all embeddings for every paragraph, chapter, character, and location file in the story"
-        };
-
-        if (!confirmed) { result.IsPreview = true; result.Success = true; return result; }
-
-        await _storyService.ReEmbedStory(State.CurrentStory);
-        await RefreshGraph();
-
-        result.Success = true;
-        result.EmbeddingsUpdated = true;
-        result.GraphRefreshed = true;
-        result.AffectedFiles.Add("All paragraph, chapter, character, and location files");
         return result;
     }
 

@@ -43,23 +43,12 @@ public sealed partial class McpToolCatalog
         Write(list, "remove_fingerprint", "Removes the story's writing style fingerprint.", ([Description(TitleHelp)] string title) =>
             Edit("remove_fingerprint", title, StoryChangeKind.Story, async story => new { removed = await _svc.RemoveLexicalFingerprintAsync(story.Title) }), destructive: true);
 
-        Paid(list, "reload_story", "Re-load Story, as on the Details tab: saves every file, makes the search vectors again and rebuilds the story graph.",
-            ([Description(TitleHelp)] string title, [Description(EstimateHelp)] string? estimateId = null) => Run("reload_story", async () =>
+        Write(list, "reload_story", "Re-load Story, as on the Details tab: saves every story file again and rebuilds the story graph.", ([Description(TitleHelp)] string title) =>
+            Edit("reload_story", title, StoryChangeKind.Story, async story =>
             {
-                var story = await FindAsync(title);
-                var chars = _svc.GetChapters(story).Sum(c => (c.Synopsis ?? "").Length + _svc.GetParagraphs(c).Sum(p => (p.ParagraphContent ?? "").Length))
-                            + _svc.GetCharacters(story).Sum(c => (c.CharacterBackground ?? []).Sum(b => (b.Description ?? "").Length));
-                return await Priced("reload_story", new { title = story.Title }, estimateId, () =>
-                    Task.FromResult<(object, IReadOnlyDictionary<string, long>)>((new { embeddingCharacters = chars, note = "Embedding calls only; no chat model is used." },
-                        new Dictionary<string, long> { ["embeddingCharacters"] = chars })),
-                    async () =>
-                    {
-                        var steps = new List<string>();
-                        using (await _locks.TakeAsync(story.Title))
-                            await _svc.ReloadStoryAsync(story, new SyncProgress<string>(steps.Add));
-                        _svc.RaiseStoryChanged(story.Title, StoryChangeKind.Story);
-                        return new { reloaded = true, steps };
-                    });
+                var steps = new List<string>();
+                await _svc.ReloadStoryAsync(story, new SyncProgress<string>(steps.Add));
+                return new { reloaded = true, steps };
             }));
 
         Paid(list, "ai_detect_character_attributes", "Autodetect Attributes, as in the section editor: AI finds the characters in a section and facts about them. Changes nothing; add what you want with add_character or update_character.",

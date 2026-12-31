@@ -6,7 +6,7 @@ using Timeline = AIStoryBuildersV2.Shared.Models.Timeline;
 
 namespace AIStoryBuildersV2.Shared.Stories;
 
-// Manuscript import (F4): writes a parsed story in V1's layout, then embeds it and builds the graph.
+// Manuscript import (F4): writes a parsed story in V1's layout, then builds the graph.
 public partial class AIStoryBuildersService
 {
     /// <summary>

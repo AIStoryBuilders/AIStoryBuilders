@@ -40,7 +40,6 @@ public class MarkDirtyCoverageTests
         ["DeleteParagraph"] = f => { f.Service.DeleteParagraph(f.Chapter(1), Paragraph(1)); return Task.CompletedTask; },
 
         ["ReloadStoryAsync"] = async f => await f.Service.ReloadStoryAsync((await f.Service.GetStorysAsync()).Single()),
-        ["ReEmbedStory"] = f => f.Service.ReEmbedStory(f.Story),
         ["EnsureGraphExistsAsync"] = f => f.Service.EnsureGraphExistsAsync(f.Story.Title),
         ["CreateMasterStory"] = async f =>
         {

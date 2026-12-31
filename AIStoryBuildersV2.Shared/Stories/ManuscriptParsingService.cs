@@ -356,9 +356,9 @@ public class ManuscriptParsingService
             progress.Report(75);
 
             // ══════════════════════════════════════════════════
-            //  Phase 4: Assemble Story & Generate Embeddings (75→100%)
+            //  Phase 4: Assemble Story (75→100%)
             // ══════════════════════════════════════════════════
-            statusProgress.Report("Assembling story and generating embeddings…");
+            statusProgress.Report("Assembling story…");
             _logService.WriteToLog("ManuscriptImport Phase 4: Assembling story…");
 
             var storyTitle = AIStoryBuildersService.TitleFromFileName(fileName);

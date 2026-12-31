@@ -174,6 +174,5 @@ public class MutationResult
     public string Summary { get; set; } = "";
     public string Error { get; set; }
     public List<string> AffectedFiles { get; set; } = new();
-    public bool EmbeddingsUpdated { get; set; }
     public bool GraphRefreshed { get; set; }
 }

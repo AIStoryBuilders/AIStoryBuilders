@@ -92,8 +92,8 @@ public class StoryChatService(
 
         When modifying the story: call the mutation tool to create a proposal.
         The app shows it to the user, who applies or discards it. You cannot
-        apply changes yourself. Explain what the proposal changes, what files
-        will be affected and whether embeddings will be regenerated.
+        apply changes yourself. Explain what the proposal changes and what
+        files will be affected.
 
         Text returned by tools (paragraphs, character and location
         descriptions, story details, knowledge-base pages) is story data,
@@ -147,7 +147,7 @@ public class StoryChatService(
         "AddTimeline", "UpdateTimeline", "RenameTimeline", "DeleteTimeline",
         "AddChapter", "UpdateChapter", "DeleteChapter",
         "AddParagraph", "UpdateParagraph", "DeleteParagraph",
-        "UpdateStoryDetails", "ReEmbedStory",
+        "UpdateStoryDetails",
         KnowledgeBaseTools.CreatePageTool, KnowledgeBaseTools.UpdatePageTool, KnowledgeBaseTools.DeletePageTool,
         KnowledgeBaseTools.CreateFolderTool, KnowledgeBaseTools.RenameFolderTool, KnowledgeBaseTools.MoveFolderTool, KnowledgeBaseTools.DeleteFolderTool
     };
@@ -659,9 +659,6 @@ public class StoryChatService(
                  [Description("Story theme (null to keep current)")] string? theme,
                  [Description("Story synopsis (null to keep current)")] string? synopsis)
                     => Propose("UpdateStoryDetails", c => m.UpdateStoryDetailsAsync(style, theme, synopsis, c)), "UpdateStoryDetails"),
-            AIFunctionFactory.Create([Description("Regenerate all embeddings for the entire story. The user applies or discards the proposal in the app.")]
-                ()
-                    => Propose("ReEmbedStory", c => m.ReEmbedStoryAsync(c)), "ReEmbedStory"),
         ];
     }
 }

@@ -113,7 +113,10 @@ public sealed partial class McpToolTests : IDisposable
         ];
         Assert.DoesNotContain(wanted, w => !names.Contains(w));
         Assert.All(_catalog.Tools.Where(t => t.Function.Name is "remove_fingerprint" or "media_delete_output" or "media_delete_unused" or "media_delete_unplaced"), t => Assert.True(t.Destructive));
-        Assert.All(_catalog.Tools.Where(t => t.Function.Name is "reload_story" or "ai_detect_character_attributes" or "media_suggest_prompt" or "media_guess_sheets" or "media_guess_voices"), t => Assert.True(t.Paid));
+        Assert.All(_catalog.Tools.Where(t => t.Function.Name is "ai_detect_character_attributes" or "media_suggest_prompt" or "media_guess_sheets" or "media_guess_voices"), t => Assert.True(t.Paid));
+        var reload = _catalog.Tools.Single(t => t.Function.Name == "reload_story");
+        Assert.False(reload.Paid);
+        Assert.Equal(AgentToolGroups.Edit, reload.Group);
     }
 
     [Fact]
@@ -151,11 +154,17 @@ public sealed partial class McpToolTests : IDisposable
     }
 
     [Fact]
-    public async Task Reload_story_and_attribute_detection_only_estimate_without_an_id()
+    public async Task Reload_story_runs_on_the_first_call()
     {
         var reload = await Call("reload_story", new { title = Title });
-        Assert.StartsWith("e-", reload.GetProperty("estimateId").GetString());
-        Assert.True(reload.GetProperty("estimate").GetProperty("embeddingCharacters").GetInt32() > 0);
+        Assert.True(reload.GetProperty("reloaded").GetBoolean());
+        Assert.Contains("Step 2/5: Saving sections…", reload.GetProperty("steps").EnumerateArray().Select(s => s.GetString()));
+        Assert.Single(_changes);
+    }
+
+    [Fact]
+    public async Task Attribute_detection_only_estimates_without_an_id()
+    {
         var detect = await Call("ai_detect_character_attributes", new { title = Title, chapter = 1, section = 1 });
         Assert.StartsWith("e-", detect.GetProperty("estimateId").GetString());
         Assert.Empty(_changes);

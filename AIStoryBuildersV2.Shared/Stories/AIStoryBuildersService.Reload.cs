@@ -3,7 +3,7 @@ using AIStoryBuildersV2.Shared.Graph;
 
 namespace AIStoryBuildersV2.Shared.Stories;
 
-// Re-embedding, Re-load Story (F7) and the story graph's entry points (T8). Saving a file again empties its
+// Re-load Story (F7) and the story graph's entry points (T8). Saving a file again empties its
 // vector fields (VR-D4). Unlike V1, multi-line paragraphs keep every line, and character and location files keep their records (Docs/File-Formats.md, V1F §6, V1F §7.4).
 public partial class AIStoryBuildersService
 {
@@ -40,21 +40,7 @@ public partial class AIStoryBuildersService
             story.Chapter = fullStory.Chapter;
 
             progress?.Report("Re-load complete!");
-            StepText(progress, "Re-load complete — all embeddings regenerated, Knowledge Graph rebuilt.", 5);
-        }
-        finally
-        {
-            _persistence.MarkDirty(story.Title);
-        }
-    }
-
-    /// <summary>V1's ReEmbedStory (used by the chat tool): saves every file again, which empties its vectors. VR-T5 removes it.</summary>
-    public async Task ReEmbedStory(Story story)
-    {
-        try
-        {
-            await RewriteFilesAsync(story, null);
-            RaiseText("Re-embedding complete.", 5);
+            StepText(progress, "Re-load complete — story files saved, Knowledge Graph rebuilt.", 5);
         }
         finally
         {
@@ -72,35 +58,35 @@ public partial class AIStoryBuildersService
     {
         var meta = new Story { Title = story.Title };
 
-        progress?.Report("Step 2/5: Re-embedding paragraphs…");
+        progress?.Report("Step 2/5: Saving sections…");
         var chapters = GetChapters(meta);
         var paragraphFiles = chapters.SelectMany(c => ParagraphFiles(c).Values).ToList();
         var processed = 0;
         foreach (var file in paragraphFiles)
         {
             processed++;
-            StepText(progress, $"Re-embedding paragraph {processed}/{paragraphFiles.Count}…", 1);
+            StepText(progress, $"Saving section {processed}/{paragraphFiles.Count}…", 1);
             // Lets the window repaint; nothing else here waits.
             if (processed % 25 == 0) await Task.Yield();
             if (StoryFormat.ParseParagraph(File.ReadAllText(file)) is not { } record) continue;
             StoryFormat.WriteAllText(file, StoryFormat.FormatParagraph(record.Location, record.Timeline, record.Characters, record.Content, ""));
         }
 
-        progress?.Report("Step 3/5: Re-embedding chapters, characters, locations…");
+        progress?.Report("Step 3/5: Saving chapters, characters, locations…");
         await Task.Yield();
         foreach (var chapter in chapters)
         {
-            StepText(progress, "Re-embedding chapter…", 1);
+            StepText(progress, "Saving chapter…", 1);
             WriteChapterFile(story.Title, ChapterFolderName(chapter), string.IsNullOrEmpty(chapter.Synopsis) ? " " : chapter.Synopsis);
         }
         foreach (var character in GetCharacters(meta))
         {
-            StepText(progress, "Re-embedding character…", 1);
+            StepText(progress, "Saving character…", 1);
             WriteCharacterFile(story.Title, character.CharacterName, character.CharacterBackground);
         }
         foreach (var location in GetLocations(meta))
         {
-            StepText(progress, "Re-embedding location…", 1);
+            StepText(progress, "Saving location…", 1);
             WriteLocationFile(story.Title, location.LocationName, location.LocationDescription);
         }
     }

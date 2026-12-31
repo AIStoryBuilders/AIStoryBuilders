@@ -26,7 +26,7 @@ You need:
 
 There are no user accounts, sign-in or roles. Everyone who opens the app on a computer or in a browser sees the same stories and settings.
 
-> **Note:** Text that the AI reads is sent to the provider you choose. Blazor DataExchange passes it on to the model's own provider. Ollama keeps everything on the computer that runs it. Search data (embeddings) is always made on your own computer.
+> **Note:** Text that the AI reads is sent to the provider you choose. Blazor DataExchange passes it on to the model's own provider. Ollama keeps everything on the computer that runs it.
 >
 > When it starts, the browser version asks the AI StoryBuilders website whether an update is available. It sends the app's version and a random ID for that browser, never your stories or your keys.
 
@@ -447,7 +447,7 @@ All of these are on the **Details** tab.
 **What you should see:**
 
 - **Save Word Doc** and **Export Project**: the browser downloads the file, or the Windows version asks where to save it. Then **The file was saved successfully.**
-- **Re-load Story**: **This will regenerate all vector embeddings and rebuild the Knowledge Graph. Continue?** Click **Yes**. A progress window ends with **Re-load complete!**; click **Close**.
+- **Re-load Story**: **This will save every story file again and rebuild the Knowledge Graph. Continue?** Click **Yes**. A progress window ends with **Re-load complete!**; click **Close**.
 
   ![Re-load Story finished](images/user-guide/45-reload-story.png)
 
