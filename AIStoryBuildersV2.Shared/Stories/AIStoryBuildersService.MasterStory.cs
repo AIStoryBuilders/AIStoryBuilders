@@ -97,6 +97,50 @@ public partial class AIStoryBuildersService
     }
     #endregion
 
+    #region public async Task<IReadOnlyList<RelatedPick>> PickRelatedParagraphsAsync(...)
+    /// <summary>
+    /// Up to 10 sections from earlier chapters that fit the section being written (VR-D1). Not used by the app yet: it
+    /// replaces <see cref="GetRelatedParagraphs"/> once the comparison in Docs/Vector-Removal-Plan.md §6.3 has passed.
+    /// </summary>
+    public async Task<IReadOnlyList<RelatedPick>> PickRelatedParagraphsAsync(Chapter chapter, Paragraph paragraph, AIPrompt prompt)
+    {
+        try
+        {
+            // Copied here, because the editor can change the section while the files are read.
+            var story = chapter.Story;
+            var query = new RelatedQuery(
+                chapter.Sequence,
+                paragraph.Timeline?.TimelineName ?? "",
+                (paragraph.Characters ?? []).Select(c => c?.CharacterName ?? "").ToList(),
+                paragraph.Location?.LocationName ?? "",
+                paragraph.ParagraphContent ?? "",
+                prompt?.AIPromptText ?? "",
+                [], []);
+
+            // The editor calls this from the UI thread, and a file held by OneDrive can be slow.
+            return await Task.Run(() =>
+            {
+                var candidates = GetChapters(story)
+                    .Where(c => c.Sequence < query.ChapterSequence)
+                    .SelectMany(c => GetParagraphs(c).Select(p => (c.Sequence, p)))
+                    .ToList();
+                if (candidates.Count == 0) return [];
+
+                return RelatedParagraphPicker.Pick(query with
+                {
+                    KnownCharacters = GetCharacters(story).Select(c => c.CharacterName).ToList(),
+                    KnownLocations = GetLocations(story).Select(l => l.LocationName).ToList(),
+                }, candidates);
+            });
+        }
+        catch (Exception ex)
+        {
+            LogService.WriteToLog($"PickRelatedParagraphsAsync failed: {ex.Message}");
+            return [];
+        }
+    }
+    #endregion
+
     #region public async Task<List<(Paragraph Paragraph, float Score)>> GetRelatedParagraphs(...)
     public async Task<List<(Paragraph Paragraph, float Score)>> GetRelatedParagraphs(Chapter objChapter, Paragraph objParagraph, AIPrompt AIPromptResult)
     {

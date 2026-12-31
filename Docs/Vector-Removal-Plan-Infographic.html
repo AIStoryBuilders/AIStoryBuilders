@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remove the embedding vectors: infographic</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#edebf2,#15141c);--panel:light-dark(#fffdf9,#1f1d29);--ink:light-dark(#1c1a27,#f0eef6);
+  --muted:light-dark(#5d5868,#aca6ba);--line:light-dark(#d9d5e4,#373346);--accent:light-dark(#5B4FD6,#a79ff5);
+  --soft:light-dark(#e4dffa,#2d2850);--ok:light-dark(#1F7A46,#6fd09a);--bad:light-dark(#BE123C,#ff8fa6);--warm:light-dark(#B45309,#f2b063)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px}
+p{margin:0;max-width:68ch}.m{color:var(--muted)}small{font-size:14px;color:var(--muted)}
+code,pre{font:.9em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{margin:0;white-space:pre-wrap;background:var(--soft);border-radius:8px;padding:12px;font-size:13.5px}
+.in{max-width:1180px;margin:auto;padding:0 max(4vw,18px)}
+header{padding:56px 0 40px}header p{font-size:19px;margin-top:14px}
+section{padding:38px 0;border-top:1px solid var(--line)}section>.in{display:grid;gap:22px}
+.head{display:grid;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.c.hl{border-top:4px solid var(--accent)}.c.w{border-top:4px solid var(--warm)}.c.ok{border-top:4px solid var(--ok)}.c.x{border-top:4px solid var(--bad)}
+.c ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:15px}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:620px}th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--muted)}.y{color:var(--ok);font-weight:650}.n{color:var(--muted)}.x{color:var(--bad);font-weight:650}
+ol.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;counter-reset:s}
+ol.flow li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:8px;padding:14px;font-size:15px}
+ol.flow li::before{content:counter(s);font:700 22px Georgia,serif;color:var(--accent);display:block}
+ol.flow li.app{border-top-color:var(--ok)}ol.flow li.agent{border-top-color:var(--warm)}
+ol.flow b{display:block}
+.pill{display:inline-block;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 10px;font-size:13.5px;font-weight:650}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:14px}
+.sw{display:flex;align-items:center;gap:10px;font-size:15px}.sw i{width:38px;height:22px;border-radius:11px;background:var(--accent);position:relative;flex:none}
+.sw i::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--panel)}
+.sw.off i{background:var(--line)}.sw.off i::after{right:auto;left:3px}
+.chk{font-size:14.5px}.chk::before{content:"☑ ";color:var(--accent)}
+.status{border-radius:8px;padding:10px 12px;font-size:14.5px;border-left:4px solid var(--ok);background:var(--soft)}
+.status.wa{border-left-color:var(--warm)}.status.da{border-left-color:var(--bad)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns span{padding:7px 16px;border-radius:6px;border:1px solid var(--line);font-size:15px}.btns .p{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.toast{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:12px 14px;display:grid;gap:4px;box-shadow:0 6px 20px rgb(0 0 0/.12);max-width:420px}
+.toast b{font-size:15px}.toast span{font-size:14px;color:var(--muted)}
+.layers{display:grid;gap:8px}.layers div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:baseline}
+.layers b{min-width:190px;color:var(--accent)}.layers .new{border-color:var(--accent);border-width:2px}
+.tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.tasks .c b.id{color:var(--accent);font-family:ui-monospace,Consolas,monospace}
+footer{padding:26px 0 50px;border-top:1px solid var(--line)}
+
+.ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;margin-top:26px}
+.ans .c{padding:22px}.ans .big{font:700 30px/1.1 Newsreader,Georgia,serif}
+.q{font-size:14px;color:var(--muted)}
+.bars{display:grid;gap:12px}.bar{display:grid;grid-template-columns:110px 1fr 52px;gap:12px;align-items:center;font-size:15px}
+.bar i{display:block;height:22px;border-radius:5px;background:var(--accent)}.bar span{text-align:right;font-variant-numeric:tabular-nums}
+.num{font:700 38px/1 Newsreader,Georgia,serif;color:var(--accent)}
+.path{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.path span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.path .k{border:2px solid var(--accent)}.path .d{border-color:var(--bad);text-decoration:line-through}.path b{color:var(--muted)}
+.c.x{color:var(--ink);font-weight:400}
+.gate{border:2px solid var(--warm)!important}
+td:nth-child(n+2) code{white-space:nowrap}
+@media(max-width:560px){.bar{grid-template-columns:84px 1fr 44px}.g2,.ans{grid-template-columns:1fr}.path b{display:none}}
+</style>
+</head>
+<body>
+
+<header><div class="in">
+  <span class="pill">Plan · VR · Docs/Vector-Removal-Plan.md</span>
+  <h1 style="margin-top:14px">Do we still need the vectors?</h1>
+  <p>AI StoryBuilders runs a small AI model on every save to turn text into 384 numbers. This plan removes it from V2, and says what that means for Pro and Worlds.</p>
+  <div class="ans">
+    <div class="c hl"><span class="q">Question 1: can the knowledge graph replace them?</span><span class="big">Not alone. With word matching, probably.</span><p>The graph knows who was where, but it holds no ranking and its summary has no prose. A small scorer uses the same facts plus matching words. A person compares it with the old way before anything is deleted.</p></div>
+    <div class="c ok"><span class="q">Question 2: what happens to Pro and Worlds?</span><span class="big">Neither breaks.</span><p>Pro never searches with vectors. Worlds makes its own when a file has none, and keeps doing so. V2 must leave the field <b>empty</b> and never write <code>[]</code>.</p></div>
+  </div>
+</div></header>
+
+<section><div class="in">
+  <div class="head"><h2>Four kinds of vector are written. One is read.</h2><p class="m">In V2, stored vectors do a single job: picking up to 10 passages from earlier chapters for the "write this section" prompt.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>Vector for</th><th>Written</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td>Sections</td><td>Every save</td><td class="y">Related passages in the AI prompt</td></tr>
+      <tr><td>Characters</td><td>Every save</td><td class="x">Nothing</td></tr>
+      <tr><td>Locations</td><td>Every save</td><td class="x">Nothing</td></tr>
+      <tr><td>Chapters</td><td>Every save</td><td class="x">Nothing</td></tr>
+    </tbody></table></div>
+  <p class="m">Story Chat, the graph tools and knowledge base search don't use vectors.</p>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Before and after</h2></div>
+  <div class="g2">
+    <div class="c x"><h3>Today</h3>
+      <div class="path"><span>Your text</span><b>→</b><span>AI model</span><b>→</b><span>384 numbers</span><b>→</b><span>Compare with every earlier section</span><b>→</b><span>10 passages</span></div>
+      <ul><li>If the model doesn't load, Generate stops</li><li>If it fails while saving a section, <b>the edit is lost</b></li><li>Passages from another timeline are labelled with the current one</li></ul></div>
+    <div class="c ok"><h3>After</h3>
+      <div class="path"><span>Your text, prompt and tags</span><b>→</b><span class="k">RelatedParagraphPicker</span><b>→</b><span>10 passages</span></div>
+      <ul><li>No model to download, load or fail</li><li>Saving only writes the file</li><li>Each passage has its real chapter, place, timeline and characters</li></ul></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>How the new picker scores a section</h2><p class="m">Each signal is 0 to 1. A signal that the author's section doesn't have is left out. Sections in another timeline are multiplied by 0.7, as today.</p></div>
+  <div class="g2">
+    <div class="c"><h3>Weights</h3><div class="bars">
+      <div class="bar">Words<i style="width:100%"></i><span>0.45</span></div>
+      <div class="bar">Characters<i style="width:55.6%"></i><span>0.25</span></div>
+      <div class="bar">Location<i style="width:44.4%"></i><span>0.20</span></div>
+      <div class="bar">Nearness<i style="width:22.2%"></i><span>0.10</span></div></div>
+      <small>Rare words count for more, so "necklace" beats "the".</small></div>
+    <div class="c"><h3>Example: "Ada looks for the brass key"</h3>
+      <small>Chapter 4, Morning, Lighthouse, with Ada and Tom</small>
+      <ul><li><b>0.645</b>: chapter 2, Ada at the Lighthouse, same timeline</li><li><b>0.308</b>: chapter 3, Ada and Tom at the Harbor, other timeline</li><li><b>Not kept</b>: chapter 1, Mara at the Harbor; nothing in common</li></ul>
+      <div class="status wa"><b>What it can miss:</b> passages related only by theme or paraphrase.</div></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>What we gain</h2></div>
+  <div class="g3">
+    <div class="c"><span class="num">105 MB</span><b>less in the Windows app</b><small>Model and native runtime, uncompressed</small></div>
+    <div class="c"><span class="num">36 MB</span><b>less for the browser app to load</b><small>Loaded today on first use</small></div>
+    <div class="c"><span class="num">4–5 KB</span><b>less per section</b><small>Also per chapter, character detail and location detail</small></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>The three products</h2></div>
+  <div class="g3">
+    <div class="c hl"><h3>AI StoryBuilders V2</h3><p>Stops making and reading vectors. Old vectors are emptied when a file is next saved. Opening a story changes nothing.</p><small>9 tasks. The shared StoryFiles package doesn't change.</small></div>
+    <div class="c ok"><h3>Pro</h3><p>Makes vectors only for <code>.stybld</code> export, and nothing in Pro reads them. It stops <b>after</b> the V2 release.</p><small>2 tasks. Keep the spell-check dictionary: it is in the model's folder.</small></div>
+    <div class="c ok"><h3>Worlds</h3><p>Keeps its model. Reader chat, games and fan fiction rank with it.</p><small>1 task: tests, and a warning if the model files are missing.</small></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>What goes in the empty field</h2><p class="m"><code>Lighthouse|Morning|[Ada]|The key was gone.|</code> The last bar stays and nothing follows it.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>Instead of empty</th><th>V1</th><th>Pro</th><th>Worlds</th></tr></thead>
+    <tbody>
+      <tr><td><b>Empty, bar kept</b></td><td class="y">Opens</td><td class="y">Exact text</td><td class="y">Makes its own</td></tr>
+      <tr><td><code>[]</code></td><td class="x">Similarity search fails</td><td class="x"><code>|[]</code> ends up in the text</td><td>Makes its own</td></tr>
+      <tr><td>No bar at all</td><td class="x">Skips the rest of the chapter in its search</td><td>Reads it, trims spaces</td><td>Makes its own</td></tr>
+      <tr><td>384 zeros</td><td>Opens</td><td>Exact text</td><td class="x">Treated as real; never matches</td></tr>
+    </tbody></table></div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>The order of work</h2><p class="m">Nothing is deleted until the comparison passes.</p></div>
+  <ol class="flow">
+    <li><b>Build the picker</b>Not used yet</li>
+    <li class="agent gate"><b>Compare: the gate</b>A person judges at least 30 cases without knowing which list is which</li>
+    <li><b>Use the picker</b>In Generate</li>
+    <li><b>Write empty vectors</b>In every file V2 saves</li>
+    <li><b>Update the texts</b>Chat, agent tools, dialogs</li>
+    <li><b>Delete the vector code</b>And its tests</li>
+    <li><b>Delete the model</b>And its runtime</li>
+    <li><b>Docs</b>And the in-app Help</li>
+    <li class="agent"><b>Release checks</b>V1, Pro and Worlds open the files</li>
+    <li class="app"><b>Pro cleanup</b>After the V2 release</li>
+  </ol>
+  <div class="g2">
+    <div class="c w"><h3>To pass the gate</h3><ul><li>New list better or the same in <b>80%</b> of all cases</li><li><b>80%</b> of the cases that start from an empty section</li><li><b>Half</b> of the theme-only cases</li></ul></div>
+    <div class="c w"><h3>If it fails</h3><ul><li>Once: tune the weights, add 10 new cases, judge again</li><li>Twice: stop and ask the owner. The app still uses vectors, so nothing has to be undone.</li></ul></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <div class="head"><h2>Main risks</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>Risk</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>Theme-only passages are missed and continuity suffers</td><td>The gate has at least 10 such cases</td></tr>
+      <tr><td class="x">Someone runs Re-load Story in version 1 to rebuild vectors. It cuts sections with several lines to their first line.</td><td>A warning in the user guide and release notes</td></tr>
+      <tr><td>Imported manuscripts have weak tags</td><td>Words weigh most, and names in the text count</td></tr>
+      <tr><td>We want vectors back</td><td>Revert the tasks and run Re-load Story in V2. Vectors come only from the text, so none is lost.</td></tr>
+    </tbody></table></div>
+</div></section>
+<footer><div class="in"><small>Summary of Docs/Vector-Removal-Plan.md, which has the contracts, file list, tests and open questions. Sizes come from the files in the repository; nothing has been built yet.</small></div></footer>
+
+</body>
+</html>
