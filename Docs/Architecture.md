@@ -1363,7 +1363,7 @@ flowchart LR
 | | |
 |---|---|
 | Status | Built 2026-12-20; B4 (scripted browser run) and the MSIX check in M3 not yet done |
-| Product version | 5.2.1 ([AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs)) |
+| Product version | 5.2.2 ([AppRelease.Version](../AIStoryBuildersV2.Shared/Hosting/AppRelease.cs)) |
 | Tasks | B1–B5 (create all media), M1–M9 (MCP server) |
 | Builds on | [Architecture.md (SM)](Architecture.md#story-media-sm) (SM decisions, `.stybldmedia`), [Architecture.md (V2)](Architecture.md#core-app-v2) (D decisions), [SecurityReview.md](SecurityReview.md) (SEC-001) |
 

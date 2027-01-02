@@ -38,7 +38,7 @@
         <ApplicationId>com.companyname.aistorybuildersv2</ApplicationId>
 
         <!-- Versions -->
-        <ApplicationDisplayVersion>5.2.1</ApplicationDisplayVersion>
+        <ApplicationDisplayVersion>5.2.2</ApplicationDisplayVersion>
         <ApplicationVersion>5</ApplicationVersion>
 
         <!-- Day-to-day builds are unpackaged. The Microsoft Store build passes -p:WindowsPackageType=MSIX
