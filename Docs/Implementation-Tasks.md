@@ -273,6 +273,7 @@ Paths: `Shared` = `AIStoryBuildersV2.Shared`, `Maui` = `AIStoryBuildersV2`, `Web
 | `Shared/Media/Text/MediaTextAssistant.cs`, `DialogueSplitter.cs` | New | [SM §5.6](Architecture.md#sm-56-narration), [SM §6.5](Contracts.md#sm-65-services) |
 | `Shared/Media/Jobs/MediaJobService.cs`, `MediaEstimator.cs`, `RenderPlanBuilder.cs` | New | [SM §5.7](Architecture.md#sm-57-video-and-audiobook-timeline), [SM §6.5](Contracts.md#sm-65-services) |
 | `Shared/Media/Audio/WavFile.cs` | New | Read, join and measure PCM WAV |
+| `Shared/Media/Audio/SpeechLevel.cs` | New | Make every voice equally loud before the parts are joined (SM32) |
 | `Shared/Media/Render/MediaRenderer.cs` | New | [SM §6.8](Contracts.md#sm-68-rendering) |
 | `Shared/Media/Package/MediaPackageService.cs` | New | [SM §6.7](File-Formats.md#sm-67-stybldmedia) |
 | `Shared/wwwroot/media/asb-media.js`, `Shared/wwwroot/media/vendor/*` | New | Encoder and the vendored Mediabunny build with its licence file (D18) |

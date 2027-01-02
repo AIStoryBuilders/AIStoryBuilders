@@ -1138,7 +1138,7 @@ Trim the common prefix and suffix first. A full table on a 3,000-paragraph story
 1. `DialogueSplitter` cuts a paragraph at double quotes: `"…"`, `“…”` and `«…»`. Single quotes are never treated as dialogue, because of apostrophes. An unclosed quote runs to the end of the paragraph (common when speech continues in the next paragraph).
 2. AI gets the paragraph with numbered quotes, plus the names of its characters, and returns one name per number.
 3. Unknown or missing names become the narrator. The author can change any speaker in the section's **Speakers** popup. A corrected script is marked `Edited` and is not guessed again unless the text changes.
-4. Neighbouring parts with the same voice are merged, then spoken one call each, and joined with 150 ms of silence into **one WAV per paragraph**.
+4. Neighbouring parts with the same voice are merged, then spoken one call each, brought to the same loudness (`SpeechLevel`, -19 LUFS, SM32), and joined with 150 ms of silence into **one WAV per paragraph**.
 
 #### SM 5.7 Video and audiobook timeline
 
@@ -1221,7 +1221,7 @@ sequenceDiagram
         J->>S: SpeakAsync(voice, text)
         S-->>J: WAV, with character times from ElevenLabs
     end
-    J->>J: Join parts with 150 ms gaps
+    J->>J: Match loudness, join parts with 150 ms gaps
     J->>I: Write one WAV, its hash and who speaks when
 ```
 

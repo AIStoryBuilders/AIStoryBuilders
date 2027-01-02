@@ -525,7 +525,8 @@ public sealed class MediaJobService(IMediaSettingsService settings, IMediaClient
                     if (said.Kind != MediaOutcomeKind.Ok) return await KeepAsync(new(said.Kind, null, said.Message, said.Stops), MediaIndex.Owners.Speech(key), hash, null, Slot);
                     sounds.Add(said.Value!);
                 }
-                var whole = WavFile.Join([.. sounds.Select(x => x.Audio.Data)], SpeechCues.Gap);
+                // Each piece keeps its length, so the provider's character times still fit.
+                var whole = WavFile.Join([.. sounds.Select(x => SpeechLevel.Match(x.Audio.Data))], SpeechCues.Gap);
                 var kept = await KeepAsync(MediaOutcome<MediaBytes>.Ok(new("audio/wav", whole)), MediaIndex.Owners.Speech(key), hash, WavFile.Seconds(whole), Slot);
                 if (kept == MediaOutcomeKind.Ok)
                 {

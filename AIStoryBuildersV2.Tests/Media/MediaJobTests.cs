@@ -469,6 +469,25 @@ public sealed class MediaJobTests : IDisposable
     }
 
     [Fact]
+    public async Task A_quiet_narrator_is_as_loud_as_the_characters_in_the_recording()
+    {
+        var request = await LongSectionAsync(40);
+        // The pieces take turns between a voice that can hardly be heard and a loud one.
+        var n = 0;
+        _media.OnSpeech = _ => MediaOutcome<MediaBytes>.Ok(new("audio/wav", SpeechLevelTests.Voice(2, n++ % 2 == 0 ? 0.02 : 0.8)));
+        await _jobs.RunAsync(request);
+        Assert.True(n > 1);
+
+        using var copy = new MemoryStream();
+        await using (var file = await _store.OpenReadAsync(Title, (await Index()).At(1, 3)!.Speech!.File!)) await file.CopyToAsync(copy);
+        var wav = copy.ToArray();
+        Assert.Equal(n * 2 + (n - 1) * SpeechCues.Gap.TotalSeconds, WavFile.Seconds(wav), 2);
+        var starts = WavFile.Silences(wav, SpeechCues.Gap).Select(g => g.End).Prepend(0).ToList();
+        Assert.Equal(n, starts.Count);
+        Assert.All(starts, at => Assert.Equal(SpeechLevel.Target, SpeechLevel.Loudness(WavFile.Only(wav, at, 2, [(at, at + 2)]))!.Value, 0.5));
+    }
+
+    [Fact]
     public async Task Only_clips_with_dialogue_get_their_lips_matched_and_only_to_the_dialogue()
     {
         var request = await LongSectionAsync(40);
